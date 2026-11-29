@@ -36,9 +36,17 @@ export interface VersioningOptions {
    * build to deploy, which must not publish a draft
    */
   published?: boolean
-  /** The repository on GitHub, which a version's page links its commit to */
-  repoOwner: string
-  repoName: string
+  /**
+   * Where a commit is published, `{sha}` standing for its full SHA; a
+   * version's page does not link its commit when absent
+   */
+  commitUrl?: string
+  /**
+   * Where a file is published as it is at a commit, `{sha}` standing for its
+   * full SHA and `{path}` for the file's path from the root of the repository;
+   * a version's page does not link its source when absent
+   */
+  sourceUrl?: string
 }
 
 const execGit = promisify(execFile)

@@ -4,6 +4,7 @@ import type { CommitInfo } from '@/lib/gitVersioning'
 import { versionPath } from '@/lib/permalinks'
 
 import Time from './Time.astro'
+import VersionReferences from './VersionReferences.astro'
 
 interface Props {
   slug: string
@@ -50,7 +51,12 @@ const lastEditedDate = latestVersion?.date
           {version.author && <span>by {version.author}</span>}
           {version.verified && <span>verified</span>}
         </p>
-        <p class="post-versions-message">{version.message.split('\n')[0]}</p>
+        <p class="post-versions-message">
+          <span>{version.message.split('\n')[0]}</span>
+          {version.sha !== 'draft' && (
+            <VersionReferences slug={slug} sha={version.sha} />
+          )}
+        </p>
       </li>)}
     </ol>
   </div>

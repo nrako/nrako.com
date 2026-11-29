@@ -1,0 +1,24 @@
+---
+import { defaultOptions as options } from '@/lib/blogData'
+import { versionReferences } from '@/lib/permalinks'
+
+interface Props {
+  slug: string
+  /** The full SHA of a committed version */
+  sha: string
+}
+
+const { slug, sha } = Astro.props
+
+// Where a reader checks the version, outside of the site
+const { commit, source } = options.versioning
+  ? versionReferences(slug, sha, options.versioning)
+  : {}
+---
+
+{(commit || source) && <span class="version-references">
+  {commit && <a href={commit} title={`Commit ${sha}`}>Commit</a>}
+  {source && <a href={source} title={`The post's file at commit ${sha}`}
+    >Source</a
+  >}
+</span>}

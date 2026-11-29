@@ -7,6 +7,7 @@ import {
   postLinks,
   snippetLinks,
   versionPath,
+  versionReferences,
 } from '../../src/lib/permalinks.ts'
 
 const site = 'https://nrako.com'
@@ -143,4 +144,36 @@ test('the snippet of a draft or of a post without history cites nothing', () => 
       { canonical: 'https://nrako.com/posts/a-post/snippets/ex-a' },
     )
   }
+})
+
+const sha = 'a'.repeat(40)
+const templates = {
+  postsPath: 'posts',
+  commitUrl: 'https://example.com/repo/commit/{sha}',
+  sourceUrl: 'https://example.com/repo/blob/{sha}/{path}',
+}
+
+test('a version refers to its commit and file by the full SHA', () => {
+  assert.deepEqual(versionReferences(slug, sha, templates), {
+    commit: `https://example.com/repo/commit/${sha}`,
+    source: `https://example.com/repo/blob/${sha}/posts/a-post.md`,
+  })
+})
+
+test('a version has no reference for a template that is absent', () => {
+  const { commitUrl, sourceUrl, postsPath } = templates
+  assert.deepEqual(versionReferences(slug, sha, { postsPath }), {})
+  assert.deepEqual(versionReferences(slug, sha, { postsPath, commitUrl }), {
+    commit: `https://example.com/repo/commit/${sha}`,
+  })
+  assert.deepEqual(versionReferences(slug, sha, { postsPath, sourceUrl }), {
+    source: `https://example.com/repo/blob/${sha}/posts/a-post.md`,
+  })
+})
+
+test("a post's name is escaped in the address of its source", () => {
+  assert.equal(
+    versionReferences('a #$& post', sha, templates).source,
+    `https://example.com/repo/blob/${sha}/posts/a%20%23%24%26%20post.md`,
+  )
 })

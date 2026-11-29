@@ -864,6 +864,10 @@ a:hover {
 }
 
 .post-versions-message {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1.5rem;
   margin: 0;
 }
 
@@ -876,15 +880,31 @@ a:hover {
   font-size: var(--size-meta);
 }
 
-/* The links to the versions, in the list and in the notice */
-:is(.post-versions-entry, .version-notice) a {
+.version-sha {
+  font-family: var(--type-mono);
+}
+
+/* Where a version is published, outside of the site */
+.version-references {
+  display: inline-flex;
+  gap: 0.75rem;
+}
+
+.version-notice .version-references {
+  display: flex;
+  margin-top: 0.25rem;
+}
+
+/* The links to the versions and their references, in the list and the notice */
+:is(.post-versions-entry, .version-references, .version-notice) a {
   color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--muted);
   text-underline-offset: 2px;
 }
 
-:is(.post-versions-entry, .version-notice) a:is(:hover, :focus-visible) {
+:is(.post-versions-entry, .version-references, .version-notice)
+  a:is(:hover, :focus-visible) {
   color: var(--accent);
   text-decoration-color: var(--accent);
 }

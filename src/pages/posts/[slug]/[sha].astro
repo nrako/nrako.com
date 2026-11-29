@@ -5,11 +5,14 @@ import DialogMessages from '@/components/DialogMessages.astro'
 import PostHeader from '@/components/PostHeader.astro'
 import TableOfContents from '@/components/TableOfContents.astro'
 import PostLinks from '@/components/PostLinks.astro'
+import VersionReferences from '@/components/VersionReferences.astro'
 import { defaultOptions as options, getPosts } from '@/lib/blogData'
 import { getPostAtVersion, type CommitInfo } from '@/lib/gitVersioning'
 import { latestVersion, postLinks, postPath } from '@/lib/permalinks'
 
 interface Props {
+  /** The version the page shows */
+  version: CommitInfo
   versions: CommitInfo[]
 }
 
@@ -23,13 +26,13 @@ export async function getStaticPaths() {
       .filter((version) => version.sha !== 'draft')
       .map((version) => ({
         params: { slug: post.slug, sha: version.shortSha },
-        props: { versions: post.versions ?? [] },
+        props: { version, versions: post.versions ?? [] },
       })),
   )
 }
 
 const { slug, sha } = Astro.params
-const { versions } = Astro.props
+const { version, versions } = Astro.props
 
 // The latest version is a page like the others, not a redirect to the post:
 // a text fragment (`#:~:text=`) does not survive a redirect.
@@ -73,12 +76,12 @@ if (displayMessages) {
   >
     <PostHeader post={post}>
       <p class="version-notice not-prose">
-        You are looking at version <a
-          href={`https://github.com/${options.versioning?.repoOwner}/${options.versioning?.repoName}/commit/${sha}`}
-          >{sha}</a
-        >{isLatest ? ', the latest version. ' : '. '}<a href={postPath(post.slug)}
+        You are looking at version <span class="version-sha" title={version.sha}>{sha}</span>{
+          isLatest ? ', the latest version. ' : '. '
+        }<a href={postPath(post.slug)}
           >{isLatest ? 'Go to the post' : 'Go to the latest version'}</a
         >.
+        <VersionReferences slug={post.slug} sha={version.sha} />
       </p>
     </PostHeader>
     <div class="post-body">

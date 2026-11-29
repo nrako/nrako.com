@@ -93,8 +93,11 @@ export const defaultOptions: BlogOptions = {
     postsPath: 'posts',
     // `pnpm run deploy` builds with `DEPLOY=1`: no draft is published
     published: process.env.DEPLOY === '1',
-    repoOwner: 'nrako',
-    repoName: 'nrako.com',
+    // Where a reader checks a version. Nothing is read from there: to move the
+    // repository, change these and build again
+    commitUrl: 'https://github.com/nrako/nrako.com/commit/{sha}',
+    // `plain=1`: the text as written, which GitHub would render as Markdown
+    sourceUrl: 'https://github.com/nrako/nrako.com/blob/{sha}/{path}?plain=1',
   },
 }
 

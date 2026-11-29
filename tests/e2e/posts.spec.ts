@@ -186,7 +186,7 @@ test.describe('Post versions', () => {
     await expect(page.locator('.post-content')).toBeVisible()
 
     // Version history is read from the commits of origin/main.
-    const versionLinks = page.locator('#versions-popover a')
+    const versionLinks = page.locator('.post-versions-entry a')
     test.skip((await versionLinks.count()) < 2, 'no version history')
 
     const oldestHref = await versionLinks.last().getAttribute('href')
@@ -221,8 +221,20 @@ test.describe('Post versions', () => {
     await expect(page.locator('.post-content')).toBeVisible()
     const postPath = new URL(page.url()).pathname
 
-    const versionLinks = page.locator('#versions-popover a')
+    const versionLinks = page.locator('.post-versions-entry a')
     test.skip((await versionLinks.count()) < 2, 'no version history')
+
+    // Each version also links to its commit and its source, by the full SHA
+    const references = page.locator('#versions-popover .version-references')
+    await expect(references).toHaveCount(await versionLinks.count())
+    await expect(references.first().locator('a').first()).toHaveAttribute(
+      'href',
+      /\/commit\/[0-9a-f]{40}$/,
+    )
+    await expect(references.first().locator('a').last()).toHaveAttribute(
+      'href',
+      /\/blob\/[0-9a-f]{40}\/posts\/[^/]+\.md\?plain=1$/,
+    )
 
     // The newest entry links to its permalink, as the others do
     const latestHref = await versionLinks.first().getAttribute('href')
