@@ -21,6 +21,9 @@ export function latestVersion(
   return versions?.find((version) => version.sha !== 'draft')
 }
 
+/** The `id` of the list of a post's versions, on each of its pages */
+export const VERSION_LIST_ID = 'versions-popover'
+
 /** Where a version of a post is published outside of the site */
 export interface VersionReferences {
   /** Its commit */
@@ -63,6 +66,20 @@ export interface PostLinks {
    * when it shows a committed one
    */
   citeAs?: string
+  /** `rel="version-history"` (RFC 5829): the version list, on the post's page */
+  versionHistory?: string
+  /** `rel="latest-version"` (RFC 5829): the latest version's permalink */
+  latestVersion?: string
+  /**
+   * `rel="predecessor-version"` (RFC 5829): the permalink of the version
+   * before the one the page shows, from the page of a version
+   */
+  predecessorVersion?: string
+  /**
+   * `rel="successor-version"` (RFC 5829): the permalink of the version after
+   * the one the page shows, from the page of a version
+   */
+  successorVersion?: string
 }
 
 /**
@@ -71,6 +88,9 @@ export interface PostLinks {
  * The post's page is canonical and cites the latest version, unless what it
  * shows is no version: it then has no permalink. The page of a version has the
  * post's page as canonical and cites itself.
+ *
+ * Both lead to the history and to the latest version. Only the page of a
+ * version has a predecessor and a successor: the post's page is no version.
  */
 export function postLinks({
   site,
@@ -87,18 +107,40 @@ export function postLinks({
   shortSha?: string
 }): PostLinks {
   const absolute = (path: string) => new URL(path, site).href
+  const permalink = (version: CommitInfo) =>
+    absolute(versionPath(slug, version.shortSha))
   const canonical = absolute(postPath(slug))
 
+  // A draft has no page to link to
+  const committed = versions?.filter(({ sha }) => sha !== 'draft') ?? []
+  const latest = latestVersion(versions)
+  const history = latest && {
+    versionHistory: `${canonical}#${VERSION_LIST_ID}`,
+    latestVersion: permalink(latest),
+  }
+
   if (shortSha !== undefined) {
-    return { canonical, citeAs: absolute(versionPath(slug, shortSha)) }
+    const index = committed.findIndex(
+      (version) => version.shortSha === shortSha,
+    )
+    const predecessor = index === -1 ? undefined : committed[index + 1]
+    const successor = index === -1 ? undefined : committed[index - 1]
+
+    return {
+      canonical,
+      citeAs: absolute(versionPath(slug, shortSha)),
+      ...history,
+      ...(predecessor && { predecessorVersion: permalink(predecessor) }),
+      ...(successor && { successorVersion: permalink(successor) }),
+    }
   }
 
   // The post's page shows its file, which is the latest commit unless the
   // newest entry is the draft
   const shown = versions?.[0]
-  if (!shown || shown.sha === 'draft') return { canonical }
+  if (!shown || shown.sha === 'draft') return { canonical, ...history }
 
-  return { canonical, citeAs: absolute(versionPath(slug, shown.shortSha)) }
+  return { canonical, citeAs: permalink(shown), ...history }
 }
 
 /** The links a snippet's page declares, under those of its post's page */
@@ -113,6 +155,9 @@ export interface SnippetLinks {
  * The links a snippet's page declares about itself, as absolute URLs: those
  * of the page of the post it is under (`postLinks`), with the snippet's
  * address under each.
+ *
+ * It declares none of their version links: a version of the post may leave
+ * the snippet as it was, or not have it.
  *
  * A version's snippet whose label the post no longer has declares no
  * canonical page: it would be one that does not exist.

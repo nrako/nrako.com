@@ -40,6 +40,8 @@ test("the post's page is canonical and cites its latest version", () => {
   assert.deepEqual(postLinks({ site, slug, versions }), {
     canonical: 'https://nrako.com/posts/a-post',
     citeAs: 'https://nrako.com/posts/a-post/ccccccc',
+    versionHistory: 'https://nrako.com/posts/a-post#versions-popover',
+    latestVersion: 'https://nrako.com/posts/a-post/ccccccc',
   })
 })
 
@@ -47,6 +49,9 @@ test('an older version has the post as canonical and cites itself', () => {
   assert.deepEqual(postLinks({ site, slug, versions, shortSha: 'aaaaaaa' }), {
     canonical: 'https://nrako.com/posts/a-post',
     citeAs: 'https://nrako.com/posts/a-post/aaaaaaa',
+    versionHistory: 'https://nrako.com/posts/a-post#versions-popover',
+    latestVersion: 'https://nrako.com/posts/a-post/ccccccc',
+    successorVersion: 'https://nrako.com/posts/a-post/bbbbbbb',
   })
 })
 
@@ -54,6 +59,9 @@ test('the latest version has the post as canonical and cites itself', () => {
   assert.deepEqual(postLinks({ site, slug, versions, shortSha: 'ccccccc' }), {
     canonical: 'https://nrako.com/posts/a-post',
     citeAs: 'https://nrako.com/posts/a-post/ccccccc',
+    versionHistory: 'https://nrako.com/posts/a-post#versions-popover',
+    latestVersion: 'https://nrako.com/posts/a-post/ccccccc',
+    predecessorVersion: 'https://nrako.com/posts/a-post/bbbbbbb',
   })
 })
 
@@ -66,10 +74,68 @@ test('without a history, the post is canonical and cites nothing', () => {
   })
 })
 
-test('a draft post cites no version: none shows what its page shows', () => {
+test('a draft post cites no version but leads to the latest', () => {
   assert.deepEqual(postLinks({ site, slug, versions: [draft, ...versions] }), {
     canonical: 'https://nrako.com/posts/a-post',
+    versionHistory: 'https://nrako.com/posts/a-post#versions-popover',
+    latestVersion: 'https://nrako.com/posts/a-post/ccccccc',
   })
+})
+
+test('a version between two others leads to both', () => {
+  assert.deepEqual(postLinks({ site, slug, versions, shortSha: 'bbbbbbb' }), {
+    canonical: 'https://nrako.com/posts/a-post',
+    citeAs: 'https://nrako.com/posts/a-post/bbbbbbb',
+    versionHistory: 'https://nrako.com/posts/a-post#versions-popover',
+    latestVersion: 'https://nrako.com/posts/a-post/ccccccc',
+    predecessorVersion: 'https://nrako.com/posts/a-post/aaaaaaa',
+    successorVersion: 'https://nrako.com/posts/a-post/ccccccc',
+  })
+})
+
+test('the only version has no predecessor and no successor', () => {
+  const links = postLinks({
+    site,
+    slug,
+    versions: [commit('ccccccc')],
+    shortSha: 'ccccccc',
+  })
+
+  assert.equal(links.latestVersion, 'https://nrako.com/posts/a-post/ccccccc')
+  assert.equal(links.predecessorVersion, undefined)
+  assert.equal(links.successorVersion, undefined)
+})
+
+test('no link of a version names the draft', () => {
+  for (const { shortSha } of versions) {
+    assert.deepEqual(
+      postLinks({ site, slug, versions: [draft, ...versions], shortSha }),
+      postLinks({ site, slug, versions, shortSha }),
+    )
+  }
+})
+
+test('a post that is only a draft leads to no version', () => {
+  assert.deepEqual(postLinks({ site, slug, versions: [draft] }), {
+    canonical: 'https://nrako.com/posts/a-post',
+  })
+})
+
+test('a version that is not listed has no predecessor and no successor', () => {
+  // The listed versions still say which is the latest
+  assert.deepEqual(postLinks({ site, slug, versions, shortSha: 'ddddddd' }), {
+    canonical: 'https://nrako.com/posts/a-post',
+    citeAs: 'https://nrako.com/posts/a-post/ddddddd',
+    versionHistory: 'https://nrako.com/posts/a-post#versions-popover',
+    latestVersion: 'https://nrako.com/posts/a-post/ccccccc',
+  })
+  assert.deepEqual(
+    postLinks({ site, slug, versions: undefined, shortSha: 'ddddddd' }),
+    {
+      canonical: 'https://nrako.com/posts/a-post',
+      citeAs: 'https://nrako.com/posts/a-post/ddddddd',
+    },
+  )
 })
 
 test('the links are absolute on the origin of the site', () => {

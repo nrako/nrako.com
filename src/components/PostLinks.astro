@@ -7,8 +7,20 @@ interface Props {
   links: PostLinks | SnippetLinks
 }
 
-const { links } = Astro.props
+const links: Partial<PostLinks> = Astro.props.links
 ---
 
 {links.canonical && <link rel="canonical" href={links.canonical} />}
 {links.citeAs && <link rel="cite-as" href={links.citeAs} />}
+{links.versionHistory && (
+  <link rel="version-history" href={links.versionHistory} />
+)}
+{links.latestVersion && (
+  <link rel="latest-version" href={links.latestVersion} />
+)}
+{links.predecessorVersion && (
+  <link rel="predecessor-version" href={links.predecessorVersion} />
+)}
+{links.successorVersion && (
+  <link rel="successor-version" href={links.successorVersion} />
+)}

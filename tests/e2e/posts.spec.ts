@@ -162,6 +162,8 @@ test.describe('Links a post declares', () => {
       'https://nrako.com/posts/fixture-post',
     )
     await expect(page.locator('link[rel="cite-as"]')).toHaveCount(0)
+    await expect(page.locator('link[rel$="-version"]')).toHaveCount(0)
+    await expect(page.locator('link[rel="version-history"]')).toHaveCount(0)
   })
 
   test('a snippet page without history is canonical and cites no version', async ({

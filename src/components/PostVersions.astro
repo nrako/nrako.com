@@ -1,7 +1,7 @@
 ---
 import { defaultOptions as options } from '@/lib/blogData'
 import type { CommitInfo } from '@/lib/gitVersioning'
-import { versionPath } from '@/lib/permalinks'
+import { VERSION_LIST_ID, versionPath } from '@/lib/permalinks'
 import { editsLabel, entryStatus, versionEntries } from '@/lib/versionHistory'
 
 import Time from './Time.astro'
@@ -24,13 +24,13 @@ const entries = versionEntries(versions, shortSha)
     type="button"
     class="post-versions-button"
     id="versions-button"
-    popovertarget="versions-popover"
+    popovertarget={VERSION_LIST_ID}
     title="Version history"
   >
     {editsLabel(versions)}
   </button>
 
-  <div popover id="versions-popover" class="post-versions-list">
+  <div popover id={VERSION_LIST_ID} class="post-versions-list">
     <h3>Version history</h3>
     <ol>
       {entries.map((entry) => <li
