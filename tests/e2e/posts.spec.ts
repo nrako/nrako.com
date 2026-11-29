@@ -185,12 +185,9 @@ test.describe('Post versions', () => {
     await page.getByRole('article').first().click()
     await expect(page.locator('.post-content')).toBeVisible()
 
-    // Version history comes from the GitHub API and needs GITHUB_TOKEN.
-    const versionLinks = page.locator('#versions-popover a')
-    test.skip(
-      (await versionLinks.count()) < 2,
-      'no version history (GITHUB_TOKEN not set?)',
-    )
+    // Version history is read from the commits of origin/main.
+    const versionLinks = page.locator('.post-versions-entry a')
+    test.skip((await versionLinks.count()) < 2, 'no version history')
 
     const oldestHref = await versionLinks.last().getAttribute('href')
     expect(oldestHref).toMatch(/^\/posts\/[^/]+\/[0-9a-f]{7}$/)
@@ -199,6 +196,11 @@ test.describe('Post versions', () => {
     await page.goto(oldestHref!)
 
     await expect(page.getByText('You are looking at version')).toBeVisible()
+    await expect(
+      page.locator(
+        '#versions-popover li[aria-current="true"] .post-versions-entry a',
+      ),
+    ).toHaveAttribute('href', oldestHref!)
     await expect(page.locator('.post-content')).toBeVisible()
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
@@ -224,10 +226,24 @@ test.describe('Post versions', () => {
     await expect(page.locator('.post-content')).toBeVisible()
     const postPath = new URL(page.url()).pathname
 
-    const versionLinks = page.locator('#versions-popover a')
-    test.skip(
-      (await versionLinks.count()) < 2,
-      'no version history (GITHUB_TOKEN not set?)',
+    const versionLinks = page.locator('.post-versions-entry a')
+    test.skip((await versionLinks.count()) < 2, 'no version history')
+
+    // The list says which version the page shows, here the latest
+    const shown = page.locator('#versions-popover li[aria-current="true"]')
+    await expect(shown).toHaveCount(1)
+    await expect(shown).toContainText('Latest version, shown here')
+
+    // Each version also links to its commit and its source, by the full SHA
+    const references = page.locator('#versions-popover .version-references')
+    await expect(references).toHaveCount(await versionLinks.count())
+    await expect(references.first().locator('a').first()).toHaveAttribute(
+      'href',
+      /\/commit\/[0-9a-f]{40}$/,
+    )
+    await expect(references.first().locator('a').last()).toHaveAttribute(
+      'href',
+      /\/blob\/[0-9a-f]{40}\/posts\/[^/]+\.md\?plain=1$/,
     )
 
     // The newest entry links to its permalink, as the others do
@@ -242,7 +258,9 @@ test.describe('Post versions', () => {
 
     expect(response?.status()).toBe(200)
     await expect(page).toHaveURL(new RegExp(`${latestHref}$`))
-    await expect(page.getByText('the latest version')).toBeVisible()
+    await expect(page.locator('.version-notice')).toContainText(
+      'the latest version',
+    )
     await expect(page.locator('.post-content')).toBeVisible()
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',

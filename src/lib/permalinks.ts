@@ -1,4 +1,4 @@
-import type { CommitInfo } from './githubVersioning.ts'
+import type { CommitInfo, VersioningOptions } from './gitVersioning.ts'
 import { snippetAddress } from './snippets.ts'
 
 /** The page of a post, which shows it as it is now */
@@ -19,6 +19,40 @@ export function latestVersion(
   versions: CommitInfo[] | undefined,
 ): CommitInfo | undefined {
   return versions?.find((version) => version.sha !== 'draft')
+}
+
+/** Where a version of a post is published outside of the site */
+export interface VersionReferences {
+  /** Its commit */
+  commit?: string
+  /** The post's file at that commit */
+  source?: string
+}
+
+/**
+ * The public references of a post's version, from the templates of the
+ * options. They name the commit by its full SHA: a short one can become
+ * ambiguous as the repository grows.
+ */
+export function versionReferences(
+  slug: string,
+  sha: string,
+  options: Pick<VersioningOptions, 'postsPath' | 'commitUrl' | 'sourceUrl'>,
+): VersionReferences {
+  const path = `${options.postsPath}/${slug}.md`
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/')
+  const { commitUrl, sourceUrl } = options
+
+  return {
+    ...(commitUrl && { commit: commitUrl.replaceAll('{sha}', sha) }),
+    ...(sourceUrl && {
+      source: sourceUrl
+        .replaceAll('{sha}', sha)
+        .replaceAll('{path}', () => path),
+    }),
+  }
 }
 
 export interface PostLinks {
