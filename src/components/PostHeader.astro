@@ -9,9 +9,11 @@ import Time from './Time.astro'
 
 interface Props {
   post: Post
+  /** The version the page shows; none for the post's page */
+  shortSha?: string
 }
 
-const { post } = Astro.props
+const { post, shortSha } = Astro.props
 const { frontmatter } = post
 ---
 
@@ -29,8 +31,12 @@ const { frontmatter } = post
     {frontmatter.date && (
       <Time date={frontmatter.date} language={options.language} />
     )}
-    {post.versions && post.versions.length > 1 && (
-      <PostVersions slug={post.slug} versions={post.versions} />
+    {post.versions && post.versions.length > 0 && (
+      <PostVersions
+        slug={post.slug}
+        versions={post.versions}
+        shortSha={shortSha}
+      />
     )}
     <ReadTime value={post.readingTimeMinutes} />
   </div>

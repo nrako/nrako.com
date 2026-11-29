@@ -2,6 +2,7 @@
 import { defaultOptions as options } from '@/lib/blogData'
 import type { CommitInfo } from '@/lib/gitVersioning'
 import { versionPath } from '@/lib/permalinks'
+import { editsLabel, entryStatus, versionEntries } from '@/lib/versionHistory'
 
 import Time from './Time.astro'
 import VersionReferences from './VersionReferences.astro'
@@ -9,16 +10,13 @@ import VersionReferences from './VersionReferences.astro'
 interface Props {
   slug: string
   versions: CommitInfo[]
+  /** The version the page shows; none for the post's page */
+  shortSha?: string
 }
 
-const { slug, versions } = Astro.props
+const { slug, versions, shortSha } = Astro.props
 
-if (!versions || versions.length === 0) return null
-
-const latestVersion = versions[0]
-const lastEditedDate = latestVersion?.date
-  ? new Date(latestVersion.date).toLocaleString()
-  : 'Unknown'
+const entries = versionEntries(versions, shortSha)
 ---
 
 <section class="post-versions not-prose">
@@ -27,34 +25,42 @@ const lastEditedDate = latestVersion?.date
     class="post-versions-button"
     id="versions-button"
     popovertarget="versions-popover"
-    title={`Edited on ${lastEditedDate}`}
+    title="Version history"
   >
-    {versions.length} edits
+    {editsLabel(versions)}
   </button>
 
   <div popover id="versions-popover" class="post-versions-list">
     <h3>Version history</h3>
     <ol>
-      {versions.map((version) => <li>
+      {entries.map((entry) => <li
+        aria-current={entry.shown ? 'true' : undefined}
+      >
+        {entryStatus(entry) && <p class="post-versions-status">
+          {entryStatus(entry)}
+        </p>}
         <p class="post-versions-entry">
-          {version.sha === 'draft' ? (
+          {entry.kind === 'draft' ? (
             <strong>Draft</strong>
           ) : (
             <a
-              href={versionPath(slug, version.shortSha)}
-              title={`View version ${version.shortSha}`}
+              href={versionPath(slug, entry.version.shortSha)}
+              title={`View version ${entry.version.shortSha}`}
             >
-              {version.shortSha}
+              {entry.version.shortSha}
             </a>
           )}
-          <Time date={version.date} language={options.language} />
-          {version.author && <span>by {version.author}</span>}
-          {version.verified && <span>verified</span>}
+          <span>
+            {entry.kind === 'created' ? 'Created ' : 'Edited '}
+            <Time date={entry.version.date} language={options.language} />
+          </span>
+          {entry.version.author && <span>by {entry.version.author}</span>}
+          {entry.version.verified && <span>verified</span>}
         </p>
         <p class="post-versions-message">
-          <span>{version.message.split('\n')[0]}</span>
-          {version.sha !== 'draft' && (
-            <VersionReferences slug={slug} sha={version.sha} />
+          <span>{entry.version.message.split('\n')[0]}</span>
+          {entry.kind !== 'draft' && (
+            <VersionReferences slug={slug} sha={entry.version.sha} />
           )}
         </p>
       </li>)}

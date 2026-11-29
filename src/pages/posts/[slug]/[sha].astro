@@ -74,7 +74,7 @@ if (displayMessages) {
   <article
     class="post prose mx-auto max-w-(--column)"
   >
-    <PostHeader post={post}>
+    <PostHeader post={post} shortSha={sha}>
       <p class="version-notice not-prose">
         You are looking at version <span class="version-sha" title={version.sha}>{sha}</span>{
           isLatest ? ', the latest version. ' : '. '

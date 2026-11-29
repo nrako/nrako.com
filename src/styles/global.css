@@ -863,6 +863,18 @@ a:hover {
   font-weight: var(--weight-semibold);
 }
 
+/* The version the page shows, marked in the list's own margin */
+.post-versions-list li[aria-current] {
+  margin-left: -1rem;
+  padding-left: calc(1rem - 3px);
+  border-left: 3px solid var(--accent);
+}
+
+.post-versions-status {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+
 .post-versions-message {
   display: flex;
   flex-wrap: wrap;

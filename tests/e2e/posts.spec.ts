@@ -196,6 +196,11 @@ test.describe('Post versions', () => {
     await page.goto(oldestHref!)
 
     await expect(page.getByText('You are looking at version')).toBeVisible()
+    await expect(
+      page.locator(
+        '#versions-popover li[aria-current="true"] .post-versions-entry a',
+      ),
+    ).toHaveAttribute('href', oldestHref!)
     await expect(page.locator('.post-content')).toBeVisible()
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
@@ -224,6 +229,11 @@ test.describe('Post versions', () => {
     const versionLinks = page.locator('.post-versions-entry a')
     test.skip((await versionLinks.count()) < 2, 'no version history')
 
+    // The list says which version the page shows, here the latest
+    const shown = page.locator('#versions-popover li[aria-current="true"]')
+    await expect(shown).toHaveCount(1)
+    await expect(shown).toContainText('Latest version, shown here')
+
     // Each version also links to its commit and its source, by the full SHA
     const references = page.locator('#versions-popover .version-references')
     await expect(references).toHaveCount(await versionLinks.count())
@@ -248,7 +258,9 @@ test.describe('Post versions', () => {
 
     expect(response?.status()).toBe(200)
     await expect(page).toHaveURL(new RegExp(`${latestHref}$`))
-    await expect(page.getByText('the latest version')).toBeVisible()
+    await expect(page.locator('.version-notice')).toContainText(
+      'the latest version',
+    )
     await expect(page.locator('.post-content')).toBeVisible()
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
