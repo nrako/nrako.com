@@ -624,6 +624,77 @@ test("the site's keys set on a branch make no version once it is merged", async 
   assert.equal(merged, post('Second', reactions))
 })
 
+test('a merge that says what neither of its parents does is a version', async () => {
+  const repo = repository()
+  const subtitle = 'subtitle: Of a kind\n'
+  const first = repo.commit('feat: a post', { 'a-post.md': post('First') })
+  repo.git('switch', '--quiet', '--create', 'subtitle')
+  const branch = repo.commit('fix: the subtitle', {
+    'a-post.md': post('First', subtitle),
+  })
+  repo.git('switch', '--quiet', 'main')
+  const main = repo.commit('fix: a word', { 'a-post.md': post('Second') })
+  repo.git('merge', '--quiet', '--no-edit', 'subtitle')
+  const merge = repo.git('rev-parse', 'HEAD')
+  repo.push()
+
+  const merged = readFileSync(join(repo.cwd, 'posts', 'a-post.md'), 'utf8')
+  assert.equal(merged, post('Second', subtitle))
+  const [latest, ...others] = await versionsOf(repo)
+  assert.equal(latest, merge)
+  // Both of the same second, or not: their order is git's
+  assert.deepEqual(others.slice(0, 2).sort(), [branch, main].sort())
+  assert.deepEqual(others.slice(2), [first])
+
+  // No draft: the post is as its latest version has it
+  repo.commit('feat: a bibliography', {
+    'a-post.bib': bibliography('A title'),
+  })
+  repo.push()
+  const [found] = await getPosts({
+    ...repo.blogOptions,
+    contentDir: join(repo.cwd, 'posts'),
+  })
+  assert.equal(found?.versions?.[0]?.sha, merge)
+})
+
+test('a merge that brings a post as a branch has it is no version', async () => {
+  const repo = repository()
+  const first = repo.commit('feat: a post', { 'a-post.md': post('First') })
+  repo.git('switch', '--quiet', '--create', 'word')
+  const second = repo.commit('fix: a word', { 'a-post.md': post('Second') })
+  repo.git('switch', '--quiet', 'main')
+  repo.commit('feat: another post', { 'another.md': post('Another') })
+  repo.git('merge', '--quiet', '--no-edit', 'word')
+  repo.push()
+
+  assert.deepEqual(await versionsOf(repo), [second, first])
+})
+
+test('a merge that deletes a post is no version', async () => {
+  const repo = repository()
+  const first = repo.commit('feat: a post', { 'a-post.md': post('First') })
+  repo.git('switch', '--quiet', '--create', 'other')
+  const branch = repo.commit('fix: a word', { 'a-post.md': post('Second') })
+  repo.git('switch', '--quiet', 'main')
+  const main = repo.commit('fix: the subtitle', {
+    'a-post.md': post('First', 'subtitle: Of a kind\n'),
+  })
+  repo.git('merge', '--quiet', '--no-commit', 'other')
+  repo.git('rm', '--quiet', '--force', 'posts/a-post.md')
+  repo.git('commit', '--quiet', '--message', 'chore: unpublish a post')
+  // It was the only file of the directory
+  mkdirSync(join(repo.cwd, 'posts'), { recursive: true })
+  const again = repo.commit('feat: publish a post again', {
+    'a-post.md': post('Again'),
+  })
+  repo.push()
+
+  const [latest, ...others] = await versionsOf(repo)
+  assert.equal(latest, again)
+  assert.deepEqual(others.sort(), [first, branch, main].sort())
+})
+
 test('a post added again as it was is a version', async () => {
   const repo = repository()
   const first = repo.commit('feat: a post', { 'a-post.md': post('First') })
