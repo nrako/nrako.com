@@ -62,6 +62,74 @@ test.describe('RSS/Atom/JSON Feeds', () => {
     ])
   })
 
+  test('a page leads to the publication in readers of the AT Protocol', async ({
+    page,
+  }) => {
+    const response = await page.goto('/feed')
+
+    expect(response?.status()).toBe(200)
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Follow' }),
+    ).toBeVisible()
+
+    // Each reader's page to follow the site's publication, before the feeds
+    const main = page.getByRole('main')
+    await expect(
+      main.getByRole('link', { name: 'Skyreader', exact: true }),
+    ).toHaveAttribute(
+      'href',
+      'https://skyreader.app/subscribe?url=https%3A%2F%2Fnrako.com%2F',
+    )
+    await expect(
+      main.getByRole('link', { name: 'Standard Reader', exact: true }),
+    ).toHaveAttribute(
+      'href',
+      'https://standard-reader.app/subscribe/did:plc:vtkhwe3kf5awbwey2ryipjoy/3n3mecc77limm',
+    )
+    expect(
+      await main
+        .getByRole('heading', { level: 2 })
+        .evaluateAll((headings) => headings.map((heading) => heading.id)),
+    ).toEqual(['atmosphere', 'feeds'])
+  })
+
+  test('a page lists the feeds by their whole addresses', async ({ page }) => {
+    await page.goto('/feed')
+
+    const feeds = await page
+      .getByRole('main')
+      .locator('a[href^="/feed/"]')
+      .evaluateAll((links) =>
+        links.map((link) => [link.textContent?.trim(), link.pathname]),
+      )
+
+    expect(feeds).toEqual([
+      ['https://nrako.com/feed/atom', '/feed/atom'],
+      ['https://nrako.com/feed/rss', '/feed/rss'],
+      ['https://nrako.com/feed/json', '/feed/json'],
+    ])
+
+    // Each format is named with the document that specifies it
+    for (const [name, url] of [
+      [
+        'The Atom Syndication Format (RFC 4287)',
+        'https://www.rfc-editor.org/rfc/rfc4287.html',
+      ],
+      ['RSS 2.0 Specification', 'https://www.rssboard.org/rss-specification'],
+      ['JSON Feed Version 1.1', 'https://www.jsonfeed.org/version/1.1/'],
+    ]) {
+      await expect(page.getByRole('link', { name })).toHaveAttribute(
+        'href',
+        url,
+      )
+    }
+
+    // The text of a sentence that links are written in has no stray space
+    await expect(page.getByRole('main')).toContainText(
+      'The Atom Syndication Format (RFC 4287), RSS 2.0 Specification and JSON Feed Version 1.1.',
+    )
+  })
+
   test('the feed lists the posts, newest first', async ({ request }) => {
     skipWithoutFixturePosts()
 

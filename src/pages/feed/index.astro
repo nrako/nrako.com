@@ -1,0 +1,88 @@
+---
+import Layout from '@/layouts/Layout.astro'
+import { defaultOptions } from '@/lib/blogData'
+import { FEEDS } from '@/lib/feeds'
+
+const feeds = Object.values(FEEDS)
+
+// An address as a reader is given it: whole, on the site's own origin
+const address = (path: string) => new URL(path, Astro.site).href
+
+// The publication's record, `at://<did>/site.standard.publication/<rkey>`
+const [did, , rkey] = defaultOptions.publicationUri
+  .replace('at://', '')
+  .split('/')
+
+// Readers of standard.site publications, each with its page to follow this one
+const atReaders = [
+  {
+    name: 'Skyreader',
+    // It finds the publication from the site's address, before its feeds
+    follow: `https://skyreader.app/subscribe?url=${encodeURIComponent(address('/'))}`,
+    // It keeps the subscription in the account once its sync there is on
+    runs: 'which also reads feeds',
+  },
+  {
+    name: 'Standard Reader',
+    follow: `https://standard-reader.app/subscribe/${did}/${rkey}`,
+    // It keeps every subscription in the account
+    runs: 'which reads publications alone',
+  },
+]
+---
+
+<Layout
+  title="Follow | nrako.com"
+  description="Follow the posts of nrako.com: as a standard.site publication on the AT Protocol, or with a feed reader"
+>
+  <div class="mx-auto prose max-w-(--column)">
+    <h1>Follow</h1>
+    <p>
+      Two ways to follow the posts of this site: as a publication on the AT
+      Protocol, which is where the web of open publishing is going, or with a
+      feed reader, which has been there for twenty years.
+    </p>
+
+    <h2 id="atmosphere">On the AT Protocol</h2>
+    <p>
+      This site is a <a href="https://standard.site">standard.site</a>
+      publication: every post is also a record in my account on the
+      <a href="https://atproto.com/">AT Protocol</a>, the open network Bluesky
+      runs on. A reader built on it follows the publication from your own
+      account, and can keep the subscription there, as a record of yours that
+      any other reader can read: it goes with you. Replies, quotes and
+      annotations of a post are records of the same network, linked to it.
+    </p>
+    <p>Follow it with your Bluesky or other AT Protocol account in:</p>
+    <ul>
+      {atReaders.map((reader) => <li>
+        <a href={reader.follow}>{reader.name}</a>, {reader.runs}
+      </li>)}
+    </ul>
+
+    <h2 id="feeds">With a feed reader</h2>
+    <p>
+      The posts, whole, are also in three feeds, the formats every feed reader
+      knows. Give a reader any of these addresses:
+    </p>
+    <ul>
+      {feeds.map((feed) => <li>
+        {feed.format}: <a href={feed.path}>{address(feed.path)}</a>
+      </li>)}
+    </ul>
+    <p>
+      Each is an open standard:
+      <a href={FEEDS.atom.specification.url}>{FEEDS.atom.specification.name}</a
+      >,
+      <a href={FEEDS.rss.specification.url}>{FEEDS.rss.specification.name}</a>
+      and
+      <a href={FEEDS.json.specification.url}>{FEEDS.json.specification.name}</a
+      >. Any feed reader follows them, Skyreader above included.
+    </p>
+    <p>
+      I usually post every new post on
+      <a href="https://bsky.app/profile/nrako.com">Bluesky</a> too, but there is
+      no guarantee.
+    </p>
+  </div>
+</Layout>

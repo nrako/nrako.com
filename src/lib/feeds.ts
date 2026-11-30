@@ -5,30 +5,49 @@ import type { BlogOptions, Post } from './blogData.ts'
 import { dateLine } from './versionHistory.ts'
 
 /**
- * The feeds: where each is served, the type it is served with and how it is
- * written. `public/_headers` repeats the types for the deployment, which
+ * The feeds: the format of each with its version and the document that
+ * specifies it, where the feed is served, the type it is served with and how
+ * it is written. `public/_headers` repeats the types for the deployment, which
  * serves the feeds as files without an extension.
  */
 export const FEEDS = {
   atom: {
     name: 'Atom',
+    format: 'Atom 1.0',
+    specification: {
+      name: 'The Atom Syndication Format (RFC 4287)',
+      url: 'https://www.rfc-editor.org/rfc/rfc4287.html',
+    },
     path: '/feed/atom',
     contentType: 'application/atom+xml',
     write: (feed: Feed) => feed.atom1(),
   },
   rss: {
     name: 'RSS',
+    format: 'RSS 2.0',
+    specification: {
+      name: 'RSS 2.0 Specification',
+      url: 'https://www.rssboard.org/rss-specification',
+    },
     path: '/feed/rss',
     contentType: 'application/rss+xml',
     write: (feed: Feed) => feed.rss2(),
   },
   json: {
     name: 'JSON',
+    format: 'JSON Feed 1.1',
+    specification: {
+      name: 'JSON Feed Version 1.1',
+      url: 'https://www.jsonfeed.org/version/1.1/',
+    },
     path: '/feed/json',
     contentType: 'application/feed+json',
     write: jsonFeed,
   },
 }
+
+/** The page that says what a feed is and lists the site's */
+export const FEEDS_PAGE = '/feed'
 
 export type FeedType = keyof typeof FEEDS
 

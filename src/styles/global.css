@@ -581,9 +581,18 @@
   gap: 0.5rem;
 }
 
+/* The link to the page of the ways to follow, which names the links after it */
+.site-footer-feeds > a::after {
+  content: ':';
+}
+
+/* The feed icon, which some look for, before the link to the feeds */
 .site-footer-feeds svg {
-  width: 1rem;
-  height: 1rem;
+  display: inline;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.25em;
+  vertical-align: -0.125em;
 }
 
 .site-footer-feeds ul {

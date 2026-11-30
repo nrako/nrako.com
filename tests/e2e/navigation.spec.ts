@@ -65,7 +65,7 @@ test.describe('Navigation', () => {
   test('the header and the footer sit on the content column of every page', async ({
     page,
   }) => {
-    const pages = ['/', '/posts', '/this-page-does-not-exist']
+    const pages = ['/', '/posts', '/feed', '/this-page-does-not-exist']
     if (usesFixturePosts) pages.push('/posts/fixture-post')
 
     const widths = []
@@ -125,23 +125,23 @@ test.describe('Navigation', () => {
     )
   })
 
-  test('footer contains feed links', async ({ page }) => {
+  test('footer leads to the ways to follow the site', async ({ page }) => {
     await page.goto('/')
 
     const footer = page.getByRole('contentinfo')
 
-    await expect(footer.getByRole('link', { name: 'Atom' })).toHaveAttribute(
-      'href',
-      '/feed/atom',
-    )
-    await expect(footer.getByRole('link', { name: 'JSON' })).toHaveAttribute(
-      'href',
-      '/feed/json',
-    )
-    await expect(footer.getByRole('link', { name: 'RSS' })).toHaveAttribute(
-      'href',
-      '/feed/rss',
-    )
+    // The page, then each of its two parts ("Follow" is named with the colon
+    // its CSS adds)
+    for (const [name, href] of [
+      ['Follow', '/feed'],
+      ['AT Protocol', '/feed#atmosphere'],
+      ['Feeds', '/feed#feeds'],
+    ]) {
+      await expect(footer.getByRole('link', { name })).toHaveAttribute(
+        'href',
+        href,
+      )
+    }
   })
 
   test('footer contains source link', async ({ page }) => {

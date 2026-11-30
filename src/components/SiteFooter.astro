@@ -1,20 +1,16 @@
 ---
 import TbRss from '@/components/icons/TbRss'
+import { FEEDS_PAGE } from '@/lib/feeds'
 ---
 
 <footer class="site-footer container mx-auto my-4 px-4 md:px-12">
   <div class="mx-auto flex max-w-(--column) justify-between">
     <div class="site-footer-feeds">
-      <TbRss />
+      <a href={FEEDS_PAGE}>Follow</a>
       <ul class="feed-links">
+        <li><a href={`${FEEDS_PAGE}#atmosphere`}>AT Protocol</a></li>
         <li>
-          <a href="/feed/atom" title="Atom 1.0">Atom</a>
-        </li>
-        <li>
-          <a href="/feed/json" title="JSON Feed 1.1">JSON</a>
-        </li>
-        <li>
-          <a href="/feed/rss" title="RSS 2.0">RSS</a>
+          <a href={`${FEEDS_PAGE}#feeds`}><TbRss />Feeds</a>
         </li>
       </ul>
     </div>
