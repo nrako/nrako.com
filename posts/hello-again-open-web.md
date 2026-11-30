@@ -8,6 +8,8 @@ tags:
   - Bluesky
   - Open Web
 bibliography: hello-again-open-web.bib
+site:
+  bskyUri: at://did:plc:vtkhwe3kf5awbwey2ryipjoy/app.bsky.feed.post/3n3kb7cdeas2u
 ---
 
 I missed writing. I wanted to share thoughts, ideas, essays and projects for
