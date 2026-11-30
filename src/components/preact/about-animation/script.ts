@@ -199,8 +199,12 @@ const QUESTION = "What's my role now?"
 
 /** How the sentence about the present starts, typed by hand */
 const NOW = 'Now I am '
-/** What a model predicts next, the titles in fashion; it is turned down */
-const FASHIONS = 'a Prompt Engineer, AI Whisperer aka Vibe Coder'
+/**
+ * What a model predicts next, the titles in fashion in the order they came;
+ * it is turned down
+ */
+const FASHIONS =
+  'a Prompt Engineer, AI Whisperer, Vibe Coder, Context Engineer, Agentic Engineer… aka AI Slop Fixer'
 
 /**
  * The transition's command line: count the skills gathered over the years,
@@ -567,7 +571,7 @@ export async function playIntro(
     ],
   })
   // Long enough to read it, and to consider it
-  await wait(1125)
+  await wait(2400)
   edit({
     segs: [
       { text: NOW, caret: true },

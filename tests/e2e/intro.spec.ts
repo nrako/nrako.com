@@ -331,8 +331,10 @@ test.describe('Introduction', () => {
       )
 
     // The titles in fashion are predicted after the caret, then turned down
-    await seen('.aa-ghost', 'a Prompt Engineer, AI Whisperer aka Vibe Coder')
-    await seen('.aa-refused', 'a Prompt Engineer, AI Whisperer aka Vibe Coder')
+    const fashions =
+      'a Prompt Engineer, AI Whisperer, Vibe Coder, Context Engineer, Agentic Engineer… aka AI Slop Fixer'
+    await seen('.aa-ghost', fashions)
+    await seen('.aa-refused', fashions)
     await seen('.aa-status', ':!ls ~/skills | wc -l')
     await counted('360')
     await counted('3')
