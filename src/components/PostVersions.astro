@@ -2,7 +2,13 @@
 import { defaultOptions as options } from '@/lib/blogData'
 import type { CommitInfo } from '@/lib/gitVersioning'
 import { VERSION_LIST_ID, versionPath } from '@/lib/permalinks'
-import { editsLabel, entryStatus, versionEntries } from '@/lib/versionHistory'
+import {
+  dateLine,
+  dateLineName,
+  dateLineText,
+  entryStatus,
+  versionEntries,
+} from '@/lib/versionHistory'
 
 import Time from './Time.astro'
 import VersionReferences from './VersionReferences.astro'
@@ -10,11 +16,15 @@ import VersionReferences from './VersionReferences.astro'
 interface Props {
   slug: string
   versions: CommitInfo[]
+  /** The date of the frontmatter shown */
+  posted?: string
   /** The version the page shows; none for the post's page */
   shortSha?: string
 }
 
-const { slug, versions, shortSha } = Astro.props
+const { slug, versions, posted, shortSha } = Astro.props
+
+const line = dateLine(versions, posted, shortSha)
 
 const entries = versionEntries(versions, shortSha)
 ---
@@ -25,9 +35,9 @@ const entries = versionEntries(versions, shortSha)
     class="post-versions-button"
     id="versions-button"
     popovertarget={VERSION_LIST_ID}
-    title="Version history"
+    aria-label={dateLineName(line, options.language)}
   >
-    {editsLabel(versions)}
+    {dateLineText(line, options.language)}
   </button>
 
   <div popover id={VERSION_LIST_ID} class="post-versions-list">
@@ -51,7 +61,7 @@ const entries = versionEntries(versions, shortSha)
             </a>
           )}
           <span>
-            {entry.kind === 'created' ? 'Created ' : 'Edited '}
+            {entry.kind === 'created' ? 'Committed ' : 'Edited '}
             <Time date={entry.version.date} language={options.language} />
           </span>
           {entry.version.author && <span>by {entry.version.author}</span>}

@@ -1,4 +1,6 @@
 ---
+import { dayOf, formatDay } from '@/lib/days'
+
 interface Props {
   class?: string
   date: Date | string
@@ -6,11 +8,8 @@ interface Props {
 }
 
 const { class: className, date, language = 'en' } = Astro.props
-const formattedDate = new Date(date).toLocaleDateString(language, {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-})
 ---
 
-<time class={className}>{formattedDate}</time>
+<time class={className} datetime={dayOf(date)}
+  >{formatDay(date, language)}</time
+>

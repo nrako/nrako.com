@@ -128,8 +128,10 @@ test.describe('Individual post', () => {
   })
 
   test('displays post metadata', async ({ page }) => {
-    // Should have a time element for the date
-    await expect(page.locator('time').first()).toBeVisible()
+    // Says when it was posted, or last edited once it has been
+    await expect(page.locator('.post-meta')).toContainText(
+      /(Posted|Last edited) \w+ \d{1,2}, \d{4}/,
+    )
 
     // Should have reading time
     await expect(page.getByText(/min read|Less than a minute/)).toBeVisible()
@@ -200,6 +202,40 @@ test.describe('Links a post declares', () => {
 })
 
 test.describe('Post versions', () => {
+  test('the date of the header opens the version history', async ({ page }) => {
+    await page.goto('/posts')
+    await skipWithoutPosts(page)
+
+    await page.getByRole('article').first().click()
+    await expect(page.locator('.post-content')).toBeVisible()
+
+    // Version history is read from the commits of origin/main.
+    const versionLinks = page.locator('.post-versions-entry a')
+    const versions = await versionLinks.count()
+    test.skip(versions === 0, 'no version history')
+
+    // A post never edited says when it was posted, an edited one when it was
+    // last, and the button's name says what it opens
+    const button = page.getByRole('button', { name: /version history$/i })
+    await expect(button).toHaveAccessibleName(
+      versions === 1
+        ? /^Posted \w+ \d{1,2}, \d{4}(, draft)?, version history$/
+        : /^Last edited \w+ \d{1,2}, \d{4}(, draft)?, version history$/,
+    )
+
+    const list = page.locator('#versions-popover')
+    await expect(list).toBeHidden()
+    await button.click()
+    await expect(list).toBeVisible()
+    await expect(list.locator('li').last()).toContainText('Committed')
+
+    // The date of an edited post is the one of its latest version in the list
+    if (versions > 1) {
+      const edited = await list.locator('li time').first().textContent()
+      await expect(button).toContainText(`Last edited ${edited}`)
+    }
+  })
+
   test('an older version is served as its own page', async ({ page }) => {
     await page.goto('/posts')
     await skipWithoutPosts(page)
