@@ -66,7 +66,7 @@ test('the feed names its author, which Atom requires', () => {
     FEEDS.atom.write(feed),
     /<author>\s*<name>nrako<\/name>\s*<uri>https:\/\/example\.com\/?<\/uri>\s*<\/author>/,
   )
-  assert.deepEqual(json([post()]).author, { name: 'nrako', url: origin })
+  assert.deepEqual(json([post()]).authors, [{ name: 'nrako', url: origin }])
 })
 
 test('a post names its own authors when its frontmatter has some', () => {
@@ -74,15 +74,57 @@ test('a post names its own authors when its frontmatter has some', () => {
     frontmatter: {
       title: 'A post',
       date: '2026-11-30',
-      authors: [{ name: 'Someone', url: 'https://example.org' }],
+      authors: [
+        { name: 'Someone', url: 'https://example.org' },
+        { name: 'Someone else' },
+      ],
     },
   })
 
-  assert.deepEqual(json([written]).items[0].author, {
-    name: 'Someone',
-    url: 'https://example.org',
+  assert.deepEqual(json([written]).items[0].authors, [
+    { name: 'Someone', url: 'https://example.org' },
+    { name: 'Someone else' },
+  ])
+  assert.equal(json([post()]).items[0].authors, undefined)
+})
+
+test('the JSON feed is of version 1.1, and says its language', () => {
+  const written = post({
+    frontmatter: {
+      title: 'A post',
+      description: 'What it is about.',
+      date: '2026-11-30',
+    },
   })
-  assert.equal(json([post()]).items[0].author, undefined)
+  const feed = json([written])
+
+  // The version comes first
+  assert.deepEqual(Object.keys(feed), [
+    'version',
+    'title',
+    'home_page_url',
+    'feed_url',
+    'description',
+    'language',
+    'authors',
+    'items',
+  ])
+  assert.equal(feed.version, 'https://jsonfeed.org/version/1.1')
+  assert.equal(feed.language, 'en')
+  assert.equal(feed.home_page_url, `${origin}/posts`)
+  assert.equal(feed.feed_url, `${origin}/feed/json`)
+  assert.deepEqual(feed.items, [
+    {
+      id: address,
+      url: address,
+      title: 'A post',
+      summary: 'What it is about.',
+      content_html: '<p>Some text.</p>',
+      date_published: '2026-11-30T00:00:00.000Z',
+      date_modified: '2026-11-30T00:00:00.000Z',
+    },
+  ])
+  assert.equal(FEEDS.json.contentType, 'application/feed+json')
 })
 
 test('the rights are of the year of the build', () => {
@@ -182,7 +224,12 @@ test('the fixture post keeps its text, and its snippets their sources', async ()
   assert.match(fixture.content, /class="snippet-demo/)
   assert.match(fixture.content, /<script/)
 
-  assert.doesNotMatch(content, /snippet-demo|<script|<style|<svg|<input/)
+  assert.match(fixture.content, /anchorsign/)
+
+  assert.doesNotMatch(
+    content,
+    /snippet-demo|anchorsign|<script|<style|<svg|<input/,
+  )
   assert.match(content, /class="snippet-source"/)
   assert.match(content, /A fixture snippet/)
   // No address is left for a reader to resolve

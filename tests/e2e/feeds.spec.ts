@@ -29,10 +29,12 @@ test.describe('RSS/Atom/JSON Feeds', () => {
     const response = await request.get('/feed/json')
 
     expect(response.status()).toBe(200)
-    expect(response.headers()['content-type']).toContain('application/json')
+    expect(response.headers()['content-type']).toContain(
+      'application/feed+json',
+    )
 
     const body = await response.json()
-    expect(body).toHaveProperty('version')
+    expect(body.version).toBe('https://jsonfeed.org/version/1.1')
     expect(body).toHaveProperty('title')
     expect(body).toHaveProperty('items')
   })
@@ -58,7 +60,7 @@ test.describe('RSS/Atom/JSON Feeds', () => {
     expect(feeds).toEqual([
       ['application/atom+xml', '/feed/atom'],
       ['application/rss+xml', '/feed/rss'],
-      ['application/json', '/feed/json'],
+      ['application/feed+json', '/feed/json'],
     ])
   })
 

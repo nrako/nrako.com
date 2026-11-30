@@ -22,13 +22,11 @@ export const FEEDS = {
     contentType: 'application/rss+xml',
     write: (feed: Feed) => feed.rss2(),
   },
-  // JSON Feed 1.0, which is what the `feed` package writes: that version is
-  // served as `application/json`
   json: {
     name: 'JSON',
     path: '/feed/json',
-    contentType: 'application/json',
-    write: (feed: Feed) => feed.json1(),
+    contentType: 'application/feed+json',
+    write: jsonFeed,
   },
 }
 
@@ -36,6 +34,43 @@ export type FeedType = keyof typeof FEEDS
 
 export function isFeedType(type: unknown): type is FeedType {
   return typeof type === 'string' && Object.hasOwn(FEEDS, type)
+}
+
+/**
+ * A feed as JSON Feed 1.1. The `feed` package stops at version 1.0, which
+ * names one author where this one lists them, and says no language.
+ */
+function jsonFeed({ options, items }: Feed): string {
+  const authors = (named: Author[] = []) =>
+    named.length > 0
+      ? named.map(({ name, link }) => ({ name, url: link }))
+      : undefined
+
+  // What is `undefined` is left out
+  return JSON.stringify(
+    {
+      version: 'https://jsonfeed.org/version/1.1',
+      title: options.title,
+      home_page_url: options.link,
+      feed_url: options.feedLinks?.json,
+      description: options.description,
+      language: options.language,
+      authors: authors(options.author ? [options.author] : []),
+      items: items.map((item) => ({
+        id: item.id,
+        url: item.link,
+        title: item.title,
+        summary: item.description,
+        content_html: item.content,
+        date_published: item.published?.toISOString(),
+        date_modified: item.date.toISOString(),
+        // Without authors of its own, an item is the feed's authors'
+        authors: authors(item.author),
+      })),
+    },
+    null,
+    4,
+  )
 }
 
 /**
@@ -120,8 +155,8 @@ function feedItem(post: Post, origin: string, copyright: string): Item {
  * - the demo of a snippet, which is its markup with its own style and script,
  *   is left out: its sources stay, and the caption leads to the demo;
  * - a link that is an icon on the page says its name in words;
- * - the tabs of a snippet's sources and the anchor of a heading, which are
- *   nothing without the styles, are left out;
+ * - the tabs of a snippet's sources and the # of a heading or of a snippet's
+ *   caption, which are nothing without the styles, are left out;
  * - every address is absolute, a link within the post included.
  */
 export function feedContent(html: string, address: string): string {
