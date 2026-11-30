@@ -2,7 +2,6 @@ import { isDeepStrictEqual } from 'node:util'
 
 import rehypeShikiFromHighlighter from '@shikijs/rehype/core'
 import { transformerNotationDiff } from '@shikijs/transformers'
-import { h } from 'hastscript'
 import { validatePageFrontmatter, type PageFrontmatter } from 'myst-frontmatter'
 import { mystParse } from 'myst-parser'
 import { formatHtml, mystToHast } from 'myst-to-html'
@@ -46,6 +45,7 @@ import {
   crossReferencesTransform,
   reportMessages,
 } from './crossReferences.ts'
+import { anchorSign, rehypeIds } from './ids.ts'
 import {
   quoteDirective,
   quotesTransform,
@@ -306,10 +306,11 @@ async function parse(text: string, options: ParseOptions) {
     // After the references, which add a section, and after KaTeX, which
     // says what of a formula is read
     .use(rehypeTableOfContents, tableOfContents)
+    .use(rehypeIds, messages)
     .use(rehypeAutolinkHeadings, {
       behavior: 'append',
       content() {
-        return [h('span.anchorsign', { ariaHidden: 'true' })]
+        return anchorSign()
       },
     })
     .use(rehypeStringify)

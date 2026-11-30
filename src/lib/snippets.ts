@@ -243,8 +243,9 @@ export function snippetAddress(postAddress: string, label: string): string {
 /**
  * Finishes the snippets once MyST has numbered them: each becomes a figure
  * whose caption starts with its number ("Example 1:"), and takes its label as
- * `id`. One with a label has a page of its own; they are returned, and each
- * links to its page when the address of the post is given.
+ * `id` (`ids.ts` gives one to the others). One with a label has a page of its
+ * own; they are returned, and each links to its page when the address of the
+ * post is given.
  */
 export function snippetsTransform(
   tree: GenericNode,
