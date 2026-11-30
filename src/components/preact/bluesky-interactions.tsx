@@ -2,7 +2,7 @@ import type { AppBskyFeedDefs } from '@atproto/api'
 import { useEffect, useState } from 'preact/hooks'
 
 import { getPostInteractions } from '@/lib/bluesky'
-import { formatCount } from '@/lib/intl'
+import { countNoun, formatCount } from '@/lib/intl'
 
 import Reply from './reply.tsx'
 
@@ -74,7 +74,7 @@ export default function BlueSkyInteractions({ postUri }: Props) {
             <span className="text-xl font-medium text-gray-600 dark:text-gray-300">
               {formatCount(post.repostCount ?? 0)}
             </span>{' '}
-            reposts
+            {countNoun(post.repostCount ?? 0, 'repost', 'reposts')}
           </a>
           <a
             href={`https://bsky.app/profile/${post.author.handle}/post/${postUri
@@ -87,7 +87,7 @@ export default function BlueSkyInteractions({ postUri }: Props) {
             <span className="text-xl font-medium text-gray-600 dark:text-gray-300">
               {formatCount(post.quoteCount ?? 0)}
             </span>{' '}
-            quotes
+            {countNoun(post.quoteCount ?? 0, 'quote', 'quotes')}
           </a>
           <a
             href={`https://bsky.app/profile/${post.author.handle}/post/${postUri
@@ -100,7 +100,7 @@ export default function BlueSkyInteractions({ postUri }: Props) {
             <span className="text-xl font-medium text-gray-600 dark:text-gray-300">
               {formatCount(post.likeCount ?? 0)}
             </span>{' '}
-            likes
+            {countNoun(post.likeCount ?? 0, 'like', 'likes')}
           </a>
           <a
             href={`https://bsky.app/profile/${post.author.handle}/post/${postUri
@@ -113,7 +113,7 @@ export default function BlueSkyInteractions({ postUri }: Props) {
             <span className="text-xl font-medium text-gray-600 dark:text-gray-300">
               {formatCount(post.replyCount ?? 0)}
             </span>{' '}
-            replies
+            {countNoun(post.replyCount ?? 0, 'reply', 'replies')}
           </a>
         </div>
         <p>
