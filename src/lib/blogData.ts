@@ -74,7 +74,7 @@ export interface Post {
 }
 
 export const defaultOptions: BlogOptions = {
-  title: "Nicholas's Posts",
+  title: "nrako's Posts",
   description: 'All my posts as seen on nrako.com',
   language: 'en',
   contentDir: process.env.POSTS_DIR || './posts',
