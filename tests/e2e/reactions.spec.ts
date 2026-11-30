@@ -53,6 +53,20 @@ test.describe('Reactions', () => {
     )
   })
 
+  test('a count of one is in the singular', async ({ page }) => {
+    await page.goto('/posts/fixture-reactions-post')
+
+    // The post of the thread has one like, one reply, no repost and no quote
+    const counts = page.locator('#reactions h2 + div a')
+
+    await expect(counts).toHaveText([
+      '0 reposts',
+      '0 quotes',
+      '1 like',
+      '1 reply',
+    ])
+  })
+
   test('replies do not make the page wider than a phone', async ({ page }) => {
     await page.setViewportSize(NARROW)
     await page.goto('/posts/fixture-reactions-post')

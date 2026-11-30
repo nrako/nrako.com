@@ -7,6 +7,13 @@ export function formatCount(count: number): string {
   }).format(count)
 }
 
+const PLURAL = new Intl.PluralRules('en-US')
+
+/** The noun of what is counted: one "reply", no or several "replies" */
+export function countNoun(count: number, one: string, other: string): string {
+  return PLURAL.select(count) === 'one' ? one : other
+}
+
 export function getTimeAgo(date: Date) {
   const now = new Date()
   const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000)
