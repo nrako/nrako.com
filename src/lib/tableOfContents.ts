@@ -25,7 +25,7 @@ const DEPTHS: Record<string, TableOfContentsEntry['depth']> = { h2: 2, h3: 3 }
 const FOOTNOTES_ID = 'footnote-label'
 
 /** A snippet's demo: its headings are the demo's, not the post's */
-const DEMO_CLASS = 'snippet-demo'
+export const DEMO_CLASS = 'snippet-demo'
 
 /**
  * Rehype plugin: adds every section of the post to `entries`, in order. A
@@ -56,11 +56,11 @@ function collect(node: Nodes, entries: TableOfContentsEntry[]) {
 }
 
 /**
- * The text of a heading as it is read: without what is hidden from a screen
+ * The text of a heading, or of a caption, as it is read: without what is hidden from a screen
  * reader (the anchor sign, the drawing of a formula) and without the TeX
  * source KaTeX keeps beside a formula.
  */
-function textOf(node: Nodes): string {
+export function textOf(node: Nodes): string {
   if (node.type === 'text') return node.value
   if (node.type !== 'element') return ''
   if (node.tagName === 'annotation') return ''

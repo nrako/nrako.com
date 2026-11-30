@@ -978,8 +978,9 @@ a:hover {
   overflow-wrap: anywhere;
 }
 
-/* Anchor links: a # that links to its heading, set after the heading's text.
-   It shows under the pointer and while its heading is the page's target. */
+/* Anchor links: a # that links to its heading, or to its snippet, set after
+   the heading's text or the caption's. It shows under the pointer and while
+   what it links to is the page's target. */
 .post-content a:has(> .anchorsign) {
   text-decoration: none;
 }
@@ -997,17 +998,18 @@ a:hover {
     color 0.3s;
 }
 
-.post-content :is(h1, h2, h3, h4, h5, h6):is(:hover, :target) .anchorsign {
+.post-content :is(h1, h2, h3, h4, h5, h6, figcaption):hover .anchorsign,
+.post-content :is(h1, h2, h3, h4, h5, h6, .snippet):target .anchorsign {
   opacity: 1;
 }
 
-.post-content :is(h1, h2, h3, h4, h5, h6):hover .anchorsign {
+.post-content :is(h1, h2, h3, h4, h5, h6, figcaption):hover .anchorsign {
   color: inherit;
 }
 
-/* With a pointer, the # sits in the margin, before the heading's first line */
+/* With a pointer, the # sits in the margin, before the first line */
 @media (hover: hover) {
-  .post-content :is(h1, h2, h3, h4, h5, h6) {
+  .post-content :is(h1, h2, h3, h4, h5, h6, .snippet figcaption) {
     position: relative;
   }
 
@@ -1018,17 +1020,28 @@ a:hover {
     font-size: 1rem;
     line-height: 1rem;
   }
+
+  /* On the line of a caption, which is smaller than a heading's */
+  .post-content .snippet figcaption .anchorsign::before {
+    font-size: inherit;
+    line-height: inherit;
+  }
 }
 
 /* On a touch screen the margin is at the edge of the screen, where a swipe
-   goes back. The # follows the text instead, and is only there for the
-   heading that is the target: the table of contents is how a reader gets
-   there, and the # is then theirs to share. Its padding makes it a target
-   a finger can press. */
+   goes back. The # follows the text instead. A heading's is only there while
+   the heading is the target: the table of contents is how a reader gets
+   there, and the # is then theirs to share. A snippet is not in that list,
+   so its # is always there. Its padding makes it a target a finger can
+   press. */
 @media (hover: none) {
   .post-content .anchorsign::before {
     margin-left: 0.3em;
     padding: 0.4em 0.3em;
+  }
+
+  .post-content .snippet figcaption .anchorsign {
+    opacity: 1;
   }
 
   .post-content :is(h1, h2, h3, h4, h5, h6):not(:target) .anchorsign {

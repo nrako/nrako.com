@@ -126,10 +126,13 @@ test('a snippet is a figure numbered as an example', async () => {
 
   assert.match(
     page,
-    /<figure class="snippet"><figcaption><p><span class="caption-number">Example.1: <\/span>First<\/p><\/figcaption>/,
+    /<figure class="snippet" id="example-first"><figcaption><p><span class="caption-number">Example.1: <\/span>First<a [^>]*><span [^>]*><\/span><\/a><\/p><\/figcaption>/,
   )
   // Without a caption, the number stands alone
-  assert.match(page, /<span class="caption-number">Example.2 <\/span><\/p>/)
+  assert.match(
+    page,
+    /<span class="caption-number">Example.2 <\/span><a [^>]*><span [^>]*><\/span><\/a><\/p>/,
+  )
 })
 
 test('a snippet is numbered apart from the figures', async () => {
@@ -155,6 +158,89 @@ test('a snippet is referred to by its label', async () => {
   )
   assert.deepEqual(messages, {})
 })
+
+const ids = (page: string) =>
+  [...page.matchAll(/<figure class="snippet" id="([^"]*)"/g)].map(
+    (match) => match[1],
+  )
+
+test('the caption of a snippet links to it', async () => {
+  const { html: page, snippets } = await processor(
+    `${snippet('A caption\n:label: ex-a', html)}\n\n${snippet('Another', html)}`,
+    options,
+  )
+
+  for (const [caption, id] of [
+    ['A caption', 'ex-a'],
+    ['Another', 'example-another'],
+  ]) {
+    assert.ok(
+      page.includes(
+        `${caption}<a href="#${id}" aria-hidden="true" tabindex="-1"><span class="anchorsign" aria-hidden="true"></span></a></p>`,
+      ),
+    )
+  }
+  // Only a label makes a page, and the link is no part of its title
+  assert.deepEqual(
+    snippets.map(({ label, title }) => [label, title]),
+    [['ex-a', 'A caption']],
+  )
+})
+
+test('a snippet without a label takes its id from its caption', async () => {
+  const { html: page, messages } = await processor(
+    [
+      snippet('Moved away: `transform`', html),
+      snippet('Same', html),
+      snippet('Same', html),
+      snippet('', html),
+      snippet('日本語', html),
+    ].join('\n\n'),
+    options,
+  )
+
+  assert.deepEqual(ids(page), [
+    'example-moved-away-transform',
+    'example-same',
+    'example-same-2',
+    'example-4',
+    'example-5',
+  ])
+  assert.deepEqual(messages, {})
+})
+
+test('an id made of a caption gives way to one that is written', async () => {
+  const { html: page, messages } = await processor(
+    `${snippet('Same', html)}\n\n${snippet('Labelled\n:label: example-same', html)}\n\n## Example same 2`,
+    options,
+  )
+
+  assert.deepEqual(ids(page), ['example-same-3', 'example-same'])
+  assert.deepEqual(messages, {})
+})
+
+for (const [what, text] of Object.entries({
+  'another snippet': `${snippet('A\n:label: ex-a', html)}\n\n${snippet('B\n:label: ex-a', html)}`,
+  'a heading before it': `## Ex a\n\n${snippet('A\n:label: ex-a', html)}`,
+  'a heading after it': `${snippet('A\n:label: ex-a', html)}\n\n## Ex a`,
+  'an element of its demo': snippet(
+    'A\n:label: ex-a',
+    `${fence}html\n<p id="ex-a">A</p>\n${fence}`,
+  ),
+  'the site, its reactions': snippet('A\n:label: reactions', html),
+  'the site, an author': snippet('A\n:label: author-nrako', html),
+})) {
+  test(`a label that is also the id of ${what} is warned of, once`, async () => {
+    const { messages } = await processor(text, options)
+
+    assert.equal(messages.errors, undefined)
+    assert.equal(messages.warnings?.length, 1)
+    assert.match(
+      messages.warnings![0].message,
+      /"(ex-a|reactions|author-nrako)"/,
+    )
+  })
+}
 
 test('a snippet takes a label written above it', async () => {
   const { html: page } = await processor(

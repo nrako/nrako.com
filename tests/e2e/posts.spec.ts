@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { decompress } from 'livecodes'
 
+import { AUTHOR_ID_PREFIX, SITE_IDS } from '../../src/lib/ids'
 import { skipWithoutFixturePosts } from './fixtures'
 
 // The tests about posts only apply once a post is published. Call this after
@@ -463,6 +464,44 @@ test.describe('Snippets', () => {
 
     await expect(page).toHaveURL(/#ex-fixture$/)
     await expect(page.locator('#ex-fixture')).toBeInViewport()
+  })
+
+  test('the ids of the site on a post are the ones a label is checked against', async ({
+    page,
+  }) => {
+    const ids = await page
+      .locator('[id]')
+      .evaluateAll((elements) =>
+        elements
+          .filter(
+            (element) => !element.closest('.post-content, astro-dev-toolbar'),
+          )
+          .map((element) => element.id),
+      )
+    expect(ids).toContain('theme-toggle-button')
+    expect(
+      ids.filter(
+        (id) => !SITE_IDS.includes(id) && !id.startsWith(AUTHOR_ID_PREFIX),
+      ),
+    ).toEqual([])
+  })
+
+  test("a snippet's caption shows a link to it", async ({ page, isMobile }) => {
+    const caption = page.locator('#ex-fixture figcaption')
+    const sign = caption.locator('.anchorsign')
+
+    if (isMobile) {
+      // Without a pointer it is always there, after the caption
+      await expect(sign).toHaveCSS('opacity', '1')
+      await sign.tap()
+    } else {
+      await expect(sign).toHaveCSS('opacity', '0')
+      await caption.hover()
+      await expect(sign).toHaveCSS('opacity', '1')
+      // The # is drawn in the margin, where the link has no box to click
+      await caption.click({ position: { x: -13, y: 8 }, force: true })
+    }
+    await expect(page).toHaveURL(/#ex-fixture$/)
   })
 })
 
