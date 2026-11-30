@@ -166,6 +166,26 @@ test.describe('Links a post declares', () => {
     await expect(page.locator('link[rel="version-history"]')).toHaveCount(0)
   })
 
+  test('a post is described by its own description, where it is shared too', async ({
+    page,
+  }) => {
+    await page.goto('/posts/fixture-post')
+
+    const description = 'A test fixture that stands in for a post.'
+
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      'content',
+      description,
+    )
+    await expect(
+      page.locator('meta[property="og:description"]'),
+    ).toHaveAttribute('content', description)
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      'content',
+      await page.title(),
+    )
+  })
+
   test('a snippet page without history is canonical and cites no version', async ({
     page,
   }) => {

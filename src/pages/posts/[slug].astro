@@ -34,7 +34,10 @@ if (displayMessages) {
 }
 ---
 
-<Layout title={`${post.frontmatter.title} - ${options.title}`}>
+<Layout
+  title={`${post.frontmatter.title} - ${options.title}`}
+  description={post.frontmatter.description}
+>
   <PostLinks links={links} slot="head" />
   {
     /* Served from the site, and only to a post that has math to set */

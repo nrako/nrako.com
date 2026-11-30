@@ -78,7 +78,10 @@ if (displayMessages) {
 }
 ---
 
-<Layout title={`${post.frontmatter.title} (${sha}) - ${options.title}`}>
+<Layout
+  title={`${post.frontmatter.title} (${sha}) - ${options.title}`}
+  description={post.frontmatter.description}
+>
   <PostLinks links={links} slot="head" />
   {/* Searches lead to the post: a version is reached by its permalink */}
   <meta name="robots" content="noindex" slot="head" />

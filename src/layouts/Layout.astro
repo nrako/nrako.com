@@ -41,6 +41,10 @@ const {
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="description" content={description} />
+    {/* What a link to the page shows where it is shared */}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
     <title>{title}</title>
     <link rel="icon" href="/favicon.ico" />
     <link
