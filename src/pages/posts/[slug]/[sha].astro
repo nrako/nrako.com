@@ -5,6 +5,7 @@ import DialogMessages from '@/components/DialogMessages.astro'
 import PostHeader from '@/components/PostHeader.astro'
 import TableOfContents from '@/components/TableOfContents.astro'
 import PostLinks from '@/components/PostLinks.astro'
+import PostReactions from '@/components/PostReactions.astro'
 import VersionReferences from '@/components/VersionReferences.astro'
 import { defaultOptions as options, getPosts } from '@/lib/blogData'
 import { getPostAtVersion, type CommitInfo } from '@/lib/gitVersioning'
@@ -14,6 +15,8 @@ interface Props {
   /** The version the page shows */
   version: CommitInfo
   versions: CommitInfo[]
+  /** The Bluesky post of the post as it is now, whatever the version */
+  bskyUri?: string
 }
 
 // One static page per committed version of every post, read from the git
@@ -26,16 +29,21 @@ export async function getStaticPaths() {
       .filter((version) => version.sha !== 'draft')
       .map((version) => ({
         params: { slug: post.slug, sha: version.shortSha },
-        props: { version, versions: post.versions ?? [] },
+        props: {
+          version,
+          versions: post.versions ?? [],
+          bskyUri: post.frontmatter.site?.bskyUri,
+        },
       })),
   )
 }
 
 const { slug, sha } = Astro.params
-const { version, versions } = Astro.props
+const { version, versions, bskyUri } = Astro.props
 
 // The latest version is a page like the others, not a redirect to the post:
-// a text fragment (`#:~:text=`) does not survive a redirect.
+// its address keeps naming the version. It shows what the post shows, so it
+// has no notice.
 const isLatest = sha === latestVersion(versions)?.shortSha
 const links = postLinks({ site: Astro.site!, slug, versions, shortSha: sha })
 
@@ -75,23 +83,23 @@ if (displayMessages) {
     class="post prose mx-auto max-w-(--column)"
   >
     <PostHeader post={post} shortSha={sha}>
-      <p class="version-notice not-prose">
-        You are looking at version <span class="version-sha" title={version.sha}>{sha}</span>{
-          isLatest ? ', the latest version. ' : '. '
-        }<a href={postPath(post.slug)}
-          >{isLatest ? 'Go to the post' : 'Go to the latest version'}</a
+      {!isLatest && <p class="version-notice not-prose">
+        You are looking at version <span class="version-sha" title={version.sha}>{sha}</span>. <a href={postPath(post.slug)}
+          >Go to the latest version</a
         >.
         <VersionReferences slug={post.slug} sha={version.sha} />
-      </p>
+      </p>}
     </PostHeader>
     <div class="post-body">
       <div
         class="post-content"
         set:html={post.content}
       />
+      {bskyUri && <PostReactions postUri={bskyUri} />}
       <TableOfContents
         title={post.frontmatter.title}
         entries={post.tableOfContents}
+        reactions={Boolean(bskyUri)}
       />
     </div>
   </article>

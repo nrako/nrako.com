@@ -5,7 +5,7 @@ import DialogMessages from '@/components/DialogMessages.astro'
 import PostHeader from '@/components/PostHeader.astro'
 import TableOfContents from '@/components/TableOfContents.astro'
 import PostLinks from '@/components/PostLinks.astro'
-import BlueSkyInteractions from '@/components/preact/bluesky-interactions'
+import PostReactions from '@/components/PostReactions.astro'
 import { getPost, getPosts, defaultOptions as options } from '@/lib/blogData'
 import { postLinks } from '@/lib/permalinks'
 
@@ -56,16 +56,7 @@ if (displayMessages) {
       />
       {
         post.frontmatter.site?.bskyUri && (
-          <>
-            <hr />
-            {/* The table of contents links to the reactions by this `id` */}
-            <section id="reactions">
-              <BlueSkyInteractions
-                client:load
-                postUri={post.frontmatter.site.bskyUri}
-              />
-            </section>
-          </>
+          <PostReactions postUri={post.frontmatter.site.bskyUri} />
         )
       }
       <TableOfContents

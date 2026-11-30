@@ -1,0 +1,16 @@
+---
+import BlueSkyInteractions from './preact/bluesky-interactions'
+
+interface Props {
+  /** The Bluesky post that announces the post */
+  postUri: string
+}
+
+const { postUri } = Astro.props
+---
+
+<hr />
+{/* The table of contents links to the reactions by this `id` */}
+<section id="reactions">
+  <BlueSkyInteractions client:load postUri={postUri} />
+</section>

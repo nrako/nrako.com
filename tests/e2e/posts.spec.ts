@@ -256,13 +256,15 @@ test.describe('Post versions', () => {
       `https://nrako.com${latestHref}`,
     )
 
+    // The reactions are the post's, on each of its versions
+    const reactions = await page.locator('#reactions').count()
+
     const response = await page.goto(latestHref!)
 
     expect(response?.status()).toBe(200)
     await expect(page).toHaveURL(new RegExp(`${latestHref}$`))
-    await expect(page.locator('.version-notice')).toContainText(
-      'the latest version',
-    )
+    await expect(page.locator('.version-notice')).toHaveCount(0)
+    await expect(page.locator('#reactions')).toHaveCount(reactions)
     await expect(page.locator('.post-content')).toBeVisible()
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
