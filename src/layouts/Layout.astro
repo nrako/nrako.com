@@ -1,6 +1,8 @@
 ---
 import SiteHeader from '@/components/SiteHeader.astro'
 import SiteFooter from '@/components/SiteFooter.astro'
+import { defaultOptions as options } from '@/lib/blogData'
+import { FEEDS } from '@/lib/feeds'
 import { readingSettings } from '@/lib/reading'
 import '@/styles/global.css'
 import '@fontsource-variable/fustat/wght.css'
@@ -47,6 +49,15 @@ const {
     <meta property="og:type" content="website" />
     <title>{title}</title>
     <link rel="icon" href="/favicon.ico" />
+    {/* Where a feed reader given the page's address finds the feeds */}
+    {Object.values(FEEDS).map((feed) => (
+      <link
+        rel="alternate"
+        type={feed.contentType}
+        title={`${options.title} (${feed.name})`}
+        href={feed.path}
+      />
+    ))}
     <link
       rel="preload"
       href={textLatin}
