@@ -207,14 +207,24 @@ export async function getPost(
 }
 
 /**
- * Calculates the reading time for a given html content.
+ * The minutes it takes to read a post's HTML, one at least.
+ *
+ * The words counted are those a reader sees, code and references included:
+ * not the stylesheet, the script or the template of a snippet's demo.
  */
 export function calculateReadingTime(html: string): number {
-  const { document } = parseHTML(html)
-  const textContent = document.body?.textContent ?? ''
+  // A post's HTML is a fragment: parsed alone, or in a `body` without its
+  // `html`, linkedom leaves the document's `body` empty
+  const { document } = parseHTML(`<html><body>${html}</body></html>`)
 
-  const wordCount =
-    textContent.replace(/[-*\s\n]+/gm, ' ').split(/\s/).length ?? 0
+  for (const unread of document.querySelectorAll('script, style, template')) {
+    unread.remove()
+  }
 
-  return Math.ceil(wordCount / WPM)
+  // Tags become spaces, so that the last word of a block is not joined to
+  // the first of the next
+  const text = document.body.innerHTML.replace(/<[^>]*>/g, ' ')
+  const words = text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word))
+
+  return Math.max(1, Math.ceil(words.length / WPM))
 }
