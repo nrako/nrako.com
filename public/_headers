@@ -16,4 +16,4 @@
   Content-Type: application/rss+xml; charset=utf-8
 
 /feed/json
-  Content-Type: application/json; charset=utf-8
+  Content-Type: application/feed+json; charset=utf-8
