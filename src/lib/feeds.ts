@@ -83,7 +83,6 @@ function jsonFeed({ options, items }: Feed): string {
         content_html: item.content,
         date_published: item.published?.toISOString(),
         date_modified: item.date.toISOString(),
-        // Without authors of its own, an item is the feed's authors'
         authors: authors(item.author),
       })),
     },
@@ -107,7 +106,8 @@ export function buildFeed(
     '{{year}}',
     `${new Date().getFullYear()}`,
   )
-  const items = posts.map((post) => feedItem(post, origin, copyright))
+  const author: Author = { name: options.author, link: origin }
+  const items = posts.map((post) => feedItem(post, origin, copyright, author))
   const updated = items
     .map((item) => item.date)
     .reduce<Date | undefined>(
@@ -125,7 +125,7 @@ export function buildFeed(
     copyright,
     generator: options.generator,
     // Atom wants an author, of the feed or of each entry (RFC 4287, 4.1.1)
-    author: { name: options.author, link: origin },
+    author,
     feedLinks: {
       atom: `${origin}${FEEDS.atom.path}`,
       rss: `${origin}${FEEDS.rss.path}`,
@@ -156,7 +156,12 @@ export function postTitle(post: Post): string {
   return post.frontmatter.title ?? post.slug
 }
 
-function feedItem(post: Post, origin: string, copyright: string): Item {
+function feedItem(
+  post: Post,
+  origin: string,
+  copyright: string,
+  author: Author,
+): Item {
   const link = `${origin}/posts/${post.slug}`
   const { published, edited } = postDates(post)
   const authors = (post.frontmatter.authors ?? [])
@@ -172,8 +177,9 @@ function feedItem(post: Post, origin: string, copyright: string): Item {
     description: post.frontmatter.description,
     published,
     date: edited ?? published,
-    // A post that names no author is the feed's author's
-    author: authors.length > 0 ? authors : undefined,
+    // A post that names no author is the feed's author's, and says so: an
+    // entry inherits the feed's author, but not every reader looks for it there
+    author: authors.length > 0 ? authors : [author],
     copyright,
     content: feedContent(post.content, link),
   }

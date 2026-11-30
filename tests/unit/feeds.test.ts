@@ -70,7 +70,7 @@ test('the feed names its author, which Atom requires', () => {
   assert.deepEqual(json([post()]).authors, [{ name: 'nrako', url: origin }])
 })
 
-test('a post names its own authors when its frontmatter has some', () => {
+test("a post names its authors: its own, or else the feed's", () => {
   const written = post({
     frontmatter: {
       title: 'A post',
@@ -86,7 +86,22 @@ test('a post names its own authors when its frontmatter has some', () => {
     { name: 'Someone', url: 'https://example.org' },
     { name: 'Someone else' },
   ])
-  assert.equal(json([post()]).items[0].authors, undefined)
+  assert.doesNotMatch(
+    FEEDS.atom.write(buildFeed([written], defaultOptions, origin)),
+    /<entry>[^]*<name>nrako<\/name>/,
+  )
+
+  // A reader may not look past the entry for the feed's author
+  const feed = buildFeed([post()], defaultOptions, origin)
+  assert.deepEqual(json([post()]).items[0].authors, [
+    { name: 'nrako', url: origin },
+  ])
+  assert.match(
+    FEEDS.atom.write(feed),
+    /<entry>[^]*<author>\s*<name>nrako<\/name>\s*<uri>https:\/\/example\.com\/?<\/uri>\s*<\/author>/,
+  )
+  // RSS names an author by an email address, and the feed has none to give
+  assert.doesNotMatch(FEEDS.rss.write(feed), /<author>|<dc:creator>/)
 })
 
 test('the JSON feed is of version 1.1, and says its language', () => {
@@ -123,6 +138,7 @@ test('the JSON feed is of version 1.1, and says its language', () => {
       content_html: '<p>Some text.</p>',
       date_published: '2026-11-30T00:00:00.000Z',
       date_modified: '2026-11-30T00:00:00.000Z',
+      authors: [{ name: 'nrako', url: origin }],
     },
   ])
   assert.equal(FEEDS.json.contentType, 'application/feed+json')
