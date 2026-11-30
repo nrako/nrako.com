@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util'
+
 import rehypeShikiFromHighlighter from '@shikijs/rehype/core'
 import { transformerNotationDiff } from '@shikijs/transformers'
 import { h } from 'hastscript'
@@ -79,6 +81,16 @@ export type PostFrontmatter = PageFrontmatter & {
   listed?: boolean
 }
 
+/**
+ * The keys of a post's frontmatter that say what the site does with the post
+ * and nothing of what the post says: `site.bskyUri` and `listed`. A commit
+ * that changes nothing else makes no version of the post.
+ */
+export const SITE_KEYS = [
+  'site',
+  'listed',
+] as const satisfies (keyof PostFrontmatter)[]
+
 interface Message {
   property: string
   message: string
@@ -147,6 +159,58 @@ function parseMyst(text: string, citations: boolean) {
     propagateTargets: true,
   })
   return { mdast, frontmatter, file }
+}
+
+/** What YAML says as a frontmatter, or undefined when it does not parse */
+function readFrontmatter(yaml: string): Record<string, unknown> | undefined {
+  const file = new VFile()
+  // What MyST's parser makes of a frontmatter
+  const mdast = {
+    type: 'root',
+    children: [{ type: 'code', lang: 'yaml', value: yaml }],
+  } as ReturnType<typeof mystParse>
+  const { frontmatter } = getFrontmatter(mystFile(file), mdast, {
+    propagateTargets: false,
+  })
+  return file.messages.length === 0 ? { ...frontmatter } : undefined
+}
+
+// Closed by the first line that could close it for MyST, whatever its length
+const FRONTMATTER = /^---\n([^]*?\n) {0,3}-{3,}[ \t]*(?:\n|$)/
+
+/**
+ * A post's text without the lines of `SITE_KEYS` in its frontmatter: what two
+ * texts are compared by, to tell whether the post says the same. The rest is
+ * kept to the letter.
+ *
+ * The text is given back whole when the keys cannot be taken out of it for
+ * sure: the frontmatter does not parse, or what is left of it does not say
+ * what it said but these keys. Two texts are then the same only if they are
+ * to the letter.
+ */
+export function withoutSiteKeys(text: string): string {
+  const yaml = FRONTMATTER.exec(text)?.[1]
+  if (yaml === undefined) return text
+
+  let ofSiteKey = false
+  const kept = yaml
+    .split('\n')
+    .filter((line) => {
+      // An indented line belongs to the key before it
+      if (!/^[ \t]/.test(line)) {
+        ofSiteKey = SITE_KEYS.some((key) => line.startsWith(`${key}:`))
+      }
+      return !ofSiteKey
+    })
+    .join('\n')
+
+  const expected = readFrontmatter(yaml)
+  if (!expected) return text
+  for (const key of SITE_KEYS) delete expected[key]
+  if (!isDeepStrictEqual(readFrontmatter(kept), expected)) return text
+
+  const start = '---\n'
+  return start + kept + text.slice(start.length + yaml.length)
 }
 
 async function parse(text: string, options: ParseOptions) {

@@ -22,6 +22,7 @@ import {
   unpublishedFiles,
   type VersioningOptions,
 } from '../../src/lib/gitVersioning.ts'
+import { withoutSiteKeys } from '../../src/lib/processor.ts'
 import {
   redirectsFile,
   versionRedirects,
@@ -41,12 +42,12 @@ after(() => {
 })
 
 const fence = '```'
-function post(text: string) {
+function post(text: string, siteKeys = '') {
   return `---
 title: A post
 bibliography:
   - a-post.bib
----
+${siteKeys}---
 
 ${text} [@a-work]
 
@@ -529,4 +530,273 @@ test('more redirects than Cloudflare reads fail', () => {
 
   assert.equal(redirectsFile(redirects.slice(1)).split('\n').length, 2001)
   assert.throws(() => redirectsFile(redirects), /2000 static redirects/)
+})
+
+const reactions = 'site:\n  bskyUri: at://did:plc:a/app.bsky.feed.post/b\n'
+
+/** The SHAs of a post's versions, newest first */
+async function versionsOf(repo: ReturnType<typeof repository>) {
+  const history = await getCommitHistory('a-post', repo.options)
+  return history.map(({ sha }) => sha)
+}
+
+test("a commit that only changes the site's keys is no version", async () => {
+  const repo = repository()
+  const first = repo.commit('feat: a post', { 'a-post.md': post('First') })
+  repo.commit('chore: name the Bluesky post', {
+    'a-post.md': post('First', reactions),
+  })
+  repo.push()
+  assert.deepEqual(await versionsOf(repo), [first])
+
+  repo.commit('chore: unlist the post', {
+    'a-post.md': post('First', `${reactions}listed: false\n`),
+  })
+  repo.push()
+  assert.deepEqual(await versionsOf(repo), [first])
+
+  const second = repo.commit('fix: a word', {
+    'a-post.md': post('Second', `${reactions}listed: false\n`),
+  })
+  repo.push()
+  assert.deepEqual(await versionsOf(repo), [second, first])
+
+  repo.commit('chore: list the post, name no Bluesky post', {
+    'a-post.md': post('Second'),
+  })
+  repo.push()
+  assert.deepEqual(await versionsOf(repo), [second, first])
+})
+
+test("a commit that changes the site's keys and a word is a version", async () => {
+  const repo = repository()
+  const first = repo.commit('feat: a post', { 'a-post.md': post('First') })
+  const second = repo.commit('fix: a word, and the reactions', {
+    'a-post.md': post('Second', reactions),
+  })
+  repo.push()
+
+  assert.deepEqual(await versionsOf(repo), [second, first])
+})
+
+test("a change to a frontmatter key that is not the site's is a version", async () => {
+  const repo = repository()
+  const first = repo.commit('feat: a post', { 'a-post.md': post('First') })
+  const second = repo.commit('fix: the subtitle', {
+    'a-post.md': post('First', 'subtitle: Of a kind\n'),
+  })
+  repo.push()
+
+  assert.deepEqual(await versionsOf(repo), [second, first])
+})
+
+test('a frontmatter that does not parse merges no versions', async () => {
+  const repo = repository()
+  const broken = 'tags: [unclosed\n'
+  const first = repo.commit('feat: a post', {
+    'a-post.md': post('First', broken),
+  })
+  const second = repo.commit('chore: the reactions, in a broken frontmatter', {
+    'a-post.md': post('First', broken + reactions),
+  })
+  const third = repo.commit('fix: the frontmatter', {
+    'a-post.md': post('First', reactions),
+  })
+  repo.push()
+
+  assert.deepEqual(await versionsOf(repo), [third, second, first])
+})
+
+test("the site's keys set on a branch make no version once it is merged", async () => {
+  const repo = repository()
+  const first = repo.commit('feat: a post', { 'a-post.md': post('First') })
+  repo.git('switch', '--quiet', '--create', 'reactions')
+  repo.commit('chore: name the Bluesky post', {
+    'a-post.md': post('First', reactions),
+  })
+  repo.git('switch', '--quiet', 'main')
+  const second = repo.commit('fix: a word', { 'a-post.md': post('Second') })
+  repo.git('merge', '--quiet', '--no-edit', 'reactions')
+  repo.push()
+
+  assert.deepEqual(await versionsOf(repo), [second, first])
+  const merged = readFileSync(join(repo.cwd, 'posts', 'a-post.md'), 'utf8')
+  assert.equal(merged, post('Second', reactions))
+})
+
+test('a merge that says what neither of its parents does is a version', async () => {
+  const repo = repository()
+  const subtitle = 'subtitle: Of a kind\n'
+  const first = repo.commit('feat: a post', { 'a-post.md': post('First') })
+  repo.git('switch', '--quiet', '--create', 'subtitle')
+  const branch = repo.commit('fix: the subtitle', {
+    'a-post.md': post('First', subtitle),
+  })
+  repo.git('switch', '--quiet', 'main')
+  const main = repo.commit('fix: a word', { 'a-post.md': post('Second') })
+  repo.git('merge', '--quiet', '--no-edit', 'subtitle')
+  const merge = repo.git('rev-parse', 'HEAD')
+  repo.push()
+
+  const merged = readFileSync(join(repo.cwd, 'posts', 'a-post.md'), 'utf8')
+  assert.equal(merged, post('Second', subtitle))
+  const [latest, ...others] = await versionsOf(repo)
+  assert.equal(latest, merge)
+  // Both of the same second, or not: their order is git's
+  assert.deepEqual(others.slice(0, 2).sort(), [branch, main].sort())
+  assert.deepEqual(others.slice(2), [first])
+
+  // No draft: the post is as its latest version has it
+  repo.commit('feat: a bibliography', {
+    'a-post.bib': bibliography('A title'),
+  })
+  repo.push()
+  const [found] = await getPosts({
+    ...repo.blogOptions,
+    contentDir: join(repo.cwd, 'posts'),
+  })
+  assert.equal(found?.versions?.[0]?.sha, merge)
+})
+
+test('a merge that brings a post as a branch has it is no version', async () => {
+  const repo = repository()
+  const first = repo.commit('feat: a post', { 'a-post.md': post('First') })
+  repo.git('switch', '--quiet', '--create', 'word')
+  const second = repo.commit('fix: a word', { 'a-post.md': post('Second') })
+  repo.git('switch', '--quiet', 'main')
+  repo.commit('feat: another post', { 'another.md': post('Another') })
+  repo.git('merge', '--quiet', '--no-edit', 'word')
+  repo.push()
+
+  assert.deepEqual(await versionsOf(repo), [second, first])
+})
+
+test('a merge that deletes a post is no version', async () => {
+  const repo = repository()
+  const first = repo.commit('feat: a post', { 'a-post.md': post('First') })
+  repo.git('switch', '--quiet', '--create', 'other')
+  const branch = repo.commit('fix: a word', { 'a-post.md': post('Second') })
+  repo.git('switch', '--quiet', 'main')
+  const main = repo.commit('fix: the subtitle', {
+    'a-post.md': post('First', 'subtitle: Of a kind\n'),
+  })
+  repo.git('merge', '--quiet', '--no-commit', 'other')
+  repo.git('rm', '--quiet', '--force', 'posts/a-post.md')
+  repo.git('commit', '--quiet', '--message', 'chore: unpublish a post')
+  // It was the only file of the directory
+  mkdirSync(join(repo.cwd, 'posts'), { recursive: true })
+  const again = repo.commit('feat: publish a post again', {
+    'a-post.md': post('Again'),
+  })
+  repo.push()
+
+  const [latest, ...others] = await versionsOf(repo)
+  assert.equal(latest, again)
+  assert.deepEqual(others.sort(), [first, branch, main].sort())
+})
+
+test('a post added again as it was is a version', async () => {
+  const repo = repository()
+  const first = repo.commit('feat: a post', { 'a-post.md': post('First') })
+  repo.commit('chore: unpublish a post', { 'a-post.md': null })
+  const again = repo.commit('feat: publish a post again', {
+    'a-post.md': post('First', reactions),
+  })
+  repo.push()
+
+  assert.deepEqual(await versionsOf(repo), [again, first])
+})
+
+test("a post shows its latest version, whatever the site's keys say since", async () => {
+  const repo = repository()
+  const sha = repo.commit('feat: a post', {
+    'a-post.md': post('First'),
+    'a-post.bib': bibliography('A title'),
+  })
+  repo.commit('chore: name the Bluesky post', {
+    'a-post.md': post('First', reactions),
+  })
+  repo.push()
+  const from = `/posts/a-post/${sha.slice(0, 7)}`
+  const redirects = [
+    { from, to: '/posts/a-post' },
+    { from: `${from}/snippets/ex-a`, to: '/posts/a-post/snippets/ex-a' },
+  ]
+  const options = { ...repo.blogOptions, contentDir: join(repo.cwd, 'posts') }
+  const deploy = {
+    ...options,
+    versioning: { ...repo.options, published: true },
+  }
+
+  const [found] = await getPosts(deploy)
+  assert.ok(found)
+  assert.equal(
+    found.frontmatter.site?.bskyUri,
+    'at://did:plc:a/app.bsky.feed.post/b',
+  )
+  assert.deepEqual(
+    found.versions?.map((version) => version.sha),
+    [sha],
+  )
+  assert.deepEqual(await redirectsOf(repo), redirects)
+
+  // Not committed: no draft, for the post says the same, but not deployed
+  writeFileSync(
+    join(repo.cwd, 'posts', 'a-post.md'),
+    post('First', `${reactions}listed: false\n`),
+  )
+  const [edited] = await getPosts(options)
+  assert.ok(edited)
+  assert.deepEqual(
+    edited.versions?.map((version) => version.sha),
+    [sha],
+  )
+  assert.deepEqual(await redirectsOf(repo), redirects)
+  await assert.rejects(getPosts(deploy), /commit and push[^]*posts\/a-post\.md/)
+})
+
+test("the site's keys are taken out of a frontmatter, and nothing else", () => {
+  const without = (yaml: string, text = 'Text.\n') =>
+    withoutSiteKeys(`---\n${yaml}---\n${text}`)
+  const left = (yaml: string, text = 'Text.\n') => `---\n${yaml}---\n${text}`
+
+  // Wherever they are, and however many lines they take
+  assert.equal(without('title: A\nlisted: false\n'), left('title: A\n'))
+  assert.equal(
+    without('site:\n  a: b\n  c:\n    d: e\ntitle: A\n'),
+    left('title: A\n'),
+  )
+  assert.equal(without('listed: true\n'), left(''))
+  assert.equal(without('site: { a: b }\ntitle: A\n'), left('title: A\n'))
+
+  // The rest to the letter: its comments, its order, its quotes
+  const rest = '# Why\ntitle: "A"\ndate: 2026-11-25\n'
+  assert.equal(without(`${rest}listed: false\n`), left(rest))
+
+  // What only looks like one of them
+  for (const same of [
+    'title: A\nsiteName: b\n',
+    'title: A\noptions:\n  listed: false\n',
+    'title: |\n  site: a\n',
+  ]) {
+    assert.equal(without(same), left(same))
+  }
+  const body = 'listed: false\n\n---\nsite: a\n---\n'
+  assert.equal(without('title: A\n', body), left('title: A\n', body))
+  assert.equal(withoutSiteKeys(body), body)
+
+  // What cannot be taken out for sure: the text as it is
+  for (const same of [
+    // Not YAML, or a key twice
+    'tags: [unclosed\nlisted: false\n',
+    'listed: false\nlisted: true\n',
+    // Not a mapping of lines
+    '{ title: A, listed: false }\n',
+    // A key that is written otherwise, next to one that is not
+    '"site": a\nlisted: false\n',
+    // What another key refers to
+    'site: &a b\ntitle: *a\n',
+  ]) {
+    assert.equal(without(same), left(same))
+  }
 })

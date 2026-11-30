@@ -6,7 +6,7 @@ import { promisify } from 'node:util'
 import type { BlogOptions, Post } from './blogData.ts'
 import { calculateReadingTime } from './blogData.ts'
 import { versionPath } from './permalinks.ts'
-import processor from './processor.ts'
+import processor, { withoutSiteKeys } from './processor.ts'
 import { fetchPage } from './quotes.ts'
 
 export interface CommitInfo {
@@ -104,10 +104,39 @@ function postPath(path: string, options: VersioningOptions): string {
   return posix.join(options.postsPath, path)
 }
 
+/** The contents of the files read from git, by their object id */
+const blobs = new Map<string, Promise<string>>()
+
 /**
- * The commits of `options.ref` that change a post's file, newest first. A
- * commit that deletes the file is left out: it has no version to show. A post
- * deleted and later added again keeps the versions it had before.
+ * A file by its object id, which names its content: read once per build,
+ * whatever the commits and the posts that have it.
+ */
+function readBlob(id: string, options: VersioningOptions): Promise<string> {
+  let blob = blobs.get(id)
+  if (!blob) {
+    blob = git(options, ['cat-file', 'blob', id])
+    blobs.set(id, blob)
+  }
+  return blob
+}
+
+/** The object id git gives a file that a commit does not have */
+const NO_FILE = /^0+$/
+
+/**
+ * The versions of a post, newest first: the commits of `options.ref` that
+ * change what its file says.
+ *
+ * A commit that deletes the file is left out: it has no version to show. A
+ * post deleted and later added again keeps the versions it had before. Left
+ * out too is a commit that only changes the site's own keys of the
+ * frontmatter (`SITE_KEYS`): the version before it keeps its permalink.
+ *
+ * Each commit is compared with its parents, whose files `git log` names along
+ * with its own: on a branch merged since, the commit before in the list is not
+ * the one that was edited. A merge is a version when the post says what it
+ * says in none of its parents, which is what `-c` is for: without it, git
+ * lists no merge.
  */
 export async function getCommitHistory(
   slug: string,
@@ -117,28 +146,59 @@ export async function getCommitHistory(
   const log = await git(options, [
     'log',
     '-z',
-    '--diff-filter=d',
+    '-c',
+    '--raw',
+    '--no-abbrev',
     '--format=%H%x1f%cI%x1f%aN%x1f%G?%x1f%B',
     tip,
     '--',
     postPath(`${slug}.md`, options),
   ])
 
-  return log
-    .split('\0')
-    .filter((record) => record !== '')
-    .map((record) => {
-      const [sha = '', date = '', author = '', signature = '', ...message] =
-        record.split('\x1f')
-      return {
-        sha,
-        shortSha: sha.substring(0, 7),
-        message: message.join('\x1f').trimEnd(),
-        date,
-        author,
-        verified: signature === 'G',
-      }
-    })
+  // Each commit is its record, its change and the path of the file, which is
+  // the same for all. The change is a colon by parent, then the modes, the
+  // objects and the status: `:mode mode object object status` with one parent
+  const fields = log.split('\0').filter((field) => field.trim() !== '')
+  const commits = []
+  for (let index = 0; index + 2 < fields.length; index += 3) {
+    const [sha = '', date = '', author = '', signature = '', ...message] =
+      fields[index].split('\x1f')
+    const change = fields[index + 1].trim()
+    if (!change.startsWith(':')) {
+      throw new Error(`Could not read the history of post "${slug}" from git`)
+    }
+    const parentCount = change.lastIndexOf(':') + 1
+    const objects = change
+      .split(' ')
+      .slice(parentCount + 1, 2 * (parentCount + 1))
+    const own = objects[parentCount]
+    const parents = objects.slice(0, parentCount)
+    const commit: CommitInfo = {
+      sha,
+      shortSha: sha.substring(0, 7),
+      message: message.join('\x1f').trimEnd(),
+      date,
+      author,
+      verified: signature === 'G',
+    }
+    if (!NO_FILE.test(own)) commits.push({ commit, own, parents })
+  }
+
+  const versions = await Promise.all(
+    commits.map(async ({ commit, own, parents }) => {
+      const text = withoutSiteKeys(await readBlob(own, options))
+      const before = await Promise.all(
+        parents
+          .filter((parent) => !NO_FILE.test(parent))
+          .map((parent) => readBlob(parent, options)),
+      )
+      const saidBefore = before.some(
+        (parent) => withoutSiteKeys(parent) === text,
+      )
+      return saidBefore ? undefined : commit
+    }),
+  )
+  return versions.filter((version) => version !== undefined)
 }
 
 /**
@@ -213,12 +273,14 @@ async function readFileAtVersion(
     if ((error as { code?: unknown }).code === 1) return undefined
     throw error
   }
-  return git(options, ['cat-file', 'blob', blob.trim()])
+  return readBlob(blob.trim(), options)
 }
 
 /**
- * Whether a post's file differs from its latest commit. That commit is listed
- * in the post's history: failing to read it fails the build.
+ * Whether a post's file says something else than its latest version: a file
+ * that differs from it by the site's own keys only (`SITE_KEYS`) is no draft,
+ * as the commit of that change would be no version. The version is listed in
+ * the post's history: failing to read it fails the build.
  */
 export async function isDraftVersion(
   slug: string,
@@ -236,7 +298,10 @@ export async function isDraftVersion(
       `Could not read version ${latestCommit.shortSha} of post "${slug}" from git`,
     )
   }
-  return latestContent.trim() !== currentContent.trim()
+  return (
+    withoutSiteKeys(latestContent).trim() !==
+    withoutSiteKeys(currentContent).trim()
+  )
 }
 
 /** The posts at a version, by `slug@sha`, each read once per build */
