@@ -218,7 +218,7 @@ test.describe('Post versions', () => {
     )
   })
 
-  test('the latest version is a page, which the post cites', async ({
+  test('the latest version leads to the post, which cites it', async ({
     page,
   }) => {
     await page.goto('/posts')
@@ -256,24 +256,15 @@ test.describe('Post versions', () => {
       `https://nrako.com${latestHref}`,
     )
 
-    // The reactions are the post's, on each of its versions
-    const reactions = await page.locator('#reactions').count()
+    // It leads to the post, for now: the next version makes it a page again
+    const response = await page.request.get(latestHref!, { maxRedirects: 0 })
+    expect(response.status()).toBe(302)
+    expect(response.headers().location).toBe(postPath)
 
-    const response = await page.goto(latestHref!)
-
-    expect(response?.status()).toBe(200)
-    await expect(page).toHaveURL(new RegExp(`${latestHref}$`))
+    // The browser keeps the fragment, where a text fragment is
+    await page.goto(`${latestHref}#versions-button`)
+    await expect(page).toHaveURL(new RegExp(`${postPath}#versions-button$`))
     await expect(page.locator('.version-notice')).toHaveCount(0)
-    await expect(page.locator('#reactions')).toHaveCount(reactions)
-    await expect(page.locator('.post-content')).toBeVisible()
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
-      'href',
-      `https://nrako.com${postPath}`,
-    )
-    await expect(page.locator('link[rel="cite-as"]')).toHaveAttribute(
-      'href',
-      `https://nrako.com${latestHref}`,
-    )
   })
 })
 

@@ -9,7 +9,8 @@ import PostReactions from '@/components/PostReactions.astro'
 import VersionReferences from '@/components/VersionReferences.astro'
 import { defaultOptions as options, getPosts } from '@/lib/blogData'
 import { getPostAtVersion, type CommitInfo } from '@/lib/gitVersioning'
-import { latestVersion, postLinks, postPath } from '@/lib/permalinks'
+import { latestVersion, postLinks, postPath, versionPath } from '@/lib/permalinks'
+import { versionRedirects } from '@/lib/versionRedirects'
 
 interface Props {
   /** The version the page shows */
@@ -17,6 +18,8 @@ interface Props {
   versions: CommitInfo[]
   /** The Bluesky post of the post as it is now, whatever the version */
   bskyUri?: string
+  /** Where the version's permalink redirects, when it does */
+  redirect?: string
 }
 
 // One static page per committed version of every post, read from the git
@@ -24,8 +27,9 @@ interface Props {
 export async function getStaticPaths() {
   const posts = await getPosts(options)
 
-  return posts.flatMap((post) =>
-    (post.versions ?? [])
+  const paths = posts.map(async (post) => {
+    const redirects = await versionRedirects(post, options)
+    return (post.versions ?? [])
       .filter((version) => version.sha !== 'draft')
       .map((version) => ({
         params: { slug: post.slug, sha: version.shortSha },
@@ -33,17 +37,25 @@ export async function getStaticPaths() {
           version,
           versions: post.versions ?? [],
           bskyUri: post.frontmatter.site?.bskyUri,
+          redirect: redirects.find(
+            ({ from }) => from === versionPath(post.slug, version.shortSha),
+          )?.to,
         },
-      })),
-  )
+      }))
+  })
+  return (await Promise.all(paths)).flat()
 }
 
 const { slug, sha } = Astro.params
-const { version, versions, bskyUri } = Astro.props
+const { version, versions, bskyUri, redirect } = Astro.props
 
-// The latest version is a page like the others, not a redirect to the post:
-// its address keeps naming the version. It shows what the post shows, so it
-// has no notice.
+// Cloudflare redirects by the `_redirects` file, over the page built here: a
+// page would redirect by a script or a meta refresh, which lose a text
+// fragment. The dev server reads no such file.
+if (import.meta.env.DEV && redirect) return Astro.redirect(redirect, 302)
+
+// The latest version is seen when it does not redirect to the post. It has no
+// notice: no version is later.
 const isLatest = sha === latestVersion(versions)?.shortSha
 const links = postLinks({ site: Astro.site!, slug, versions, shortSha: sha })
 

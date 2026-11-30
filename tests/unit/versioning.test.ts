@@ -22,6 +22,10 @@ import {
   unpublishedFiles,
   type VersioningOptions,
 } from '../../src/lib/gitVersioning.ts'
+import {
+  redirectsFile,
+  versionRedirects,
+} from '../../src/lib/versionRedirects.ts'
 
 // The repositories of the tests read no configuration of the machine's
 const emptyConfig = join(mkdtempSync(join(tmpdir(), 'git-config-')), 'config')
@@ -447,4 +451,82 @@ test('a build to deploy fails on a draft, a build otherwise shows it', async () 
   repo.push()
   await assertPublished(deploy.versioning)
   assert.equal((await getPosts(deploy)).length, 1)
+})
+
+/** The one post of a repository, and its redirects */
+async function redirectsOf(repo: ReturnType<typeof repository>) {
+  const options = { ...repo.blogOptions, contentDir: join(repo.cwd, 'posts') }
+  const [found] = await getPosts(options)
+  assert.ok(found)
+  return versionRedirects(found, options)
+}
+
+test("the latest version redirects to the post, and its snippets' pages too", async () => {
+  const repo = repository()
+  repo.commit('feat: a post', {
+    'a-post.md': post('First'),
+    'a-post.bib': bibliography('A title'),
+  })
+  const sha = repo.commit('fix: a word', { 'a-post.md': post('Second') })
+  repo.push()
+  const from = `/posts/a-post/${sha.slice(0, 7)}`
+
+  assert.deepEqual(await redirectsOf(repo), [
+    { from, to: '/posts/a-post' },
+    { from: `${from}/snippets/ex-a`, to: '/posts/a-post/snippets/ex-a' },
+  ])
+})
+
+test('a draft keeps the latest version a page', async () => {
+  const repo = repository()
+  repo.commit('feat: a post', {
+    'a-post.md': post('First'),
+    'a-post.bib': bibliography('A title'),
+  })
+  repo.push()
+  writeFileSync(join(repo.cwd, 'posts', 'a-post.md'), post('Draft'))
+
+  assert.deepEqual(await redirectsOf(repo), [])
+})
+
+test('a bibliography changed since keeps the latest version a page', async () => {
+  const repo = repository()
+  repo.commit('feat: a post', {
+    'a-post.md': post('First'),
+    'a-post.bib': bibliography('A title'),
+  })
+  repo.commit('fix: a title', { 'a-post.bib': bibliography('Another title') })
+  repo.push()
+
+  assert.deepEqual(await redirectsOf(repo), [])
+})
+
+test('a post without history has no redirect', async () => {
+  const repo = repository()
+  repo.commit('chore: nothing', {})
+  repo.push()
+  writeFileSync(join(repo.cwd, 'posts', 'a-post.md'), '# A post\n\nIts text.')
+
+  assert.deepEqual(await redirectsOf(repo), [])
+})
+
+test('the redirects are temporary and name no fragment', () => {
+  assert.equal(
+    redirectsFile([
+      { from: '/posts/a-post/aaaaaaa', to: '/posts/a-post' },
+      { from: '/posts/b-post/bbbbbbb', to: '/posts/b-post' },
+    ]),
+    '/posts/a-post/aaaaaaa /posts/a-post 302\n/posts/b-post/bbbbbbb /posts/b-post 302\n',
+  )
+  assert.equal(redirectsFile([]), '')
+})
+
+test('more redirects than Cloudflare reads fail', () => {
+  const redirects = Array.from({ length: 2001 }, (_, index) => ({
+    from: `/posts/a-post/${index}`,
+    to: '/posts/a-post',
+  }))
+
+  assert.equal(redirectsFile(redirects.slice(1)).split('\n').length, 2001)
+  assert.throws(() => redirectsFile(redirects), /2000 static redirects/)
 })

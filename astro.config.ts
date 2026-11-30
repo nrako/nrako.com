@@ -38,6 +38,23 @@ export default defineConfig({
   integrations: [
     // Preact integration for interactive islands
     preact(),
+
+    // The redirects of the posts' latest versions, which Cloudflare reads
+    {
+      name: 'version-redirects',
+      hooks: {
+        'astro:config:setup': ({ injectRoute }) => {
+          injectRoute({
+            pattern: '/_redirects',
+            entrypoint: new URL(
+              './src/endpoints/redirects.ts',
+              import.meta.url,
+            ),
+            prerender: true,
+          })
+        },
+      },
+    },
   ],
 
   // Image optimization

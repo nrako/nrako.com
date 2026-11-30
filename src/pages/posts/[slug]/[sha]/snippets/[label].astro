@@ -9,6 +9,7 @@ import {
   versionPath,
 } from '@/lib/permalinks'
 import { snippetAddress } from '@/lib/snippets'
+import { versionRedirects } from '@/lib/versionRedirects'
 import type { PostSnippet } from '@/lib/snippets'
 
 interface Props {
@@ -18,6 +19,8 @@ interface Props {
   inPost: boolean
   /** Whether the version is the post's latest */
   isLatest: boolean
+  /** Where the snippet's permalink redirects, when it does */
+  redirect?: string
 }
 
 // The pages of the snippets of every committed version of every post, built
@@ -33,11 +36,12 @@ export async function getStaticPaths() {
         sha: version.shortSha,
         labels: new Set(post.snippets.map((snippet) => snippet.label)),
         isLatest: version.shortSha === latestVersion(post.versions)?.shortSha,
+        redirects: versionRedirects(post, options),
       })),
   )
 
   const paths = await Promise.all(
-    versions.map(async ({ slug, sha, labels, isLatest }) => {
+    versions.map(async ({ slug, sha, labels, isLatest, redirects }) => {
       const post = await getPostAtVersion(slug, sha, options)
       // Listed in the commit history: failing to load it fails the build
       if (!post) {
@@ -45,6 +49,9 @@ export async function getStaticPaths() {
           `Could not load version ${sha} of post "${slug}" from git`,
         )
       }
+      const redirected = new Map(
+        (await redirects).map(({ from, to }) => [from, to]),
+      )
       return post.snippets.map((snippet) => ({
         params: { slug, sha, label: snippet.label },
         props: {
@@ -52,6 +59,9 @@ export async function getStaticPaths() {
           post: { slug, title: post.frontmatter.title ?? slug },
           inPost: labels.has(snippet.label),
           isLatest,
+          redirect: redirected.get(
+            snippetAddress(versionPath(slug, sha), snippet.label),
+          ),
         },
       }))
     }),
@@ -60,7 +70,12 @@ export async function getStaticPaths() {
 }
 
 const { sha } = Astro.params
-const { snippet, post, inPost, isLatest } = Astro.props
+const { snippet, post, inPost, isLatest, redirect } = Astro.props
+
+// As the version's page does (`[sha].astro`)
+if (import.meta.env.DEV && redirect) {
+  return Astro.redirect(`${redirect}${Astro.url.search}`, 302)
+}
 
 // An earlier version's snippet says so, and leads to the latest: the same
 // snippet's page when the post still has it, else the post. The snippet may
