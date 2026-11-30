@@ -1,6 +1,7 @@
 ---
 import SiteHeader from '@/components/SiteHeader.astro'
 import SiteFooter from '@/components/SiteFooter.astro'
+import { beacon } from '@/lib/analytics'
 import { defaultOptions as options } from '@/lib/blogData'
 import { FEEDS } from '@/lib/feeds'
 import { readingSettings } from '@/lib/reading'
@@ -30,6 +31,9 @@ const {
   description = "nrako's personal website",
   bare = false,
 } = Astro.props
+
+// Every page reports its views, a `bare` one too: the script is no content
+const reports = beacon()
 ---
 
 <html lang="en">
@@ -105,5 +109,14 @@ const {
       <slot />
     </main>
     {!bare && <SiteFooter />}
+    {/* Cloudflare Web Analytics, on the deployed site only (`lib/analytics.ts`) */}
+    {reports && (
+      <script
+        is:inline
+        type="module"
+        src={reports.src}
+        data-cf-beacon={reports.config}
+      />
+    )}
   </body>
 </html>
