@@ -43,6 +43,25 @@ test.describe('RSS/Atom/JSON Feeds', () => {
     expect(body.home_page_url).toBe('https://nrako.com/posts')
   })
 
+  test('a page says where the feeds are', async ({ page }) => {
+    await page.goto('/')
+
+    const feeds = await page
+      .locator('head link[rel="alternate"]')
+      .evaluateAll((links) =>
+        links.map((link) => [
+          link.getAttribute('type'),
+          link.getAttribute('href'),
+        ]),
+      )
+
+    expect(feeds).toEqual([
+      ['application/atom+xml', '/feed/atom'],
+      ['application/rss+xml', '/feed/rss'],
+      ['application/json', '/feed/json'],
+    ])
+  })
+
   test('the feed lists the posts, newest first', async ({ request }) => {
     skipWithoutFixturePosts()
 
@@ -53,6 +72,8 @@ test.describe('RSS/Atom/JSON Feeds', () => {
       'https://nrako.com/posts/fixture-post',
       'https://nrako.com/posts/fixture-short-post',
     ])
+    // A post is identified by its address
+    expect(body.items.map((item: { id: string }) => item.id)).toEqual(urls)
   })
 
   for (const type of ['atom', 'rss', 'json']) {

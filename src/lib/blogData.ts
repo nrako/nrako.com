@@ -35,6 +35,9 @@ export interface BlogOptions {
   contentDir: string
   /** Path of the favicon, used in the feeds */
   favicon: string
+  /** Who writes the posts: the author of the feeds */
+  author: string
+  /** Rights of the feeds, `{{year}}` being the year of the build */
   copyright: string
   /** Program named in the RSS 2.0 feed's `generator` */
   generator: string
@@ -79,7 +82,8 @@ export const defaultOptions: BlogOptions = {
   language: 'en',
   contentDir: process.env.POSTS_DIR || './posts',
   favicon: '/favicon.ico',
-  copyright: 'Copyright 2024 www.nrako.com',
+  author: 'nrako',
+  copyright: 'Copyright {{year}} nrako.com',
   generator: 'Feed (https://github.com/jpmonette/feed) for Node.js',
   highlighter: {
     themes: CODE_THEMES,

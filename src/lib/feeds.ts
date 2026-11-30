@@ -1,0 +1,150 @@
+import { Feed, type Author, type Item } from 'feed'
+import { parseHTML } from 'linkedom'
+
+import type { BlogOptions, Post } from './blogData.ts'
+import { dateLine } from './versionHistory.ts'
+
+/**
+ * The feeds: where each is served, the type it is served with and how it is
+ * written. `public/_headers` repeats the types for the deployment, which
+ * serves the feeds as files without an extension.
+ */
+export const FEEDS = {
+  atom: {
+    name: 'Atom',
+    path: '/feed/atom',
+    contentType: 'application/atom+xml',
+    write: (feed: Feed) => feed.atom1(),
+  },
+  rss: {
+    name: 'RSS',
+    path: '/feed/rss',
+    contentType: 'application/rss+xml',
+    write: (feed: Feed) => feed.rss2(),
+  },
+  // JSON Feed 1.0, which is what the `feed` package writes: that version is
+  // served as `application/json`
+  json: {
+    name: 'JSON',
+    path: '/feed/json',
+    contentType: 'application/json',
+    write: (feed: Feed) => feed.json1(),
+  },
+}
+
+export type FeedType = keyof typeof FEEDS
+
+export function isFeedType(type: unknown): type is FeedType {
+  return typeof type === 'string' && Object.hasOwn(FEEDS, type)
+}
+
+/**
+ * The feed of some posts, to be written in any of its formats.
+ *
+ * `origin` is the site's, e.g. `https://nrako.com`: a feed is read away from
+ * the site, so every address in it is absolute.
+ */
+export function buildFeed(
+  posts: Post[],
+  options: BlogOptions,
+  origin: string,
+): Feed {
+  const copyright = options.copyright.replace(
+    '{{year}}',
+    `${new Date().getFullYear()}`,
+  )
+  const items = posts.map((post) => feedItem(post, origin, copyright))
+  const updated = items
+    .map((item) => item.date)
+    .reduce<Date | undefined>(
+      (latest, date) => (latest && latest > date ? latest : date),
+      undefined,
+    )
+
+  const feed = new Feed({
+    title: options.title,
+    description: options.description,
+    id: `${origin}/posts`,
+    link: `${origin}/posts`,
+    language: options.language,
+    favicon: `${origin}${options.favicon}`,
+    copyright,
+    generator: options.generator,
+    // Atom wants an author, of the feed or of each entry (RFC 4287, 4.1.1)
+    author: { name: options.author, link: origin },
+    feedLinks: {
+      atom: `${origin}${FEEDS.atom.path}`,
+      rss: `${origin}${FEEDS.rss.path}`,
+      json: `${origin}${FEEDS.json.path}`,
+    },
+    updated,
+  })
+  for (const item of items) feed.addItem(item)
+
+  return feed
+}
+
+function feedItem(post: Post, origin: string, copyright: string): Item {
+  const link = `${origin}/posts/${post.slug}`
+  const published = new Date(post.frontmatter.date ?? '')
+  // The date the post's header says: the latest version's once the post has
+  // been edited, never before the day it was posted
+  const edited = new Date(
+    dateLine(post.versions ?? [], post.frontmatter.date).date ?? '',
+  )
+  const authors = (post.frontmatter.authors ?? [])
+    .filter((author) => author.name)
+    .map((author): Author => ({ name: author.name, link: author.url }))
+
+  return {
+    // The post's address: an identifier is read as one (an RSS `guid` is a
+    // permalink unless it says otherwise)
+    id: link,
+    link,
+    title: post.frontmatter.title ?? post.slug,
+    description: post.frontmatter.description,
+    published,
+    date: edited > published ? edited : published,
+    // A post that names no author is the feed's author's
+    author: authors.length > 0 ? authors : undefined,
+    copyright,
+    content: feedContent(post.content, link),
+  }
+}
+
+/**
+ * A post's HTML as a feed carries it, `address` being the post's page.
+ *
+ * A reader shows it without the site's styles and scripts, at an address that
+ * is not the post's:
+ * - the demo of a snippet, which is its markup with its own style and script,
+ *   is left out: its sources stay, and the caption leads to the demo;
+ * - a link that is an icon on the page says its name in words;
+ * - the tabs of a snippet's sources and the anchor of a heading, which are
+ *   nothing without the styles, are left out;
+ * - every address is absolute, a link within the post included.
+ */
+export function feedContent(html: string, address: string): string {
+  // A post's HTML is a fragment: parsed alone, linkedom leaves `body` empty
+  const { document } = parseHTML(`<html><body>${html}</body></html>`)
+
+  const unread =
+    '.snippet-demo, .snippet-tablist, script, style, template, a[aria-hidden="true"]'
+  for (const element of document.querySelectorAll(unread)) element.remove()
+
+  for (const link of document.querySelectorAll('a[aria-label]')) {
+    if (link.textContent?.trim()) continue
+    link.textContent = link.getAttribute('aria-label')
+    if (link.nextElementSibling?.matches('a[aria-label]')) link.after(' · ')
+  }
+
+  for (const attribute of ['href', 'src', 'cite']) {
+    for (const element of document.querySelectorAll(`[${attribute}]`)) {
+      const value = element.getAttribute(attribute) ?? ''
+      if (!URL.canParse(value, address)) continue
+      element.setAttribute(attribute, new URL(value, address).href)
+    }
+  }
+
+  return document.body.innerHTML
+}
