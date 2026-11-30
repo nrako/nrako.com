@@ -1,11 +1,11 @@
 ---
 import type { Post } from '@/lib/blogData'
 import { defaultOptions as options } from '@/lib/blogData'
+import { dateLine, dateLineText } from '@/lib/versionHistory'
 
 import Authors from './Authors.astro'
 import PostVersions from './PostVersions.astro'
 import ReadTime from './ReadTime.astro'
-import Time from './Time.astro'
 
 interface Props {
   post: Post
@@ -28,15 +28,17 @@ const { frontmatter } = post
         showLinks
       />
     )}
-    {frontmatter.date && (
-      <Time date={frontmatter.date} language={options.language} />
-    )}
-    {post.versions && post.versions.length > 0 && (
+    {post.versions && post.versions.length > 0 ? (
       <PostVersions
         slug={post.slug}
         versions={post.versions}
+        posted={frontmatter.date}
         shortSha={shortSha}
       />
+    ) : (
+      frontmatter.date && <span>
+        {dateLineText(dateLine([], frontmatter.date), options.language)}
+      </span>
     )}
     <ReadTime value={post.readingTimeMinutes} />
   </div>
