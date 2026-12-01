@@ -83,7 +83,8 @@ export type PostFrontmatter = PageFrontmatter & {
 
 /**
  * The keys of a post's frontmatter that say what the site does with the post
- * and nothing of what the post says: `site.bskyUri` and `listed`. A commit
+ * and nothing of what the post says: `site.bskyUri`, `site.documentUri` and
+ * `listed`. A commit
  * that changes nothing else makes no version of the post.
  */
 export const SITE_KEYS = [
@@ -162,7 +163,9 @@ function parseMyst(text: string, citations: boolean) {
 }
 
 /** What YAML says as a frontmatter, or undefined when it does not parse */
-function readFrontmatter(yaml: string): Record<string, unknown> | undefined {
+export function readFrontmatter(
+  yaml: string,
+): Record<string, unknown> | undefined {
   const file = new VFile()
   // What MyST's parser makes of a frontmatter
   const mdast = {
@@ -176,7 +179,7 @@ function readFrontmatter(yaml: string): Record<string, unknown> | undefined {
 }
 
 // Closed by the first line that could close it for MyST, whatever its length
-const FRONTMATTER = /^---\n([^]*?\n) {0,3}-{3,}[ \t]*(?:\n|$)/
+export const FRONTMATTER = /^---\n([^]*?\n) {0,3}-{3,}[ \t]*(?:\n|$)/
 
 /**
  * A post's text without the lines of `SITE_KEYS` in its frontmatter: what two

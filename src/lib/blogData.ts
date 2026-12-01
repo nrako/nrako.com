@@ -57,6 +57,11 @@ export interface BlogOptions {
    * or `never`
    */
   showAuthors: 'always' | 'only_in_posts' | 'never'
+  /**
+   * The address of the site's standard.site publication record, by the
+   * account's DID: what reads the records compares it as text
+   */
+  publicationUri: string
   /** Where the history of the posts is read, none when absent */
   versioning: VersioningOptions | undefined
 }
@@ -90,6 +95,8 @@ export const defaultOptions: BlogOptions = {
     colorReplacements: CODE_COLOR_REPLACEMENTS,
   },
   showAuthors: 'only_in_posts',
+  publicationUri:
+    'at://did:plc:vtkhwe3kf5awbwey2ryipjoy/site.standard.publication/3n3mecc77limm',
   versioning: {
     // Pushed commits only: a permalink names a commit that stays
     ref: 'refs/remotes/origin/main',

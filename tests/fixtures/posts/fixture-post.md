@@ -3,6 +3,8 @@ title: Fixture post
 description: A test fixture that stands in for a post.
 date: 2026-01-20
 bibliography: fixture-post.bib
+site:
+  documentUri: at://did:plc:vtkhwe3kf5awbwey2ryipjoy/site.standard.document/3aaaaaaaaaaaa
 ---
 
 This post only exists for the e2e tests. It is never published: the site is

@@ -119,14 +119,27 @@ export function buildFeed(
   return feed
 }
 
+/**
+ * When a post was published, and when it was last edited if it has been: the
+ * date its header says, never before the day it was posted.
+ */
+export function postDates(post: Post): { published: Date; edited?: Date } {
+  const published = new Date(post.frontmatter.date ?? '')
+  const line = dateLine(post.versions ?? [], post.frontmatter.date)
+  if (line.words === 'Posted') return { published }
+
+  const edited = new Date(line.date ?? '')
+  return { published, edited: edited > published ? edited : published }
+}
+
+/** A post's title, its slug when its frontmatter has none */
+export function postTitle(post: Post): string {
+  return post.frontmatter.title ?? post.slug
+}
+
 function feedItem(post: Post, origin: string, copyright: string): Item {
   const link = `${origin}/posts/${post.slug}`
-  const published = new Date(post.frontmatter.date ?? '')
-  // The date the post's header says: the latest version's once the post has
-  // been edited, never before the day it was posted
-  const edited = new Date(
-    dateLine(post.versions ?? [], post.frontmatter.date).date ?? '',
-  )
+  const { published, edited } = postDates(post)
   const authors = (post.frontmatter.authors ?? [])
     .filter((author) => author.name)
     .map((author): Author => ({ name: author.name, link: author.url }))
@@ -136,10 +149,10 @@ function feedItem(post: Post, origin: string, copyright: string): Item {
     // permalink unless it says otherwise)
     id: link,
     link,
-    title: post.frontmatter.title ?? post.slug,
+    title: postTitle(post),
     description: post.frontmatter.description,
     published,
-    date: edited > published ? edited : published,
+    date: edited ?? published,
     // A post that names no author is the feed's author's
     author: authors.length > 0 ? authors : undefined,
     copyright,

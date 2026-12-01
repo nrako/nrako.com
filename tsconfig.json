@@ -8,5 +8,5 @@
   },
   "exclude": ["node_modules", "dist"],
   "extends": "astro/tsconfigs/strict",
-  "include": ["src/**/*", "workers/**/*"]
+  "include": ["src/**/*", "workers/**/*", "standard-site/**/*"]
 }

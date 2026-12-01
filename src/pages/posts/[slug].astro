@@ -8,6 +8,7 @@ import PostLinks from '@/components/PostLinks.astro'
 import PostReactions from '@/components/PostReactions.astro'
 import { getPost, getPosts, defaultOptions as options } from '@/lib/blogData'
 import { postLinks } from '@/lib/permalinks'
+import { documentUri } from '@/lib/standardSite'
 
 export async function getStaticPaths() {
   const posts = await getPosts(options)
@@ -25,6 +26,9 @@ if (!post) {
 
 const links = postLinks({ site: Astro.site!, slug, versions: post.versions })
 
+// Only a listed post has a record, and only this page of it declares it
+const standardDocument = documentUri(post, options.publicationUri)
+
 const displayMessages = import.meta.env.DEV
 
 // Log messages in development
@@ -39,6 +43,9 @@ if (displayMessages) {
   description={post.frontmatter.description}
 >
   <PostLinks links={links} slot="head" />
+  {standardDocument && (
+    <link rel="site.standard.document" href={standardDocument} slot="head" />
+  )}
   {
     /* Served from the site, and only to a post that has math to set */
     post.content.includes('class="katex') && (
