@@ -46,6 +46,7 @@ pnpm run format:check         # Oxfmt (check)
 pnpm run test:unit            # Unit tests of the post markup (node:test)
 pnpm run test:e2e             # Build, then Playwright e2e against the preview
 pnpm run test:e2e:fixtures    # Same, with the site built from tests/fixtures/posts
+pnpm run standard-site:uri <slug>   # Give a post the address of its document
 pnpm run deploy               # Build (DEPLOY=1: no draft) + wrangler deploy
 ```
 
@@ -62,6 +63,7 @@ pnpm run deploy               # Build (DEPLOY=1: no draft) + wrangler deploy
 - `posts/[slug]/snippets/[label].astro` — A snippet's demo alone (static, one page per snippet that has a label)
 - `posts/[slug]/[sha]/snippets/[label].astro` — A snippet's demo alone at one of its post's commits (static, one page per committed version and snippet that has a label)
 - `404.astro` — Not-found page (static)
+- `.well-known/site.standard.publication.ts` — The address of the site's standard.site publication (static)
 - `feed/[type].ts` — RSS/Atom/JSON feed endpoints (static), of the listed posts
 
 **Layouts** (`src/layouts/`): `Layout.astro` (root, with header/footer/theme toggle). The header and the footer are `components/SiteHeader.astro` and `components/SiteFooter.astro`; a page that passes `bare` gets neither, only the head (fonts, theme, reading settings) and its own content. Its header links "Posts" to `/posts` and "About" to `/#about` on every page. The latter is `components/AboutLink.astro`: named "About Me" for assistive technology, it adds "Me", "Myself", "I" in turn under a mouse or keyboard focus, and reads "About..." while the homepage animation plays (`data-about-playing` on `<html>`, set by the island).
@@ -94,7 +96,11 @@ pnpm run deploy               # Build (DEPLOY=1: no draft) + wrangler deploy
 - `versionHistory.ts` — What a post's version list says of each version
 - `permalinks.ts` — The addresses of a post and of its versions, and the links its pages declare about themselves
 - `bluesky.ts` — Bluesky API integration
+- `site.ts` — The site's address, name and description
+- `standardSite.ts` — The addresses of the standard.site records, and the line a post's takes in its frontmatter
 - `analytics.ts` — Cloudflare Web Analytics: the site's token, and which pages report their views
+
+**standard.site** (`standard-site/`): the command that gives a post its document's address, `uri.ts`. It is no part of the Astro build.
 
 **Workers** (`workers/`): `www-redirect/` — standalone Worker bound to `www.nrako.com` that redirects to `nrako.com` with a 301. It has its own `wrangler.jsonc` and is not part of the Astro build.
 
@@ -165,6 +171,9 @@ Prerendered pages need Node because they read posts with `node:fs` and their his
 - Feed `Content-Type` headers live in `public/_headers`: the feeds are prerendered to extensionless files, so the type of `FEEDS` (`feeds.ts`), which `src/pages/feed/[type].ts` sets, only applies in dev. Keep both in sync.
 - Feeds (`feeds.ts`): Atom, RSS 2.0 and JSON Feed 1.1, from one description (`buildFeed`). The `feed` package writes the first two; it stops at JSON Feed 1.0, so `jsonFeed` writes the third. Every page declares them in its head (`rel="alternate"`, `Layout.astro`), for a reader given the page's address. A post is identified by its address, in the three: an identifier that changes shows the post again as new to those who follow a feed. The feed's author is `author` (`blogData.ts`), which Atom requires; a post whose frontmatter names authors names its own. A post's published date is its frontmatter's `date`, and its modified date the one its header says ("Last edited"), never before the published one. The JSON feed is served as `application/feed+json`, the type of that version: Firefox offers it as a file where the other browsers show it, as it does the two other feeds.
 - A feed carries a post's HTML as a reader shows it (`feedContent`): without the site's styles and scripts, at an address that is not the post's. A snippet's demo is left out, its sources and its console kept, and the two links of its caption, icons on the page, say their names in words. The tabs of a snippet's sources and the # of a heading or of a snippet's caption are left out. Every address is absolute, a link within the post included, which then leads to the post's page.
+- The site is a [standard.site](https://standard.site) publication: records in the AT Protocol repository of the account, one `site.standard.publication` and one `site.standard.document` per listed post that has an address, by which readers of publications and Bluesky's link cards know it. A version, a snippet or an unlisted post has no record.
+- The addresses of the records are decided before the records and kept here: the publication's is `publicationUri` (`blogData.ts`), a post's is `site.documentUri` in its frontmatter, always by the account's DID, with a TID as key. Neither changes: a new address is a new post to a reader. `pnpm run standard-site:uri <slug>` makes a post's and adds it, changing no other line, so a post that is out gets no version from it (`addDocumentUri`); it refuses a frontmatter it cannot do that to. A `documentUri` that is not a document of the account fails the build.
+- The build only declares them, with no network and no credential: `/.well-known/site.standard.publication` answers with the publication's address (its type is also in `public/_headers`), every page has `<link rel="site.standard.publication">`, and a listed post's page alone has `<link rel="site.standard.document">` (`documentUri`).
 - `public/robots.txt` allows search engines, opts out of AI training and AI answers (Content Signals), and turns away a fixed list of AI training and SEO crawlers. It only states preferences; blocking is done in the Cloudflare dashboard (Security > Settings > Bot traffic), which is not versioned here. If Cloudflare's Bot Preference Sync is enabled, its managed directives are prepended to this file at the edge.
 - Analytics: the deployed site's pages report their views to Cloudflare Web Analytics with its script (`beacon` in `analytics.ts`, set at the end of `body` by `Layout.astro`), which keeps no cookie and no storage and comes from `static.cloudflareinsights.com`. The script is in the source and Cloudflare injects none (the site's Real User Measurements setting in the dashboard is "Enable with JS Snippet installation"): the pages served are the pages built, and which of them report is decided here. Only a build with `DEPLOY=1` has it, so a dev server, a preview and the e2e tests report nothing. Every page has it, a `bare` one included: a snippet's page reports its views, and is then no longer alone to run a script. The token is the site's in the Cloudflare dashboard (Web Analytics), shown by every page that reports; without one no page does. What Cloudflare counts at its edge (HTTP Traffic: every request, the feeds and the crawlers included) needs nothing from the site.
 - Host-level redirects cannot go in `public/_redirects` (Cloudflare does not support domain-level rules there), hence the separate `www-redirect` Worker.

@@ -17,3 +17,8 @@
 
 /feed/json
   Content-Type: application/feed+json; charset=utf-8
+
+# A file without an extension Cloudflare knows, whose type is set in
+# src/pages/.well-known/site.standard.publication.ts. Keep both in sync.
+/.well-known/site.standard.publication
+  Content-Type: text/plain; charset=utf-8

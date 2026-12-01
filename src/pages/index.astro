@@ -3,14 +3,15 @@ import AboutAnimation from '@/components/preact/about-animation'
 import Time from '@/components/Time.astro'
 import Layout from '@/layouts/Layout.astro'
 import { getListedPosts, defaultOptions as options } from '@/lib/blogData'
+import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
 
 const posts = await getListedPosts(options)
 ---
 
-<Layout title="nrako.com" description="nrako's personal website">
+<Layout title="nrako.com" description={SITE_DESCRIPTION}>
   <div class="mx-auto max-w-(--column)">
     <header class="pt-8 pb-16">
-      <h1 class="site-name">nrako</h1>
+      <h1 class="site-name">{SITE_NAME}</h1>
       <AboutAnimation client:load />
     </header>
 

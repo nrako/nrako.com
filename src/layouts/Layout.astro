@@ -5,6 +5,7 @@ import { beacon } from '@/lib/analytics'
 import { defaultOptions as options } from '@/lib/blogData'
 import { FEEDS } from '@/lib/feeds'
 import { readingSettings } from '@/lib/reading'
+import { SITE_DESCRIPTION } from '@/lib/site'
 import '@/styles/global.css'
 import '@fontsource-variable/fustat/wght.css'
 import '@fontsource-variable/source-sans-3/wght.css'
@@ -28,7 +29,7 @@ interface Props {
 
 const {
   title = 'nrako.com',
-  description = "nrako's personal website",
+  description = SITE_DESCRIPTION,
   bare = false,
 } = Astro.props
 
@@ -53,6 +54,8 @@ const reports = beacon()
     <meta property="og:type" content="website" />
     <title>{title}</title>
     <link rel="icon" href="/favicon.ico" />
+    {/* The publication the page is of (`lib/standardSite.ts`) */}
+    <link rel="site.standard.publication" href={options.publicationUri} />
     {/* Where a feed reader given the page's address finds the feeds */}
     {Object.values(FEEDS).map((feed) => (
       <link
