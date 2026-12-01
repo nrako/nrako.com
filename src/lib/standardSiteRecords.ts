@@ -4,6 +4,7 @@
  */
 
 import type { Post } from './blogData.ts'
+import { feedMarkdown, rawHtml } from './feedMarkdown.ts'
 import { feedContent, postDates, postTitle } from './feeds.ts'
 import { readPage } from './passages.ts'
 import { postPath } from './permalinks.ts'
@@ -39,6 +40,33 @@ function limited(name: string, text: string, limit: number): string {
   return text
 }
 
+/**
+ * How large a record is taken: the server refuses more than 1,000,000 bytes of
+ * JSON, of which some go to its address. With the 1 MiB that a repository
+ * takes of a record, as CBOR, this is the smaller.
+ */
+const RECORD_LIMIT = 999_000
+
+/** Fails on a record too large to be written */
+function writable(name: string, record: RecordValue): RecordValue {
+  const size = Buffer.byteLength(JSON.stringify(record))
+  if (size > RECORD_LIMIT) {
+    throw new Error(
+      `${name} is too long for its record, which is ${size} bytes of ${RECORD_LIMIT}`,
+    )
+  }
+  return record
+}
+
+/** Fails on a Markdown text that holds raw HTML, which readers do not agree on */
+export function withoutHtml(name: string, markdown: string): string {
+  const html = rawHtml(markdown)
+  if (html !== undefined) {
+    throw new Error(`${name} holds raw HTML in its record: ${html}`)
+  }
+  return markdown
+}
+
 /** The record of the publication */
 export function publicationRecord(publication: {
   url: string
@@ -58,6 +86,11 @@ export function postText(html: string, address: string): string {
   return readPage(feedContent(html, address), address)
     .blocks.map(({ code, text }) => code ?? text)
     .join('\n\n')
+}
+
+/** A post's text as GFM, as its feed entry has it */
+export function postMarkdown(html: string, address: string): string {
+  return feedMarkdown(feedContent(html, address))
 }
 
 /**
@@ -86,7 +119,8 @@ export function documentRecord(
   }
 
   const path = postPath(post.slug)
-  return {
+  const address = `${url}${path}`
+  return writable(of('text'), {
     $type: DOCUMENT,
     site: publicationUri,
     path,
@@ -100,6 +134,15 @@ export function documentRecord(
     publishedAt: published.toISOString(),
     ...(edited && { updatedAt: edited.toISOString() }),
     ...(bskyPostRef && { bskyPostRef }),
-    textContent: postText(post.content, `${url}${path}`),
-  }
+    // Read by the readers that show a post's text, as https://markpub.at has it
+    content: {
+      $type: 'at.markpub.markdown',
+      flavor: 'gfm',
+      text: {
+        $type: 'at.markpub.text',
+        markdown: withoutHtml(of('text'), postMarkdown(post.content, address)),
+      },
+    },
+    textContent: postText(post.content, address),
+  })
 }

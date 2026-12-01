@@ -301,6 +301,8 @@ async function parse(text: string, options: ParseOptions) {
     .use(rehypeParse, { fragment: true })
     .use(rehypeShikiFromHighlighter, highlighter, {
       ...options.highlighter,
+      // Says a block's language (`language-ts`) to what reads the HTML alone
+      addLanguageClass: true,
       transformers: [transformerNotationDiff()],
     })
     .use(rehypeReferences, references)
