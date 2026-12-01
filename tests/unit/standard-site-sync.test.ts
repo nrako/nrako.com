@@ -219,7 +219,9 @@ test('the text has a paragraph by block, code its lines, and no demo', () => {
 
   assert.equal(
     recordOf(post({}, { content })).textContent,
-    'A title\n\nOne two.\n\na = 1\n  b = 2\n\nAn item',
+    'A title\n\nOne two.\n\n' +
+      'The demo runs on the site: see it in the post.\n\n' +
+      'a = 1\n  b = 2\n\nAn item',
   )
 })
 

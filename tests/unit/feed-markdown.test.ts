@@ -263,13 +263,13 @@ test('math is its source, as code', () => {
   )
 })
 
-test('a snippet is its caption, its links, its sources and its console', () => {
-  const links = (label: string) =>
-    `[Edit its sources](${address}/snippets/${label}?source) · [On a page of its own](${address}/snippets/${label})`
+test('a snippet is its caption, where its demo runs, its sources and its console', () => {
+  const runs = (what: string, label: string) =>
+    `*The ${what} runs on the site: [see it](${address}/snippets/${label}) or [edit its sources](${address}/snippets/${label}?source).*`
 
   has(
     'Example 1: Words that are there and cannot be seen',
-    links('ex-unseen'),
+    runs('demo', 'ex-unseen'),
     'HTML',
     fence(
       'html',
@@ -280,7 +280,7 @@ test('a snippet is its caption, its links, its sources and its console', () => {
   )
   has(
     'Example 3: A sum that says its result',
-    links('ex-said'),
+    runs('script', 'ex-said'),
     'JavaScript',
     fence('js', "console.log('2 + 2 =', 2 + 2)"),
     fence('', '2 + 2 = 4'),

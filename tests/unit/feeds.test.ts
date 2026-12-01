@@ -9,6 +9,7 @@ import {
 } from '../../src/lib/blogData.ts'
 import { buildFeed, feedContent, FEEDS } from '../../src/lib/feeds.ts'
 import type { CommitInfo } from '../../src/lib/gitVersioning.ts'
+import processor from '../../src/lib/processor.ts'
 
 const origin = 'https://example.com'
 const address = `${origin}/posts/a-post`
@@ -236,7 +237,7 @@ test('the fixture post keeps its text, and its snippets their sources', async ()
   assert.doesNotMatch(content, /(href|src|cite)="(?!https?:\/\/)/)
 })
 
-test('the links of a snippet are words, to its page', async () => {
+test('a line says where a demo runs, in its place, and leads to its page', async () => {
   const posts = await getListedPosts(fixtures)
   const fixture = posts.find(({ slug }) => slug === 'fixture-post')
   assert.ok(fixture)
@@ -246,8 +247,37 @@ test('the links of a snippet are words, to its page', async () => {
 
   assert.ok(
     content.includes(
-      `<a href="${snippet}?source" aria-label="Edit its sources" title="Edit its sources">Edit its sources</a>` +
-        ` · <a href="${snippet}" aria-label="On a page of its own" title="On a page of its own">On a page of its own</a>`,
+      `</figcaption><p><em>The demo runs on the site: <a href="${snippet}">see it</a>` +
+        ` or <a href="${snippet}?source">edit its sources</a>.</em></p><div class="snippet-sources`,
+    ),
+    content,
+  )
+  assert.doesNotMatch(content, /snippet-alone|Edit its sources/)
+})
+
+test('a script alone is no demo to see', async () => {
+  const posts = await getListedPosts(fixtures)
+  const fixture = posts.find(({ slug }) => slug === 'fixture-post')
+  assert.ok(fixture)
+  const content = feedContent(fixture.content, `${origin}/posts/fixture-post`)
+
+  assert.ok(
+    content.includes(
+      `The script runs on the site: <a href="${origin}/posts/fixture-post/snippets/ex-console">see it</a>`,
+    ),
+  )
+})
+
+test('a demo without a page of its own is seen in the post', async () => {
+  const { html } = await processor(
+    ':::{snippet} A caption\n\n```html\n<p>The demo.</p>\n```\n:::\n',
+    { ...defaultOptions, address: '/posts/a-post' },
+  )
+  const content = feedContent(html, address)
+
+  assert.ok(
+    content.includes(
+      `<p><em>The demo runs on the site: <a href="${address}#example-a-caption">see it in the post</a>.</em></p>`,
     ),
     content,
   )
