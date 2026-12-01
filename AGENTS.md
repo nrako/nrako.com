@@ -47,6 +47,7 @@ pnpm run test:unit            # Unit tests of the post markup (node:test)
 pnpm run test:e2e             # Build, then Playwright e2e against the preview
 pnpm run test:e2e:fixtures    # Same, with the site built from tests/fixtures/posts
 pnpm run standard-site:uri <slug>   # Give a post the address of its document
+pnpm run standard-site:sync         # Show what differs from the records (--write: write it)
 pnpm run deploy               # Build (DEPLOY=1: no draft) + wrangler deploy
 ```
 
@@ -98,9 +99,12 @@ pnpm run deploy               # Build (DEPLOY=1: no draft) + wrangler deploy
 - `bluesky.ts` — Bluesky API integration
 - `site.ts` — The site's address, name and description
 - `standardSite.ts` — The addresses of the standard.site records, and the line a post's takes in its frontmatter
+- `standardSiteRecords.ts` — What the records say of the site and of a post
+- `standardSiteSync.ts` — What differs from the records the repository holds, and the writing of it, without the network
+- `atproto.ts` — The AT Protocol repositories as the sync reads and writes them
 - `analytics.ts` — Cloudflare Web Analytics: the site's token, and which pages report their views
 
-**standard.site** (`standard-site/`): the command that gives a post its document's address, `uri.ts`. It is no part of the Astro build.
+**standard.site** (`standard-site/`): the two commands, `uri.ts` and `sync.ts`, and the publication's icon with the script that draws it (`icon.mjs`). None is part of the Astro build.
 
 **Workers** (`workers/`): `www-redirect/` — standalone Worker bound to `www.nrako.com` that redirects to `nrako.com` with a 301. It has its own `wrangler.jsonc` and is not part of the Astro build.
 
@@ -174,6 +178,9 @@ Prerendered pages need Node because they read posts with `node:fs` and their his
 - The site is a [standard.site](https://standard.site) publication: records in the AT Protocol repository of the account, one `site.standard.publication` and one `site.standard.document` per listed post that has an address, by which readers of publications and Bluesky's link cards know it. A version, a snippet or an unlisted post has no record.
 - The addresses of the records are decided before the records and kept here: the publication's is `publicationUri` (`blogData.ts`), a post's is `site.documentUri` in its frontmatter, always by the account's DID, with a TID as key. Neither changes: a new address is a new post to a reader. `pnpm run standard-site:uri <slug>` makes a post's and adds it, changing no other line, so a post that is out gets no version from it (`addDocumentUri`); it refuses a frontmatter it cannot do that to. A `documentUri` that is not a document of the account fails the build.
 - The build only declares them, with no network and no credential: `/.well-known/site.standard.publication` answers with the publication's address (its type is also in `public/_headers`), every page has `<link rel="site.standard.publication">`, and a listed post's page alone has `<link rel="site.standard.document">` (`documentUri`).
+- The records are written by `pnpm run standard-site:sync`, by hand after a deployment, never by the build, `pnpm run deploy` or CI. It shows what differs; `--write` writes it, signing in with the app password in `ATPROTO_APP_PASSWORD`, which is kept nowhere. It reads `posts/` whatever `POSTS_DIR` says, and refuses, as a `DEPLOY=1` build does, when it is not as `origin/main` has it. It deletes the publication's documents that no listed post names, and leaves those of another publication alone. It writes nothing but deletions while the deployed site does not name the publication, and no document whose deployed page does not declare it; with `--write` it then exits with 1. A write fails if the record changed since it was compared. `origin/main` is as recent as the last fetch: fetch before syncing, or a post pushed from elsewhere has its document deleted.
+- A record says what the post's feed entry says, by the same functions (`postDates`, `postTitle`, `feedContent`). `updatedAt` is the header's "Last edited", absent for a post never edited; `bskyPostRef` is `site.bskyUri` with the CID read at sync; `textContent` is the text of the feed's HTML, a line per block. There is no `content`, no `links` and no `basicTheme`. A quote is read from its page at each sync: one that changes shows as an update.
+- A Bluesky post gets its card when it is written, so a new post goes: push, deploy, sync, write the Bluesky post, name it in `site.bskyUri`, push, deploy, sync.
 - `public/robots.txt` allows search engines, opts out of AI training and AI answers (Content Signals), and turns away a fixed list of AI training and SEO crawlers. It only states preferences; blocking is done in the Cloudflare dashboard (Security > Settings > Bot traffic), which is not versioned here. If Cloudflare's Bot Preference Sync is enabled, its managed directives are prepended to this file at the edge.
 - Analytics: the deployed site's pages report their views to Cloudflare Web Analytics with its script (`beacon` in `analytics.ts`, set at the end of `body` by `Layout.astro`), which keeps no cookie and no storage and comes from `static.cloudflareinsights.com`. The script is in the source and Cloudflare injects none (the site's Real User Measurements setting in the dashboard is "Enable with JS Snippet installation"): the pages served are the pages built, and which of them report is decided here. Only a build with `DEPLOY=1` has it, so a dev server, a preview and the e2e tests report nothing. Every page has it, a `bare` one included: a snippet's page reports its views, and is then no longer alone to run a script. The token is the site's in the Cloudflare dashboard (Web Analytics), shown by every page that reports; without one no page does. What Cloudflare counts at its edge (HTTP Traffic: every request, the feeds and the crawlers included) needs nothing from the site.
 - Host-level redirects cannot go in `public/_redirects` (Cloudflare does not support domain-level rules there), hence the separate `www-redirect` Worker.
