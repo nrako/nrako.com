@@ -1,39 +1,18 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { before, test } from 'node:test'
 
-import processor, { type Messages } from '../../src/lib/processor.ts'
+import type { Messages } from '../../src/lib/processor.ts'
+import { renderSample } from '../renderSample.ts'
 
 // samples/posts/what-a-post-can-set.md shows every piece of markup the site
 // renders. These tests hold it to that: each piece it uses comes out as the
 // element it should, and nothing in it is left unrendered.
-const directory = join(import.meta.dirname, '../../samples/posts')
 
 let html = ''
 let messages: Messages = {}
 
 before(async () => {
-  const rendered = await processor(
-    readFileSync(join(directory, 'what-a-post-can-set.md'), 'utf-8'),
-    {
-      highlighter: { themes: { light: 'github-light', dark: 'github-dark' } },
-      address: '/posts/what-a-post-can-set',
-      // The pages the samples quote, as they were when they were written
-      fetchPage: async (address) =>
-        readFileSync(
-          join(
-            import.meta.dirname,
-            `../fixtures/pages/${new URL(address).hostname}.html`,
-          ),
-          'utf-8',
-        ),
-      loadFile(path) {
-        const file = join(directory, path)
-        return existsSync(file) ? readFileSync(file, 'utf-8') : undefined
-      },
-    },
-  )
+  const rendered = await renderSample('what-a-post-can-set')
   html = rendered.html
   messages = rendered.messages
 })
@@ -159,7 +138,7 @@ const pieces: Record<string, RegExp> = {
   'inline math': /<span class="katex">/,
   'a block of math': /<span class="katex-display">/,
   'highlighted code':
-    /<pre class="shiki [^"]*" [^>]*><code><span class="line">/,
+    /<pre class="shiki [^"]*" [^>]*><code class="language-\w+"><span class="line">/,
   'code with a caption':
     /<\/pre><figcaption><p><span class="caption-number">Program\u00a01: <\/span>A function with a caption<\/p><\/figcaption>/,
   'removed and added lines':

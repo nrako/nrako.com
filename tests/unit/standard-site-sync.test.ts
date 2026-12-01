@@ -23,6 +23,7 @@ import {
 import {
   documentRecord,
   publicationRecord,
+  withoutHtml,
   type RecordValue,
 } from '../../src/lib/standardSiteRecords.ts'
 import {
@@ -167,6 +168,11 @@ test("a post's record says what its feed entry says, and nothing else", () => {
     tags: ['One', 'Two'],
     publishedAt: '2026-11-30T00:00:00.000Z',
     bskyPostRef: ref,
+    content: {
+      $type: 'at.markpub.markdown',
+      flavor: 'gfm',
+      text: { $type: 'at.markpub.text', markdown: 'Some text.\n' },
+    },
     textContent: 'Some text.',
   })
 })
@@ -178,6 +184,7 @@ test('what a post does not have is left out of its record', () => {
     'path',
     'title',
     'publishedAt',
+    'content',
     'textContent',
   ])
 })
@@ -212,7 +219,9 @@ test('the text has a paragraph by block, code its lines, and no demo', () => {
 
   assert.equal(
     recordOf(post({}, { content })).textContent,
-    'A title\n\nOne two.\n\na = 1\n  b = 2\n\nAn item',
+    'A title\n\nOne two.\n\n' +
+      'The demo runs on the site: see it in the post.\n\n' +
+      'a = 1\n  b = 2\n\nAn item',
   )
 })
 
@@ -242,6 +251,31 @@ test('a post a record cannot be made of fails', () => {
   assert.throws(
     () => recordOf(post({ tags: ['a'.repeat(129)] })),
     /is too long/,
+  )
+})
+
+test('a text that holds raw HTML fails, by the name of its post', () => {
+  const name = 'The text of post "a-post"'
+
+  for (const html of ['<b>', '<!-- -->']) {
+    assert.throws(
+      () => withoutHtml(name, `Some text, ${html} in it.`),
+      new Error(`${name} holds raw HTML in its record: ${html}`),
+    )
+  }
+  const text = 'Some `<b>`, \\<b> and <https://example.com>.'
+  assert.equal(withoutHtml(name, text), text)
+})
+
+test('a text too long for a record fails the sync, by the name of its post', async () => {
+  // The record holds the text twice
+  const long = (characters: number) =>
+    post({}, { content: `<p>${'a'.repeat(characters)}</p>` })
+
+  assert.ok(recordOf(long(499_000)))
+  await assert.rejects(
+    world([long(500_000)]).plan(),
+    /^Error: The text of post "a-post" is too long for its record/,
   )
 })
 
@@ -472,7 +506,12 @@ test('a change is shown field by field', async () => {
     '  - title: "A post"',
     '  + title: "Another"',
   ])
-  assert.match(shown[4], /\+ textContent: "word word.*… \(299 characters\)$/)
+  assert.match(
+    shown[4],
+    /\+ content\.text\.markdown: "word word.*… \(300 characters\)$/,
+  )
+  assert.match(shown[6], /\+ textContent: "word word.*… \(299 characters\)$/)
+  assert.equal(shown.length, 7)
 })
 
 test('the posts are refused while they are not as the ref has them', async () => {

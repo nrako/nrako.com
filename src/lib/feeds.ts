@@ -161,12 +161,47 @@ function feedItem(post: Post, origin: string, copyright: string): Item {
 }
 
 /**
+ * What a feed says in the place of a demo: that it runs on the site, with the
+ * way to it. A snippet without a page of its own is seen in the post.
+ */
+function demoNotice(demo: Element): Element {
+  const document = demo.ownerDocument
+  const snippet = demo.closest('.snippet')
+  const link = (text: string, href: string) => {
+    const a = document.createElement('a')
+    a.setAttribute('href', href)
+    a.textContent = text
+    return a
+  }
+
+  // A script alone has no demo to see
+  const words = document.createElement('em')
+  words.append(
+    `The ${demo.hasAttribute('hidden') ? 'script' : 'demo'} runs on the site: `,
+  )
+  const [sources, page] = [
+    ...(snippet?.querySelectorAll('.snippet-alone a') ?? []),
+  ].map((a) => a.getAttribute('href') ?? '')
+  if (sources && page) {
+    words.append(link('see it', page), ' or ')
+    words.append(link('edit its sources', sources), '.')
+  } else {
+    words.append(link('see it in the post', `#${snippet?.id ?? ''}`), '.')
+  }
+
+  const notice = document.createElement('p')
+  notice.append(words)
+  return notice
+}
+
+/**
  * A post's HTML as a feed carries it, `address` being the post's page.
  *
  * A reader shows it without the site's styles and scripts, at an address that
  * is not the post's:
  * - the demo of a snippet, which is its markup with its own style and script,
- *   is left out: its sources stay, and the caption leads to the demo;
+ *   is left out: a line says in its place that it runs on the site, and leads
+ *   there (`demoNotice`), instead of the caption's links. Its sources stay;
  * - a link that is an icon on the page says its name in words;
  * - the tabs of a snippet's sources and the # of a heading or of a snippet's
  *   caption, which are nothing without the styles, are left out;
@@ -176,14 +211,17 @@ export function feedContent(html: string, address: string): string {
   // A post's HTML is a fragment: parsed alone, linkedom leaves `body` empty
   const { document } = parseHTML(`<html><body>${html}</body></html>`)
 
+  for (const demo of document.querySelectorAll('.snippet-demo')) {
+    demo.replaceWith(demoNotice(demo))
+  }
+
   const unread =
-    '.snippet-demo, .snippet-tablist, script, style, template, a[aria-hidden="true"]'
+    '.snippet-alone, .snippet-tablist, script, style, template, a[aria-hidden="true"]'
   for (const element of document.querySelectorAll(unread)) element.remove()
 
   for (const link of document.querySelectorAll('a[aria-label]')) {
     if (link.textContent?.trim()) continue
     link.textContent = link.getAttribute('aria-label')
-    if (link.nextElementSibling?.matches('a[aria-label]')) link.after(' · ')
   }
 
   for (const attribute of ['href', 'src', 'cite']) {

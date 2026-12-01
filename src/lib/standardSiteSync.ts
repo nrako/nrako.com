@@ -284,18 +284,25 @@ function shown(value: unknown, other: unknown): string {
   return `${start > 0 ? '…' : ''}${JSON.stringify(excerpt)}… (${value.length} characters)`
 }
 
+/** The fields of a record, each by its path: `content.text.markdown` */
+function fields(value: object, path = ''): [string, unknown][] {
+  return Object.entries(value).flatMap(([key, field]: [string, unknown]) =>
+    typeof field === 'object' && field !== null && !Array.isArray(field)
+      ? fields(field, `${path}${key}.`)
+      : [[`${path}${key}`, field] as [string, unknown]],
+  )
+}
+
 /** A change in words, a line by field */
 export function describeChange(change: Change): string {
-  const before = change.kind === 'create' ? {} : change.current.value
-  const after: Record<string, unknown> =
-    change.kind === 'delete' ? {} : change.value
+  const before = new Map(
+    fields(change.kind === 'create' ? {} : change.current.value),
+  )
+  const after = new Map(fields(change.kind === 'delete' ? {} : change.value))
   const lines = [`${change.kind} ${change.uri}`]
-  for (const field of new Set([
-    ...Object.keys(before),
-    ...Object.keys(after),
-  ])) {
-    const was = before[field]
-    const is = after[field]
+  for (const field of new Set([...before.keys(), ...after.keys()])) {
+    const was = before.get(field)
+    const is = after.get(field)
     if (isDeepStrictEqual(was, is)) continue
     if (was !== undefined) lines.push(`  - ${field}: ${shown(was, is)}`)
     if (is !== undefined) lines.push(`  + ${field}: ${shown(is, was)}`)
