@@ -108,7 +108,7 @@ pnpm run deploy               # Build (DEPLOY=1: no draft) + wrangler deploy
 
 **Workers** (`workers/`): `www-redirect/` — standalone Worker bound to `www.nrako.com` that redirects to `nrako.com` with a 301. It has its own `wrangler.jsonc` and is not part of the Astro build.
 
-**Content**: Blog posts in `posts/*.md` (MyST markdown + frontmatter). Nothing is published at the moment, so the directory does not exist; create it with the first post. The post pages and version pages only exist once a post does.
+**Content**: Blog posts in `posts/*.md` (MyST markdown + frontmatter). The BibTeX files they cite from are beside them. With no post, git has no such directory, and the site is built without post or version pages.
 
 ## Runtime environments
 
@@ -201,7 +201,7 @@ Prerendered pages need Node because they read posts with `node:fs` and their his
 - Use `export const prerender = false` for SSR pages. The first one turns the deployment from assets-only into assets plus a Worker.
 - Playwright browsers install via `pnpm exec playwright install` (browser cache lives in `~/Library/Caches/ms-playwright`).
 - `pnpm run test:e2e` builds the site and runs Playwright against `astro preview` on port 4390 (override with `E2E_PORT`), on chromium, firefox, webkit and mobile-chrome. It always starts its own server and fails if the port is taken. The tests target the production build, not the dev server: the dev server compiles pages and browser scripts on demand, which made first loads time out at random.
-- `POSTS_DIR` overrides the directory the posts are read from. `pnpm run test:e2e:fixtures` sets it to `tests/fixtures/posts`, which is how the post tests run while nothing is published. `pnpm run test:e2e` builds from `posts/` and skips the tests that need a post or a fixture. Run both. Version history is always looked up under `posts/` in git (`versioning.postsPath`), so fixture posts have none.
+- `POSTS_DIR` overrides the directory the posts are read from. `pnpm run test:e2e:fixtures` sets it to `tests/fixtures/posts`, which is how the tests that need a fixture post run, whatever is published. `pnpm run test:e2e` builds from `posts/` and skips the tests that need a post or a fixture. Run both. Version history is always looked up under `posts/` in git (`versioning.postsPath`), so fixture posts have none.
 - `samples/posts/` holds realistic sample posts for design work. They are never published: `POSTS_DIR=samples/posts pnpm run dev` serves the site with them.
 - `samples/posts/what-a-post-can-set.md` uses every piece of MyST markup the site renders, and lists what it does not render yet. Its figure is `public/samples/from-source-to-page.svg`: a post's images are served from `public/`, so this one file of the samples is deployed. `tests/unit/sample-markup.test.ts` holds it to that: add a piece to both when the site learns to render it.
 - The quotes of that sample, in a section of their own, are of example.com, four of them on purpose of words the page has otherwise or not at all, to show what a quote then says: they are the sample's only warnings. One quote is of a page that has a list, the specification of text fragments. `tests/fixtures/pages/` holds the pages quoted, named by their host, as they were when the quotes were written: example.com whole, and an excerpt of the specification, which is a long page. The unit tests read them in place of the web (`fetchPage`); served with the samples, the site reads the pages themselves. The fixtures are kept as their sites serve them (`.prettierignore`).
