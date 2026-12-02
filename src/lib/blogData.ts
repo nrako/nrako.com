@@ -106,9 +106,12 @@ export const defaultOptions: BlogOptions = {
     published: process.env.DEPLOY === '1',
     // Where a reader checks a version. Nothing is read from there: to move the
     // repository, change these and build again
-    commitUrl: 'https://github.com/nrako/nrako.com/commit/{sha}',
-    // `plain=1`: the text as written, which GitHub would render as Markdown
-    sourceUrl: 'https://github.com/nrako/nrako.com/blob/{sha}/{path}?plain=1',
+    // The repository on Tangled, by its DID, which a new handle leaves as it is
+    commitUrl:
+      'https://tangled.org/did:plc:q5qsdik5lup7c25cozndmutf/commit/{sha}',
+    // `code=true`: the text as written, which Tangled would render as Markdown
+    sourceUrl:
+      'https://tangled.org/did:plc:q5qsdik5lup7c25cozndmutf/blob/{sha}/{path}?code=true',
   },
 }
 

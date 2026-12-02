@@ -1,6 +1,11 @@
 # nrako.com
 
-Personal website for [@nrako](https://github.com/nrako).
+Personal website for [@nrako.com](https://tangled.org/nrako.com).
+
+The repository lives on Tangled, at
+[tangled.org/nrako.com/nrako.com](https://tangled.org/nrako.com/nrako.com):
+issues, pull requests and CI are there.
+[github.com/nrako/nrako.com](https://github.com/nrako/nrako.com) is a mirror.
 
 Built with [Astro](https://astro.build) v7 + Preact + TailwindCSS v4.
 Runs on [Node.js](https://nodejs.org) with [pnpm](https://pnpm.io) and deploys

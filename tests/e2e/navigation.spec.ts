@@ -121,7 +121,7 @@ test.describe('Navigation', () => {
 
     await expect(header.getByRole('link', { name: 'Code' })).toHaveAttribute(
       'href',
-      'https://github.com/nrako',
+      'https://tangled.org/nrako.com',
     )
   })
 
@@ -149,6 +149,6 @@ test.describe('Navigation', () => {
 
     await expect(
       page.getByRole('contentinfo').getByRole('link', { name: 'Source' }),
-    ).toHaveAttribute('href', 'https://github.com/nrako/nrako.com')
+    ).toHaveAttribute('href', 'https://tangled.org/nrako.com/nrako.com')
   })
 })

@@ -301,7 +301,7 @@ test.describe('Post versions', () => {
     )
     await expect(references.first().locator('a').last()).toHaveAttribute(
       'href',
-      /\/blob\/[0-9a-f]{40}\/posts\/[^/]+\.md\?plain=1$/,
+      /\/blob\/[0-9a-f]{40}\/posts\/[^/]+\.md\?code=true$/,
     )
 
     // The newest entry links to its permalink, as the others do
