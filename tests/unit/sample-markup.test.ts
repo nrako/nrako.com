@@ -40,8 +40,13 @@ test('nothing in the sample is left unrendered', () => {
         property: 'quote',
         message: `The page of "${quoted('another%20passage,taken%20out')}" no longer has what the address names`,
       },
-      // And the one of the post of Bluesky that shows what becomes of a post
-      // its network no longer has
+      // And those of the posts that show what becomes of a post its network
+      // no longer has, with a copy and without
+      {
+        property: 'x-post',
+        message:
+          'X no longer has the post at "https://x.com/acme/status/9000000000000000001": it is shown from its copy of November 20, 2026',
+      },
       {
         property: 'bsky-post',
         message:
@@ -147,6 +152,8 @@ const pieces: Record<string, RegExp> = {
     />Elon Musk<\/a><span class="network-post-badge" data-badge="blue" role="img" aria-label="Verified account" title="Verified account"><\/span><a class="network-post-affiliation" title="X" href="https:\/\/x\.com\/X"[^>]*><img src="https:\/\/pbs\.twimg\.com\/profile_images\/1955359038532653056\/OSHY3ewP_bigger\.jpg" alt="X"/,
   'a post of X, its video as a still':
     /<figure class="network-post" data-network="x">.*<blockquote cite="https:\/\/x\.com\/elonmusk\/status\/1585341984679469056"><p>Entering Twitter HQ – let that sink in!<\/p><div class="network-post-media"><a class="network-post-video" href="https:\/\/x\.com\/elonmusk\/status\/1585341984679469056" aria-label="Play the video on X"[^>]*><img /,
+  'a post shown from its copy, its pictures in their places':
+    /<blockquote cite="https:\/\/x\.com\/acme\/status\/9000000000000000001"><p>Our requests over the week[^<]*<\/p><div class="network-post-media"><div class="network-post-missing" style="aspect-ratio: 1200 \/ 800"><span>Image no longer available<\/span> <span class="network-post-missing-alt">“A chart of the requests[^<]*”<\/span><\/div>.*<p class="network-post-copied">No longer on X: shown as it was copied on November 20, 2026\.<\/p><\/figure>/,
   'a post of Bluesky its network no longer has':
     /<figure class="network-post network-post-unread" data-network="bluesky"><figcaption><a [^>]*>A post on Bluesky<\/a><span class="network-post-notice"> \(no longer found there\)<\/span><\/figcaption><blockquote [^>]*><p>A post that its author deleted since\.<\/p><\/blockquote><\/figure>/,
   'an epigraph': /<figure class="numbered epigraph"><blockquote>/,

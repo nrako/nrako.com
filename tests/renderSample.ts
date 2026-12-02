@@ -45,6 +45,11 @@ export async function renderSample(slug: string) {
         ? { status: 200, body: JSON.parse(readFileSync(file, 'utf-8')) }
         : { status: 404 }
     },
+    // The copies the samples keep of the posts they link
+    loadCopy(path) {
+      const file = join(directory, inPostDirectory(post, path))
+      return existsSync(file) ? readFileSync(file, 'utf-8') : undefined
+    },
     loadFile(path) {
       const file = join(directory, inPostDirectory(post, path))
       return existsSync(file) ? readFileSync(file, 'utf-8') : undefined

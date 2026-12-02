@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import process from 'node:process'
 
 import { parseHTML } from 'linkedom'
@@ -71,6 +71,11 @@ export interface BlogOptions {
   publicationUri: string
   /** Where the history of the posts is read, none when absent */
   versioning: VersioningOptions | undefined
+  /**
+   * Whether a post of Bluesky or of X that wants a copy and has none gets it
+   * written, from what its network answers: the dev server's alone
+   */
+  writeCopies?: boolean
 }
 
 export interface Post {
@@ -104,6 +109,9 @@ export const defaultOptions: BlogOptions = {
   showAuthors: 'only_in_posts',
   publicationUri:
     'at://did:plc:vtkhwe3kf5awbwey2ryipjoy/site.standard.publication/3n3mecc77limm',
+  // The dev server alone writes in the posts' directory: a build that did
+  // would leave a copy no commit has, which a deploy refuses
+  writeCopies: import.meta.env?.DEV === true,
   versioning: {
     // Pushed commits only: a permalink names a commit that stays
     ref: 'refs/remotes/origin/main',
@@ -155,6 +163,32 @@ export async function getListedPosts(
 }
 
 /**
+ * Reads the copy of a post of Bluesky or of X from the directory of the post
+ * that links it (`post`), as it is now: a version of a post shows the copy
+ * the post has today.
+ */
+export function readCopy(
+  contentDir: string,
+  post: Pick<PostFile, 'directory'>,
+  path: string,
+): string | undefined {
+  const file = join(contentDir, inPostDirectory(post, path))
+  return existsSync(file) ? readFileSync(file, 'utf-8') : undefined
+}
+
+/** Writes the copy of a post of Bluesky or of X in the post's directory */
+function writeCopy(
+  contentDir: string,
+  post: Pick<PostFile, 'directory'>,
+  path: string,
+  text: string,
+) {
+  const file = join(contentDir, inPostDirectory(post, path))
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, text)
+}
+
+/**
  * Get a single post by slug, a file of its own or a folder (`postFiles.ts`).
  * Reads the filesystem, so it only runs in Node (build and dev), never in
  * workerd.
@@ -181,8 +215,13 @@ async function loadPost(file: PostFile, options: BlogOptions): Promise<Post> {
       },
       // What a quote quotes is read from its page
       fetchPage,
-      // A post of Bluesky or of X is read from its network
+      // A post of Bluesky or of X is read from its network, or from its copy
       fetchJson,
+      loadCopy: (path) => readCopy(options.contentDir, file, path),
+      // The dev server writes the copy a post wants and does not have
+      saveCopy: options.writeCopies
+        ? (path, text) => writeCopy(options.contentDir, file, path, text)
+        : undefined,
     })
 
   const metadata: Post = {

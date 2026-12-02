@@ -225,6 +225,14 @@ test('a post of Bluesky or of X is who posted it, then its text, then what it sh
     '1.2M likes · 58K replies',
   )
   has(
+    '[Acme](https://x.com/acme) @acme · [November 19, 2026 on X](https://x.com/acme/status/9000000000000000001)',
+    '> Our requests over the week, before and after the cache. Monday is the day we turned it on.',
+    'Image no longer available “A chart of the requests over a week: high until Monday, then a third of that”',
+    'Image no longer available',
+    '42 likes · 3 replies',
+    'No longer on X: shown as it was copied on November 20, 2026.',
+  )
+  has(
     `[A post on Bluesky](${bluesky}/did:plc:vtkhwe3kf5awbwey2ryipjoy/post/3k2aaaaaaaa2a) (no longer found there)`,
     '> A post that its author deleted since.',
   )

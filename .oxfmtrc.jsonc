@@ -35,5 +35,7 @@
     // Kept as their sites serve them.
     "tests/fixtures/pages/",
     "tests/fixtures/network-posts/",
+    // Kept as `pnpm run network-posts:copy` writes them.
+    "samples/posts/*/copies/",
   ],
 }

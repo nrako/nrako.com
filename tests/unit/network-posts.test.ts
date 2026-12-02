@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { formatDay } from '../../src/lib/days.ts'
 import { feedMarkdown } from '../../src/lib/feedMarkdown.ts'
 import { feedContent } from '../../src/lib/feeds.ts'
-import { postReference, type Answer } from '../../src/lib/networkPosts.ts'
+import {
+  copiesWanted,
+  copyPath,
+  copyText,
+  postReference,
+  type Answer,
+} from '../../src/lib/networkPosts.ts'
 import { once } from '../../src/lib/once.ts'
 import processor from '../../src/lib/processor.ts'
 
@@ -964,4 +971,342 @@ test('what is asked for is asked once, and again when it could not be read', asy
     'https://example.com/down 2',
   )
   assert.equal(asked, 2)
+})
+
+/*
+ * Copies
+ */
+
+function copied(
+  markup: string,
+  answers: Record<string, Answer | Error>,
+  copies: Record<string, string>,
+) {
+  const { fetchJson } = networks(answers)
+  return processor(markup, {
+    ...options,
+    fetchJson,
+    loadCopy: (path) => copies[path],
+  }).then((rendered) => ({ ...rendered, html: withoutBlock(rendered.html) }))
+}
+
+const kept = (markup: string) =>
+  markup.replace(/^(:::\{[a-z-]+\} \S+)\n/, '$1\n:copy:\n')
+
+const blueskyCopy = copyText(
+  { network: 'bluesky', account: 'alice.example', key },
+  blueskyPost({ text: 'As it was.' }, { likeCount: 7 }),
+  new Date('2026-11-30T10:00:00Z'),
+)
+
+test('a copy is kept by the address the directive names the post with', () => {
+  assert.equal(
+    copyPath({ network: 'bluesky', account: 'alice.example', key }),
+    `copies/bsky/alice.example/${key}.json`,
+  )
+  assert.equal(
+    copyPath({ network: 'bluesky', account: did, key }),
+    `copies/bsky/did-plc-alice/${key}.json`,
+  )
+  assert.equal(
+    copyPath({ network: 'x', account: 'acme', key: '1700000000000000000' }),
+    'copies/x/1700000000000000000.json',
+  )
+})
+
+test('the posts to copy are those whose directive says :copy:, once each', () => {
+  const text = [
+    kept(shown(page)),
+    shown(xPage),
+    kept(shown(xPage)),
+    kept(shown(`https://bsky.app/profile/${did}/post/${key}`)),
+    kept(shown(page, 'Again.')),
+    ':::{note}\nA note.\n:::',
+  ].join('\n\n')
+
+  assert.deepEqual(copiesWanted(text), [
+    { network: 'bluesky', account: 'alice.example', key },
+    { network: 'x', account: 'acme', key: '1700000000000000000' },
+    { network: 'bluesky', account: did, key },
+  ])
+})
+
+test('a copy is what the network answered, and the moment it was copied', () => {
+  const copy = JSON.parse(blueskyCopy)
+  assert.equal(copy.address, page)
+  assert.match(
+    copy.copiedAt,
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/,
+  )
+  assert.equal(
+    new Date(copy.copiedAt).toISOString(),
+    '2026-11-30T10:00:00.000Z',
+  )
+  assert.equal(copy.answer.record.text, 'As it was.')
+})
+
+test('a post its network still has is shown from the network, not its copy', async () => {
+  const { html, messages } = await copied(kept(shown(page)), bluesky(), {
+    [`copies/bsky/alice.example/${key}.json`]: blueskyCopy,
+  })
+
+  assert.ok(html.includes('<p>A post.</p>'), html)
+  assert.ok(!html.includes('As it was.'))
+  assert.deepEqual(messages, {})
+})
+
+test('a post its network no longer has is shown from its copy, which says so', async () => {
+  const { html, messages } = await copied(
+    kept(shown(page, 'Written.')),
+    bluesky(null),
+    {
+      [`copies/bsky/alice.example/${key}.json`]: blueskyCopy,
+    },
+  )
+  const day = formatDay(JSON.parse(blueskyCopy).copiedAt)
+
+  assert.ok(
+    html.startsWith('<figure class="network-post" data-network="bluesky">'),
+    html,
+  )
+  assert.ok(html.includes('<p>As it was.</p>'), html)
+  assert.ok(!html.includes('Written.'))
+  assert.ok(
+    html.endsWith(
+      `<p class="network-post-counts" title="As Bluesky counted on ${day}, when the post was copied">` +
+        `<span class="network-post-count" data-count="likes">7<span class="network-post-count-words"> likes</span></span></p>` +
+        `<p class="network-post-copied">No longer on Bluesky: shown as it was copied on ${day}.</p></figure>`,
+    ),
+    html,
+  )
+  assert.deepEqual(messages.warnings, [
+    {
+      property: 'bsky-post',
+      message: `Bluesky no longer has the post at "${page}": it is shown from its copy of ${day}`,
+    },
+  ])
+})
+
+test('a post whose network does not answer is shown from its copy', async () => {
+  const { html } = await copied(
+    kept(shown(page)),
+    { [handleAsked]: new Error('fetch failed') },
+    { [`copies/bsky/alice.example/${key}.json`]: blueskyCopy },
+  )
+
+  assert.ok(html.includes('<p>As it was.</p>'), html)
+  assert.ok(
+    html.includes(
+      '<p class="network-post-copied">Bluesky did not answer: shown as it was copied on',
+    ),
+    html,
+  )
+})
+
+test('a post its author now keeps from who is not signed in is not shown from its copy', async () => {
+  const author = { ...alice, labels: [{ val: '!no-unauthenticated' }] }
+  const { html } = await copied(
+    kept(shown(page)),
+    bluesky(blueskyPost({}, { author })),
+    { [`copies/bsky/alice.example/${key}.json`]: blueskyCopy },
+  )
+
+  assert.ok(!html.includes('As it was.'))
+  assert.ok(html.includes('(shown there to signed-in accounts only)'), html)
+})
+
+test('a copy is only read for a directive that says :copy:', async () => {
+  const { html } = await copied(shown(page, 'Written.'), bluesky(null), {
+    [`copies/bsky/alice.example/${key}.json`]: blueskyCopy,
+  })
+
+  assert.ok(!html.includes('As it was.'))
+  assert.ok(html.includes('<p>Written.</p>'), html)
+})
+
+test('a post to copy that has no copy says how to make it', async () => {
+  const { messages } = await copied(
+    kept(shown(xPage)),
+    { [xAsked]: ok(xPost()) },
+    {},
+  )
+
+  assert.deepEqual(messages.warnings, [
+    {
+      property: 'x-post',
+      message: `The post at "${xPage}" is to be copied and has no copy (copies/x/1700000000000000000.json): \`pnpm run network-posts:copy\` makes it while X has the post`,
+    },
+  ])
+})
+
+test('a copy that cannot be read is said, and the post is the link to it', async () => {
+  const { html, messages } = await copied(
+    kept(shown(xPage, 'Written.')),
+    { [xAsked]: { status: 404 } },
+    {
+      'copies/x/1700000000000000000.json': '{"not": "a copy"}',
+    },
+  )
+
+  assert.ok(html.includes('(no longer found there)'), html)
+  assert.ok(html.includes('<p>Written.</p>'))
+  assert.deepEqual(messages.warnings, [
+    {
+      property: 'x-post',
+      message: `The copy of the post at "${xPage}" (copies/x/1700000000000000000.json) cannot be read: it is not a copy of a post`,
+    },
+    { property: 'x-post', message: `X no longer has the post at "${xPage}"` },
+  ])
+})
+
+const picturedCopy = copyText(
+  { network: 'bluesky', account: 'alice.example', key },
+  blueskyPost(
+    { text: 'As it was.' },
+    {
+      embed: {
+        $type: 'app.bsky.embed.recordWithMedia#view',
+        media: {
+          $type: 'app.bsky.embed.images#view',
+          images: [
+            {
+              thumb: 'https://cdn.bsky.app/img/feed_thumbnail/one',
+              fullsize: 'https://cdn.bsky.app/img/feed_fullsize/one',
+              alt: 'A chart of requests',
+              aspectRatio: { width: 1200, height: 800 },
+            },
+            {
+              thumb: 'https://cdn.bsky.app/img/feed_thumbnail/two',
+              fullsize: 'https://cdn.bsky.app/img/feed_fullsize/two',
+              alt: '',
+            },
+          ],
+        },
+        record: {
+          record: quoted({
+            embeds: [
+              {
+                $type: 'app.bsky.embed.external#view',
+                external: {
+                  uri: 'https://example.com/a-page',
+                  title: 'A page',
+                  thumb: 'https://cdn.bsky.app/img/feed_thumbnail/card',
+                },
+              },
+            ],
+          }),
+        },
+      },
+    },
+  ),
+  new Date('2026-11-30T10:00:00Z'),
+)
+
+test('a post that is gone is shown from its copy without its pictures, whose places say so', async () => {
+  const { html } = await copied(kept(shown(page)), bluesky(null), {
+    [`copies/bsky/alice.example/${key}.json`]: picturedCopy,
+  })
+
+  assert.ok(
+    html.includes(
+      `<div class="network-post-media">` +
+        `<div class="network-post-missing" style="aspect-ratio: 1200 / 800"><span>Image no longer available</span> <span class="network-post-missing-alt">“A chart of requests”</span></div>` +
+        `<div class="network-post-missing"><span>Image no longer available</span></div>` +
+        `</div>`,
+    ),
+    html,
+  )
+  // Nor the picture of the page the post it quotes links to, which was
+  // the post's on the network's servers
+  for (const gone of ['feed_thumbnail', 'feed_fullsize']) {
+    assert.ok(!html.includes(gone), gone)
+  }
+  assert.ok(
+    html.includes(
+      '<p class="network-post-card-title"><a href="https://example.com/a-page"',
+    ),
+    html,
+  )
+  // The account's picture stays, as it does while the account does
+  assert.ok(html.includes('class="network-post-avatar"'), html)
+})
+
+test('a post whose network did not answer keeps its pictures from its copy', async () => {
+  const { html } = await copied(
+    kept(shown(page)),
+    { [handleAsked]: new Error('fetch failed') },
+    { [`copies/bsky/alice.example/${key}.json`]: picturedCopy },
+  )
+
+  assert.ok(
+    html.includes('src="https://cdn.bsky.app/img/feed_thumbnail/one"'),
+    html,
+  )
+  assert.ok(!html.includes('network-post-missing'), html)
+})
+
+test('as GFM, the place of a picture that is gone says what it was', async () => {
+  const { html } = await copied(kept(shown(page)), bluesky(null), {
+    [`copies/bsky/alice.example/${key}.json`]: picturedCopy,
+  })
+  const markdown = feedMarkdown(
+    feedContent(html, 'https://example.com/posts/a-post'),
+  )
+
+  assert.ok(
+    markdown.includes(
+      '> As it was.\n\nImage no longer available “A chart of requests”\n\nImage no longer available\n\nQuoting',
+    ),
+    markdown,
+  )
+  // The line that says the post is shown from its copy ends it
+  assert.match(
+    markdown,
+    /\n\nNo longer on Bluesky: shown as it was copied on [A-Z][a-z]+ \d+, 2026\.\n$/,
+  )
+})
+
+test('where copies are written, a post that wants one and has none gets it', async () => {
+  const saved: Record<string, string> = {}
+  const { fetchJson } = networks({ [xAsked]: ok(xPost()) })
+  const { messages } = await processor(kept(shown(xPage)), {
+    ...options,
+    fetchJson,
+    loadCopy: (path) => saved[path],
+    saveCopy: (path, text) => {
+      saved[path] = text
+    },
+  })
+
+  const copy = JSON.parse(saved['copies/x/1700000000000000000.json'])
+  assert.equal(copy.address, xPage)
+  assert.equal(copy.answer.text, 'A post.')
+  assert.deepEqual(messages.warnings, [
+    {
+      property: 'x-post',
+      message: `The post at "${xPage}" is copied (copies/x/1700000000000000000.json): commit the copy with the post`,
+    },
+  ])
+})
+
+test('a copy is not written of a post the network does not show, nor over one that exists', async () => {
+  const saved: string[] = []
+  const saveCopy = (path: string) => {
+    saved.push(path)
+  }
+  for (const answer of [{ status: 404 }, { status: 502 }]) {
+    const { fetchJson } = networks({ [xAsked]: answer })
+    await processor(kept(shown(xPage)), { ...options, fetchJson, saveCopy })
+  }
+  const author = { ...alice, labels: [{ val: '!no-unauthenticated' }] }
+  const { fetchJson } = networks(bluesky(blueskyPost({}, { author })))
+  await processor(kept(shown(page)), { ...options, fetchJson, saveCopy })
+  await processor(kept(shown(page)), {
+    ...options,
+    fetchJson: networks(bluesky()).fetchJson,
+    loadCopy: () => blueskyCopy,
+    saveCopy,
+  })
+
+  assert.deepEqual(saved, [])
 })

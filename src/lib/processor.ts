@@ -51,6 +51,8 @@ import {
   resolveNetworkPosts,
   xPostDirective,
   type FetchJson,
+  type LoadCopy,
+  type SaveCopy,
 } from './networkPosts.ts'
 import {
   quoteDirective,
@@ -76,6 +78,10 @@ export type ParseOptions = Pick<
   fetchPage?: FetchPage
   /** Asks an address for JSON: the one a post of Bluesky or of X is read from */
   fetchJson?: FetchJson
+  /** Reads the copy of a post of Bluesky or of X, from the posts' directory */
+  loadCopy?: LoadCopy
+  /** Writes the copy a post of Bluesky or of X wants and does not have */
+  saveCopy?: SaveCopy
 }
 
 /**
@@ -260,7 +266,11 @@ async function parse(text: string, options: ParseOptions) {
   const { mdast } = parsed
   reportMessages(parsed.file, messages)
   await resolveQuotes(mdast, messages, options.fetchPage)
-  await resolveNetworkPosts(mdast, messages, options.fetchJson)
+  await resolveNetworkPosts(mdast, messages, {
+    fetchJson: options.fetchJson,
+    loadCopy: options.loadCopy,
+    saveCopy: options.saveCopy,
+  })
   const citationRenderers = await loadBibliography(
     bibliography,
     options.loadFile,

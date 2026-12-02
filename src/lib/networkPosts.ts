@@ -1,4 +1,5 @@
 import { fileError, type DirectiveSpec, type GenericNode } from 'myst-common'
+import { mystParse } from 'myst-parser'
 import { visit } from 'unist-util-visit'
 
 import { formatDay } from './days.ts'
@@ -12,7 +13,7 @@ const NETWORKS = { bluesky: 'Bluesky', x: 'X' } as const
 type Network = keyof typeof NETWORKS
 
 /** What an address says of the post it names */
-interface Reference {
+export interface Reference {
   network: Network
   /** Whose post: a handle or a DID on Bluesky, a user name on X */
   account: string
@@ -143,6 +144,27 @@ interface NetworkPost {
   card?: Card
   /** The post it quotes, shown without what that one quotes */
   quoted?: NetworkPost
+  /**
+   * Shown from its copy, its network no longer having it: its pictures and
+   * the one of the page it links to, which were the post's on the network's
+   * servers, are said to be gone, and the site shows none of them. The
+   * account's picture stays, as it does while the account does, over the
+   * tint of its place.
+   */
+  gone?: boolean
+}
+
+/**
+ * A post its network no longer has, as its copy shows it: without its
+ * pictures, nor those of the post it quotes. The site does not host what a
+ * network took down, which may have been taken down for a reason.
+ */
+function withoutPictures(post: NetworkPost): NetworkPost {
+  return {
+    ...post,
+    gone: true,
+    quoted: post.quoted && withoutPictures(post.quoted),
+  }
 }
 
 /** Why a post is not shown as its network has it */
@@ -422,10 +444,11 @@ function blueskyPost(
   return post
 }
 
-async function readBluesky(
+/** What Bluesky answers of a post: its view, which a copy keeps */
+async function answerOfBluesky(
   { account, key }: Reference,
   fetchJson: FetchJson,
-): Promise<NetworkPost | Unread> {
+): Promise<BlueskyPost | 'gone'> {
   let did = account
   if (!account.startsWith('did:')) {
     const answer = await fetchJson(
@@ -441,7 +464,14 @@ async function readBluesky(
     `${BLUESKY}/app.bsky.feed.getPosts?uris=${encodeURIComponent(uri)}`,
   )
   const [post] = (bodyOf(answer) as { posts?: BlueskyPost[] }).posts ?? []
-  if (!post) return 'gone'
+  return post ?? 'gone'
+}
+
+/** A post of Bluesky, from what Bluesky answered of it */
+function fromBluesky(post: BlueskyPost): NetworkPost | Unread {
+  if (!post.author || !post.record) {
+    throw new Error('it answered without the post')
+  }
   if (signedInOnly(post.author)) return 'signed-in'
 
   return {
@@ -636,22 +666,146 @@ function xPost(read: XPost, quotes: boolean): NetworkPost | undefined {
   return post
 }
 
-async function readX(
+/** What X answers of a post, which a copy keeps */
+async function answerOfX(
   { key }: Reference,
   fetchJson: FetchJson,
-): Promise<NetworkPost | Unread> {
+): Promise<XPost | 'gone'> {
   const answer = await fetchJson(`${X}?id=${key}&token=${xToken(key)}`)
   if (answer.status === 404) return 'gone'
   const read = bodyOf(answer) as XPost
   // What X answers of a post that was deleted, or that is its author's alone
-  if (read.__typename !== 'Tweet') return 'gone'
+  return read.__typename === 'Tweet' ? read : 'gone'
+}
 
+/** A post of X, from what X answered of it */
+function fromX(read: XPost): NetworkPost {
   const post = xPost(read, true)
   if (!post) throw new Error('it answered without the post')
   return {
     ...post,
     counts: { likes: read.favorite_count, replies: read.conversation_count },
   }
+}
+
+/**
+ * What a network answers of the post an address names: kept as it is in a
+ * copy, from which `postOf` shows the post as from the network itself
+ */
+export async function answerOf(
+  reference: Reference,
+  fetchJson: FetchJson,
+): Promise<unknown> {
+  return reference.network === 'bluesky'
+    ? answerOfBluesky(reference, fetchJson)
+    : answerOfX(reference, fetchJson)
+}
+
+/** The post a network's answer shows, or why it shows none */
+function postOf(network: Network, answer: unknown): NetworkPost | Unread {
+  if (typeof answer !== 'object' || answer === null) {
+    throw new Error('it holds no post')
+  }
+  return network === 'bluesky'
+    ? fromBluesky(answer as BlueskyPost)
+    : fromX(answer as XPost)
+}
+
+/*
+ * A copy: what the network answered of a post, kept beside the post that
+ * links it, for when it no longer answers. It is made by `pnpm run network-posts:copy`, of
+ * the posts whose directive says `:copy:`, never by a build.
+ */
+
+/** A post as its network answered it, on the day it was copied */
+interface Copy {
+  /** The post's address, as the directive names it */
+  address: string
+  copiedAt: string
+  answer: unknown
+}
+
+/** Reads a copy, by its path from the post's directory, if there is one */
+export type LoadCopy = (path: string) => string | undefined
+
+/** Writes a copy, by its path from the post's directory */
+export type SaveCopy = (path: string, text: string) => void
+
+/** Where a post of a network is read from, and its copy */
+export interface Sources {
+  /** Asks the network: without it, no post is read */
+  fetchJson?: FetchJson
+  /** Reads the copy of a post */
+  loadCopy?: LoadCopy
+  /**
+   * Writes the copy a post wants and does not have, from what its network
+   * has just answered: the dev server's, never a build's
+   */
+  saveCopy?: SaveCopy
+}
+
+/**
+ * Where the copy of a post is, from the directory of the post that links it
+ * (its folder, or the posts' directory for a post that is a file): by the
+ * address the directive names it with, which is what is left once the
+ * network no longer knows the post. A DID's colons are dashes, which every
+ * filesystem takes.
+ */
+export function copyPath({ network, account, key }: Reference): string {
+  return network === 'bluesky'
+    ? `copies/bsky/${account.replaceAll(':', '-')}/${key}.json`
+    : `copies/x/${key}.json`
+}
+
+/**
+ * A moment as it is written where it happens, with its offset: the day of a
+ * copy is then the one of whoever made it, as a commit's is (`dayOf`)
+ */
+function withOffset(date: Date): string {
+  const minutes = -date.getTimezoneOffset()
+  const local = new Date(date.getTime() + minutes * 60_000)
+  const two = (n: number) => String(Math.trunc(Math.abs(n))).padStart(2, '0')
+  const sign = minutes < 0 ? '-' : '+'
+  return `${local.toISOString().slice(0, 19)}${sign}${two(minutes / 60)}:${two(minutes % 60)}`
+}
+
+/** The text of a copy of what a network answered of a post */
+export function copyText(
+  reference: Reference,
+  answer: unknown,
+  copiedAt: Date,
+): string {
+  const copy: Copy = {
+    address: postAddress(reference),
+    copiedAt: withOffset(copiedAt),
+    answer,
+  }
+  return `${JSON.stringify(copy, null, 2)}\n`
+}
+
+function readCopy(text: string): Copy {
+  const copy = JSON.parse(text) as Partial<Copy>
+  if (typeof copy.copiedAt !== 'string' || !('answer' in copy)) {
+    throw new Error('it is not a copy of a post')
+  }
+  return copy as Copy
+}
+
+/**
+ * The posts a post's text wants a copy of: those whose directive says
+ * `:copy:`, once each
+ */
+export function copiesWanted(markdown: string): Reference[] {
+  const tree = mystParse(markdown, {
+    directives: [bskyPostDirective, xPostDirective],
+  }) as GenericNode
+  const wanted = new Map<string, Reference>()
+  visit(tree, 'networkPost', (node: GenericNode) => {
+    if (node.copy && node.awaited) {
+      wanted.set(copyPath(node.awaited), node.awaited)
+    }
+  })
+  return [...wanted.values()]
 }
 
 /*
@@ -808,7 +962,7 @@ const COUNTED: Record<keyof Counts, [string, string]> = {
  * that is not zero, by its icon and its number, its noun said aloud and read
  * without the site's styles. They are the counts of the build.
  */
-function counts(post: NetworkPost): GenericNode[] {
+function counts(post: NetworkPost, copiedAt?: string): GenericNode[] {
   const shown = (Object.keys(COUNTED) as (keyof Counts)[]).filter(
     (kind) => (post.counts?.[kind] ?? 0) > 0,
   )
@@ -818,7 +972,9 @@ function counts(post: NetworkPost): GenericNode[] {
       'p',
       {
         class: 'network-post-counts',
-        title: `As ${NETWORKS[post.network]} counted when this page was built`,
+        title: copiedAt
+          ? `As ${NETWORKS[post.network]} counted on ${formatDay(copiedAt)}, when the post was copied`
+          : `As ${NETWORKS[post.network]} counted when this page was built`,
       },
       shown.map((kind, index) => {
         const count = post.counts?.[kind] ?? 0
@@ -847,6 +1003,7 @@ function pictures(post: NetworkPost): GenericNode[] {
       'div',
       { class: 'network-post-media' },
       post.media.map((media) => {
+        if (post.gone) return missing(media)
         const { width, height } = media
         const picture = image(media.image, media.alt, { width, height })
         return media.video
@@ -865,25 +1022,68 @@ function pictures(post: NetworkPost): GenericNode[] {
   ]
 }
 
+/**
+ * The place of a picture of a post that is gone: of its shape, it says what
+ * the picture was, and its description when it had one
+ */
+function missing({ video, alt, width, height }: Media): GenericNode {
+  const what = video ? 'Video' : 'Image'
+  return element(
+    'div',
+    {
+      class: 'network-post-missing',
+      style: width && height ? `aspect-ratio: ${width} / ${height}` : undefined,
+    },
+    [
+      element('span', {}, [text(`${what} no longer available`)]),
+      ...(alt.trim()
+        ? [
+            text(' '),
+            element('span', { class: 'network-post-missing-alt' }, [
+              text(`“${alt.trim()}”`),
+            ]),
+          ]
+        : []),
+    ],
+  )
+}
+
 /** The page a post links to: its title, which leads there, and what it says */
-function card({ address, title, description, image: src }: Card): GenericNode {
+function card(
+  { address, title, description, image: src }: Card,
+  gone = false,
+): GenericNode {
   const line = (name: string, children: GenericNode[]) =>
     element('p', { class: `network-post-card-${name}` }, children)
   return element('div', { class: 'network-post-card' }, [
-    ...(src ? [image(src, '')] : []),
+    ...(src && !gone ? [image(src, '')] : []),
     line('title', [link(address, [text(title)])]),
     ...(description ? [line('description', [text(description)])] : []),
     line('host', [text(new URL(address).hostname.replace(/^www\./, ''))]),
   ])
 }
 
-/** A post as a quotation of it, under who posted it */
-function figure(post: NetworkPost): Pick<GenericNode, 'data' | 'children'> {
+/** What a post shown from its copy says of itself, under it */
+const FROM_COPY: Record<'gone' | 'unchecked', string> = {
+  gone: 'No longer on {network}: shown as it was copied on {day}.',
+  unchecked: '{network} did not answer: shown as it was copied on {day}.',
+}
+
+/**
+ * A post as a quotation of it, under who posted it. One shown from its copy
+ * (`copied`) says so under it, and why; when its network no longer has it,
+ * it is shown without its pictures (`withoutPictures`).
+ */
+function figure(
+  read: NetworkPost,
+  copied?: { on: string; why: 'gone' | 'unchecked' },
+): Pick<GenericNode, 'data' | 'children'> {
+  const post = copied?.why === 'gone' ? withoutPictures(read) : read
   const quoted = post.quoted ? figure(post.quoted) : undefined
   const said = [
     ...paragraphs(post.text),
     ...pictures(post),
-    ...(post.card ? [card(post.card)] : []),
+    ...(post.card ? [card(post.card, post.gone)] : []),
     ...(quoted ? [{ type: 'networkPost', ...quoted }] : []),
   ]
   return {
@@ -896,7 +1096,18 @@ function figure(post: NetworkPost): Pick<GenericNode, 'data' | 'children'> {
       ...(said.length > 0
         ? [element('blockquote', { cite: post.address }, said)]
         : []),
-      ...counts(post),
+      ...counts(post, copied?.on),
+      ...(copied
+        ? [
+            element('p', { class: 'network-post-copied' }, [
+              text(
+                FROM_COPY[copied.why]
+                  .replace('{network}', NETWORKS[post.network])
+                  .replace('{day}', formatDay(copied.on)),
+              ),
+            ]),
+          ]
+        : []),
     ],
   }
 }
@@ -974,6 +1185,12 @@ function postDirective(network: Network, addresses: string): DirectiveSpec {
     name,
     doc: `A post of ${NETWORKS[network]}, shown with its author and the link to it`,
     arg: { type: String, required: true, doc: addresses },
+    options: {
+      copy: {
+        type: Boolean,
+        doc: 'Keep a copy of the post beside the posts, shown once its network no longer has it (`pnpm run network-posts:copy` makes it)',
+      },
+    },
     body: {
       type: 'myst',
       doc: 'The text of the post, optional: what is shown when the post cannot be read',
@@ -999,7 +1216,14 @@ function postDirective(network: Network, addresses: string): DirectiveSpec {
       }
       // The post is read from its network once the post that links it is
       // parsed
-      return [{ type: 'networkPost', awaited: reference, children: written }]
+      return [
+        {
+          type: 'networkPost',
+          awaited: reference,
+          copy: data.options?.copy === true || undefined,
+          children: written,
+        },
+      ]
     },
   }
 }
@@ -1024,24 +1248,31 @@ function reason(error: unknown): string {
 }
 
 /**
- * Gives each post of a network what the network has of it, at every build: the
- * author as they are named now, the text with its links, the pictures, the
- * page it links to and the post it quotes. What a network counts of a post
- * (likes, reposts) is left out: a page built once would say it wrong.
+ * Gives each post of a network what the network has of it, at every build:
+ * the author as they are named now, with their check, the text with its
+ * links, the pictures, the page it links to, the post it quotes and what
+ * the network counts of it.
  *
  * - The network has the post: it is shown as the network has it, whatever
  *   the post wrote of it.
+ * - The network no longer has it, or could not be read, and the directive
+ *   keeps a copy (`:copy:`): it is shown from the copy, which says so, and
+ *   without its pictures when it is gone. The post gets a warning.
  * - The network no longer has it, its author shows their posts to signed-in
  *   accounts only, the network could not be read, or none is read here
  *   (`fetchJson` is not given): what is shown is the link to the post, which
  *   says so, and the text the post wrote of it. The post gets a warning.
+ *
+ * A directive that keeps a copy and has none gets a warning, unless the
+ * copy can be written here (`saveCopy`, in dev), from what the network has
+ * just answered: the post then gets a warning that it is to be committed.
  *
  * None of these fails: a build does not depend on another site.
  */
 export async function resolveNetworkPosts(
   tree: GenericNode,
   messages: Messages,
-  fetchJson?: FetchJson,
+  { fetchJson, loadCopy, saveCopy }: Sources = {},
 ) {
   const awaited: GenericNode[] = []
   visit(tree, 'networkPost', (node: GenericNode) => {
@@ -1058,17 +1289,19 @@ export async function resolveNetworkPosts(
       })
     }
     const written: GenericNode[] = node.children ?? []
+    const wantsCopy = node.copy === true
     delete node.awaited
+    delete node.copy
     const address = postAddress(reference)
     const network = NETWORKS[reference.network]
 
     let read: NetworkPost | Unread
+    // What the network answered, which a copy keeps
+    let answer: unknown
     try {
       if (!fetchJson) throw new Error('no post is read here')
-      read = await (reference.network === 'bluesky' ? readBluesky : readX)(
-        reference,
-        fetchJson,
-      )
+      answer = await answerOf(reference, fetchJson)
+      read = answer === 'gone' ? 'gone' : postOf(reference.network, answer)
     } catch (error) {
       warn(
         `The post at "${address}" could not be read from ${network}: ${reason(error)}`,
@@ -1076,18 +1309,67 @@ export async function resolveNetworkPosts(
       read = 'unchecked'
     }
 
+    // The copy, when the directive keeps one
+    let copy: Copy | undefined
+    const path = copyPath(reference)
+    const kept = wantsCopy ? loadCopy?.(path) : undefined
+    if (wantsCopy && kept === undefined) {
+      if (saveCopy && typeof read !== 'string') {
+        saveCopy(path, copyText(reference, answer, new Date()))
+        warn(
+          `The post at "${address}" is copied (${path}): commit the copy with the post`,
+        )
+      } else {
+        warn(
+          `The post at "${address}" is to be copied and has no copy (${path}): \`pnpm run network-posts:copy\` makes it while ${network} has the post`,
+        )
+      }
+    }
+    if (kept !== undefined) {
+      try {
+        copy = readCopy(kept)
+      } catch (error) {
+        warn(
+          `The copy of the post at "${address}" (${path}) cannot be read: ${reason(error)}`,
+        )
+      }
+    }
+
+    // A post its network no longer has, or did not answer for, is shown
+    // from its copy; one its author keeps from here is not
+    let copied: NetworkPost | undefined
+    if (copy && (read === 'gone' || read === 'unchecked')) {
+      try {
+        const post = postOf(reference.network, copy.answer)
+        if (typeof post !== 'string') copied = post
+      } catch (error) {
+        warn(
+          `The copy of the post at "${address}" (${path}) cannot be read: ${reason(error)}`,
+        )
+      }
+    }
+
     if (read === 'gone') {
-      warn(`${network} no longer has the post at "${address}"`)
+      warn(
+        copied && copy
+          ? `${network} no longer has the post at "${address}": it is shown from its copy of ${formatDay(copy.copiedAt)}`
+          : `${network} no longer has the post at "${address}"`,
+      )
     } else if (read === 'signed-in') {
       warn(
         `The author of the post at "${address}" shows their posts to signed-in accounts only: it is not shown`,
       )
     }
-    Object.assign(
-      node,
-      typeof read === 'string'
-        ? unread(reference, read, written)
-        : figure(read),
-    )
+
+    if (copied && copy && (read === 'gone' || read === 'unchecked')) {
+      Object.assign(node, figure(copied, { on: copy.copiedAt, why: read }))
+    } else {
+      Object.assign(
+        node,
+        typeof read === 'string'
+          ? unread(reference, read, written)
+          : figure(read),
+      )
+    }
   }
 }

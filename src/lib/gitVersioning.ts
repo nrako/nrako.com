@@ -4,10 +4,15 @@ import process from 'node:process'
 import { promisify } from 'node:util'
 
 import type { BlogOptions, Post } from './blogData.ts'
-import { calculateReadingTime } from './blogData.ts'
+import { calculateReadingTime, readCopy } from './blogData.ts'
 import { fetchJson } from './networkPosts.ts'
 import { versionPath } from './permalinks.ts'
-import { inPostDirectory, postDirectory, postPaths } from './postFiles.ts'
+import {
+  findPostFile,
+  inPostDirectory,
+  postDirectory,
+  postPaths,
+} from './postFiles.ts'
 import processor, { withoutSiteKeys } from './processor.ts'
 import { fetchPage } from './quotes.ts'
 
@@ -393,6 +398,8 @@ async function loadPostAtVersion(
   }
   if (content === undefined || path === undefined) return null
   const directory = postDirectory(path)
+  // The copies are those the post has now, beside it as it is now
+  const current = findPostFile(options.contentDir, slug)
 
   // The files the post refers to are read at the same version as the post
   const { frontmatter, html, messages, snippets, tableOfContents } =
@@ -410,7 +417,11 @@ async function loadPostAtVersion(
       // What a quote quotes is read from its page as it is now, at any
       // version of the post
       fetchPage,
+      // A post of Bluesky or of X is read from its network, or from the copy
+      // the post has now
       fetchJson,
+      loadCopy: (path) =>
+        current ? readCopy(options.contentDir, current, path) : undefined,
     })
 
   return {

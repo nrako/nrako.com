@@ -97,7 +97,8 @@ export function feedMarkdown(html: string): string {
  * under the line that says who posted it and leads to it, and what the post
  * shows with its text follows as paragraphs: its pictures, the page it links
  * to as its title and its host, and the post it quotes, set the same way
- * after the word "Quoting", then what its network counted of it.
+ * after the word "Quoting", then what its network counted of it and, for a
+ * post shown from its copy, the line that says so.
  */
 function networkPost(figure: Element, quoted = false): Element[] {
   const document = figure.ownerDocument
@@ -111,8 +112,11 @@ function networkPost(figure: Element, quoted = false): Element[] {
 
   const caption = child('figcaption')
   const quotation = child('blockquote')
-  // What its network counted of it, last, as its embed has them
-  const counted = [child('p')].filter((p) => p !== undefined)
+  // What its network counted of it, last, as its embed has them, and what
+  // the site says of a post shown from its copy
+  const counted = [...figure.children].filter(
+    (element) => element.localName === 'p',
+  )
   const lines = caption
     ? [paragraph(...(quoted ? ['Quoting '] : []), ...caption.childNodes)]
     : []

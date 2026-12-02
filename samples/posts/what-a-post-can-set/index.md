@@ -279,12 +279,22 @@ it:
 leads to the post, where it plays:
 
 :::{x-post} https://x.com/elonmusk/status/1585341984679469056
+:copy:
 Entering Twitter HQ – let that sink in!
 :::
 
-The post is read from its network each time the site is built. The text
-written in the directive is there to be read in the source, and is what is
-shown once the post is gone:
+The post is read from its network each time the site is built. `:copy:`
+keeps a copy of it beside the posts (`pnpm run network-posts:copy` makes it),
+from which it is shown once its network no longer has it. A copy keeps no
+picture: each has its place, which says what it was. This post, of a
+fictional account, is shown from its copy:
+
+:::{x-post} https://x.com/acme/status/9000000000000000001
+:copy:
+:::
+
+Without a copy, the text written in the directive is there to be read in the
+source, and is what is shown once the post is gone:
 
 :::{bsky-post} at://did:plc:vtkhwe3kf5awbwey2ryipjoy/app.bsky.feed.post/3k2aaaaaaaa2a
 A post that its author deleted since.

@@ -685,11 +685,13 @@ a:hover {
  */
 .prose .quote-notice,
 .prose .quote-missing,
-.prose .network-post-notice {
+.prose .network-post-notice,
+.prose .network-post-copied {
   color: var(--muted);
 }
 
-.prose .quote-missing {
+.prose .quote-missing,
+.prose .network-post-copied {
   font-style: italic;
 }
 
@@ -964,6 +966,12 @@ a:hover {
   white-space: nowrap;
 }
 
+/* What a post shown from its copy says of itself, under it, in the site's words */
+.prose .network-post .network-post-copied {
+  margin: 0.75rem 0 0;
+  font-size: 0.875em;
+}
+
 /* Its pictures: one whole, several side by side and cut to the same shape */
 .prose .network-post-media {
   display: grid;
@@ -973,7 +981,7 @@ a:hover {
   border-radius: 0.5rem;
 }
 
-.prose .network-post-media:has(> a + a) {
+.prose .network-post-media:has(> * + *) {
   grid-template-columns: 1fr 1fr;
 }
 
@@ -992,9 +1000,40 @@ a:hover {
   background: color-mix(in srgb, currentColor 7%, transparent);
 }
 
-.prose .network-post-media:has(> a + a) img {
+.prose .network-post-media:has(> * + *) > .network-post-missing,
+.prose .network-post-media:has(> * + *) img {
   height: 100%;
   aspect-ratio: 3 / 2;
+}
+
+/*
+ * The place of a picture of a post that is gone: of its shape, in the site's
+ * words, with what the picture was when it was described
+ */
+.prose .network-post-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  aspect-ratio: 16 / 9;
+  max-height: 32rem;
+  padding: 1rem;
+  overflow: hidden;
+  border: 1px dashed var(--rule);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  color: var(--muted);
+  font-size: 0.875em;
+  font-style: italic;
+  text-align: center;
+}
+
+.prose .network-post-missing-alt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 /* A video is its still: the mark over it says that it plays on its network */
