@@ -98,6 +98,7 @@ pnpm run deploy               # Build (DEPLOY=1: no draft) + wrangler deploy
 - `versionHistory.ts` — What a post's version list says of each version
 - `permalinks.ts` — The addresses of a post and of its versions, and the links its pages declare about themselves
 - `bluesky.ts` — Bluesky API integration
+- `textDirectives.ts` — The text directives of a fragment, read with no dependency: the browser uses them
 - `site.ts` — The site's address, name and description
 - `standardSite.ts` — The addresses of the standard.site records, and the line a post's takes in its frontmatter
 - `standardSiteRecords.ts` — What the records say of the site and of a post
