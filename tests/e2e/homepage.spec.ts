@@ -1,6 +1,4 @@
-import { expect, test } from '@playwright/test'
-
-import { skipWithoutFixturePosts } from './fixtures'
+import { expect, test, skipWithoutFixturePosts } from './fixtures'
 
 test.describe('Homepage', () => {
   test.beforeEach(async ({ page }) => {

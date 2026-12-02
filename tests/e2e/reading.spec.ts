@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './fixtures'
 
 // The not-found page: a prose page that exists whatever is published
 const PROSE_PAGE = '/this-page-does-not-exist'

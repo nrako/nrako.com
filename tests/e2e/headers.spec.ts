@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 // `public/_headers` forbids showing the site in a frame. A feed is asked for
 // too: it takes its type from a rule of its own, and both rules apply.

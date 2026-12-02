@@ -1,6 +1,4 @@
-import { expect, test } from '@playwright/test'
-
-import { skipWithoutFixturePosts } from './fixtures'
+import { expect, test, skipWithoutFixturePosts } from './fixtures'
 
 test.describe('Theme toggle', () => {
   test('theme toggle button is visible', async ({ page }) => {

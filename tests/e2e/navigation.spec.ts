@@ -1,6 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
-
-import { usesFixturePosts } from './fixtures'
+import { expect, test, type Page, usesFixturePosts } from './fixtures'
 
 // Where the header and the footer sit against the content column between
 // them, in pixels
