@@ -43,8 +43,22 @@ test.describe('Reactions', () => {
       route.fulfill({
         json: {
           thread: reply('post', [
-            reply('first', [reply('second', [reply('third')])]),
+            reply('first', [
+              reply('second', [reply('third')]),
+              reply('hidden', [reply('under-hidden')]),
+            ]),
           ]),
+          // Hidden by the post's author, as Bluesky's API would not send it
+          threadgate: {
+            uri: 'at://did:plc:fixture/app.bsky.feed.threadgate/post',
+            cid: CID,
+            record: {
+              $type: 'app.bsky.feed.threadgate',
+              post: 'at://did:plc:fixture/app.bsky.feed.post/post',
+              createdAt: '2026-01-06T00:00:00.000Z',
+              hiddenReplies: ['at://did:plc:fixture/app.bsky.feed.post/hidden'],
+            },
+          },
         },
         headers: { 'access-control-allow-origin': '*' },
       }),
@@ -63,6 +77,16 @@ test.describe('Reactions', () => {
       '1 like',
       '1 reply',
     ])
+  })
+
+  test('a reply the post hid on Bluesky is not shown, nor those under it', async ({
+    page,
+  }) => {
+    await page.goto('/posts/fixture-reactions-post')
+
+    await expect(page.getByText(/^Reply third/)).toBeVisible()
+    await expect(page.getByText(/^Reply hidden/)).toHaveCount(0)
+    await expect(page.getByText(/^Reply under-hidden/)).toHaveCount(0)
   })
 
   test('replies do not make the page wider than a phone', async ({ page }) => {

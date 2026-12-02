@@ -22,6 +22,42 @@ interface Props {
   seeAll: string
 }
 
+/**
+ * The thread without the replies its author hid on Bluesky ("Hide reply",
+ * the `hiddenReplies` of the post's threadgate, a public record), nor those
+ * under them. Bluesky's API leaves them out already; this does not depend
+ * on it.
+ */
+function withoutHidden(
+  thread: AppBskyFeedDefs.ThreadViewPost,
+  hidden: ReadonlySet<string>,
+): AppBskyFeedDefs.ThreadViewPost {
+  return {
+    ...thread,
+    replies: thread.replies
+      ?.filter(
+        (reply) => !(isThreadViewPost(reply) && hidden.has(reply.post.uri)),
+      )
+      .map((reply) =>
+        isThreadViewPost(reply) ? withoutHidden(reply, hidden) : reply,
+      ),
+  }
+}
+
+/** The replies a threadgate hides, from whatever the API sends */
+function hiddenReplies(threadgate: unknown): Set<string> {
+  const record =
+    typeof threadgate === 'object' && threadgate !== null
+      ? (threadgate as { record?: { hiddenReplies?: unknown } }).record
+      : undefined
+  const hidden = record?.hiddenReplies
+  return new Set(
+    Array.isArray(hidden)
+      ? hidden.filter((uri): uri is string => typeof uri === 'string')
+      : [],
+  )
+}
+
 function isThreadViewPost(
   data: unknown,
 ): data is AppBskyFeedDefs.ThreadViewPost {
@@ -50,7 +86,12 @@ export default function BlueSkyInteractions({
       const response = await getPostInteractions(postUri)
       if (response?.success) {
         if (isThreadViewPost(response.data.thread)) {
-          setData(response.data.thread)
+          setData(
+            withoutHidden(
+              response.data.thread,
+              hiddenReplies(response.data.threadgate),
+            ),
+          )
         } else {
           setData(null)
         }
