@@ -1,81 +1,33 @@
-import { expect, test, type Page, skipWithoutFixturePosts } from './fixtures'
+import type { MentionsAnswer } from '../../src/lib/mentions'
+import { expect, test, skipWithoutFixturePosts } from './fixtures'
 
-const POST = '/posts/fixture-reactions-post'
+const SLUG = 'fixture-reactions-post'
+const POST = `/posts/${SLUG}`
 const PAGE = `https://nrako.com${POST}`
 const FRIEND = 'did:plc:friend'
-const STRANGER = 'did:plc:stranger'
-const PDS = 'https://pds.example'
-const KEY = '3n3nfd3rkfv2v'
 const PASSAGE = 'only exists for the e2e tests'
 const CORS = { 'access-control-allow-origin': '*' }
 
-function post(author: string, handle: string, text: string, link: string) {
-  return {
-    uri: `at://${author}/app.bsky.feed.post/${KEY}`,
-    author: { did: author, handle, displayName: handle },
-    record: {
-      text,
+/**
+ * The site's answer for the post when a followed account links to a
+ * passage: whose passages show is the endpoint's rule, tested with it
+ */
+const answer: MentionsAnswer = {
+  mentions: 2,
+  shown: [
+    {
+      uri: `at://${FRIEND}/app.bsky.feed.post/3n3nfd3rkfv2v`,
+      source: 'Bluesky',
+      author: FRIEND,
+      handle: 'friend.example',
+      displayName: 'friend.example',
       createdAt: '2026-12-01T10:00:00Z',
-      facets: [
-        {
-          features: [{ $type: 'app.bsky.richtext.facet#link', uri: link }],
-        },
-      ],
+      passages: [{ start: PASSAGE }],
+      text: 'Followed words',
+      url: `https://bsky.app/profile/${FRIEND}/post/3n3nfd3rkfv2v`,
     },
-  }
-}
-
-/** The services as they answer when two accounts link to a passage */
-async function services(page: Page) {
-  const link = `${PAGE}#:~:text=${encodeURIComponent(PASSAGE)}`
-  await page.route('https://constellation.microcosm.blue/**', (route) => {
-    const url = new URL(route.request().url())
-    const json = url.pathname.endsWith('/links/all')
-      ? {
-          links: {
-            'app.bsky.feed.post': {
-              '.facets[].features[app.bsky.richtext.facet#link].uri': {
-                records: 2,
-              },
-            },
-          },
-        }
-      : {
-          records: [FRIEND, STRANGER].map((did) => ({
-            did,
-            collection: 'app.bsky.feed.post',
-            rkey: KEY,
-          })),
-        }
-    return route.fulfill({ json, headers: CORS })
-  })
-  await page.route('https://api.bsky.app/**', (route) =>
-    route.fulfill({
-      json: {
-        posts: [
-          post(FRIEND, 'friend.example', 'Followed words', link),
-          post(STRANGER, 'stranger.example', 'Unvalidated words', link),
-        ],
-      },
-      headers: CORS,
-    }),
-  )
-  await page.route('https://plc.directory/**', (route) =>
-    route.fulfill({
-      json: { service: [{ id: '#atproto_pds', serviceEndpoint: PDS }] },
-      headers: CORS,
-    }),
-  )
-  await page.route(`${PDS}/**`, (route) => {
-    const collection = new URL(route.request().url()).searchParams.get(
-      'collection',
-    )
-    const records =
-      collection === 'app.bsky.graph.follow'
-        ? [{ value: { subject: FRIEND } }]
-        : []
-    return route.fulfill({ json: { records }, headers: CORS })
-  })
+  ],
+  readAt: '2026-12-02T12:00:00.000Z',
 }
 
 test.describe('Mentions', () => {
@@ -87,10 +39,18 @@ test.describe('Mentions', () => {
     )
   })
 
-  test("a followed account's passage shows, and nobody else's", async ({
+  test("the site's answer shows, asked of the site alone", async ({
     page,
+    baseURL,
   }) => {
-    await services(page)
+    const asked: string[] = []
+    page.on('request', (request) => {
+      const url = new URL(request.url())
+      if (url.origin !== new URL(baseURL!).origin) asked.push(url.origin)
+    })
+    await page.route(`**/api/mentions/${SLUG}`, (route) =>
+      route.fulfill({ json: answer }),
+    )
     await page.goto(POST)
 
     // Counted with the reactions, and leading to all of it; an unlisted post
@@ -105,34 +65,42 @@ test.describe('Mentions', () => {
     const mentions = reactions.locator('details')
     await mentions.getByText('1 passage picked out').click()
     await expect(mentions.getByText('Followed words')).toBeVisible()
-    await expect(mentions).not.toContainText('stranger.example')
-    await expect(mentions).not.toContainText('Unvalidated words')
 
     // The passage leads to its words in the post
     await mentions.getByRole('link', { name: PASSAGE }).click()
     await expect(
       page.locator('.post-content p', { hasText: PASSAGE }),
     ).toBeInViewport()
+
+    // Bluesky's thread, routed above, is the only other request
+    expect([...new Set(asked)]).toEqual(['https://public.api.bsky.app'])
   })
 
-  test('nothing shows, and nothing fails, when no source answers', async ({
-    page,
-  }) => {
-    const errors: Error[] = []
-    page.on('pageerror', (error) => errors.push(error))
-    for (const host of [
-      'https://constellation.microcosm.blue/**',
-      'https://api.bsky.app/**',
-      'https://plc.directory/**',
-    ]) {
-      await page.route(host, (route) => route.abort())
-    }
-    await page.goto(POST)
+  for (const [what, respond] of [
+    ['does not answer', 'abort'],
+    ['answers with its 404 page', 404],
+  ] as const) {
+    test(`nothing shows, and nothing fails, when the endpoint ${what}`, async ({
+      page,
+    }) => {
+      const errors: Error[] = []
+      page.on('pageerror', (error) => errors.push(error))
+      await page.route(`**/api/mentions/${SLUG}`, (route) =>
+        respond === 'abort'
+          ? route.abort()
+          : route.fulfill({
+              status: respond,
+              contentType: 'text/html',
+              body: '<!doctype html><title>Not found</title>',
+            }),
+      )
+      await page.goto(POST)
 
-    await page.waitForLoadState('networkidle')
-    // No thread either: the section says nothing
-    await expect(page.locator('#reactions')).toHaveText('')
-    await expect(page.locator('.post-content')).toBeVisible()
-    expect(errors).toEqual([])
-  })
+      await page.waitForLoadState('networkidle')
+      // No thread either: the section says nothing
+      await expect(page.locator('#reactions')).toHaveText('')
+      await expect(page.locator('.post-content')).toBeVisible()
+      expect(errors).toEqual([])
+    })
+  }
 })

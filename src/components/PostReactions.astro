@@ -1,24 +1,27 @@
 ---
 import type { MentionsSubject } from '@/lib/mentions'
-import { seeAllUrl } from '@/lib/mentions'
+import { mentionsPath, seeAllUrl } from '@/lib/mentions'
 
 import BlueSkyInteractions from './preact/bluesky-interactions'
 
 interface Props {
+  /** The post's, whose mentions the site's endpoint answers */
+  slug: string
   /** What is read of what points at the post, its announcement included */
   mentions: MentionsSubject
 }
 
-const { mentions } = Astro.props
+const { slug, mentions } = Astro.props
 ---
 
-{/* The table of contents links to the reactions by this `id`. Read in the
-    browser when the page is shown: nothing of it is built */}
+{/* The table of contents links to the reactions by this `id`. Read when the
+    page is shown, the thread from Bluesky and the mentions from the site's
+    endpoint: nothing of it is built */}
 <section id="reactions">
   <BlueSkyInteractions
     client:load
     postUri={mentions.announcementUri}
-    mentions={mentions}
+    mentionsUrl={mentionsPath(slug)}
     seeAll={seeAllUrl(mentions.page)}
   />
 </section>
