@@ -18,7 +18,8 @@
     "standard-site:uri": "node standard-site/uri.ts",
     "standard-site:sync": "node standard-site/sync.ts",
     "mentions:waiting": "node mentions/waiting.ts",
-    "deploy": "DEPLOY=1 pnpm run build && wrangler deploy && wrangler deploy --config workers/www-redirect/wrangler.jsonc"
+    "mentions:dev": "wrangler dev --config workers/mentions/wrangler.jsonc --port 8790 --var SITE_ORIGIN:http://localhost:4322",
+    "deploy": "DEPLOY=1 pnpm run build && wrangler deploy && wrangler deploy --config workers/www-redirect/wrangler.jsonc && wrangler deploy --config workers/mentions/wrangler.jsonc"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.7",

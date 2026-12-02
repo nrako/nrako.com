@@ -3,7 +3,6 @@ import { useEffect, useState } from 'preact/hooks'
 
 import { getPostInteractions } from '@/lib/bluesky'
 import { countNoun, formatCount } from '@/lib/intl'
-import type { MentionsSubject } from '@/lib/mentions'
 
 import {
   hasMentions,
@@ -16,8 +15,8 @@ import Reply from './reply.tsx'
 interface Props {
   /** The Bluesky post that announces the post, if any */
   postUri?: string
-  /** What is read of what points at the post */
-  mentions: MentionsSubject
+  /** The site's endpoint that answers what points at the post */
+  mentionsUrl: string
   /** Where everything that points at the post is listed, off the site */
   seeAll: string
 }
@@ -72,10 +71,10 @@ function isThreadViewPost(
  */
 export default function BlueSkyInteractions({
   postUri,
-  mentions: subject,
+  mentionsUrl,
   seeAll,
 }: Props) {
-  const mentions = useMentions(subject)
+  const mentions = useMentions(mentionsUrl)
   const [data, setData] = useState<AppBskyFeedDefs.ThreadViewPost | null>(null)
   const [loading, setLoading] = useState(false)
 

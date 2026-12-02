@@ -117,7 +117,7 @@ if (displayMessages) {
         class="post-content"
         set:html={post.content}
       />
-      <PostReactions mentions={mentions} />
+      <PostReactions slug={slug} mentions={mentions} />
       <TableOfContents
         title={post.frontmatter.title}
         entries={post.tableOfContents}

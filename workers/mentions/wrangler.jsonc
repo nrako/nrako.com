@@ -1,0 +1,29 @@
+{
+  // Worker that answers what points at a post, at /api/mentions/<slug> (see
+  // handler.ts). It runs before the site on the same zone, which stays
+  // static assets: only /api/* reaches it. Deployed by `pnpm run deploy`
+  // after the site, whose prerendered /mentions/<slug>.json it reads.
+  "name": "nrako-website-mentions",
+  "main": "./index.ts",
+  "compatibility_date": "2026-05-01",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": false,
+  "observability": {
+    "enabled": true,
+  },
+  "vars": {
+    "SITE_ORIGIN": "https://nrako.com",
+  },
+  // Created by the first `wrangler deploy`, named after the Worker
+  "kv_namespaces": [
+    {
+      "binding": "MENTIONS",
+    },
+  ],
+  "routes": [
+    {
+      "pattern": "nrako.com/api/*",
+      "zone_name": "nrako.com",
+    },
+  ],
+}

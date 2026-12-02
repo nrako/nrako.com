@@ -382,6 +382,8 @@ test('what can be read shows when a source cannot be', async () => {
   )
   const unindexed = await readMentions(services(withoutIndex).fetch, subject)
   assert.equal(unindexed.mentions, undefined)
+  assert.ok(unindexed.unread.length > 0)
+  assert.ok(unindexed.unread.every((address) => address.startsWith(C)))
   assert.equal(unindexed.recommendations, undefined)
   assert.deepEqual(
     unindexed.shown.map(({ source }) => source),
@@ -396,6 +398,10 @@ test('what can be read shows when a source cannot be', async () => {
   )
   const unsearched = await readMentions(services(withoutSearch).fetch, subject)
   assert.equal(unsearched.mentions, 6)
+  assert.ok(unsearched.unread.length > 0)
+  assert.ok(
+    unsearched.unread.every((address) => address.includes('searchPosts')),
+  )
   assert.deepEqual(
     unsearched.shown.map(({ source }) => source),
     ['margin.at'],
@@ -427,5 +433,26 @@ test('a source that never answers is left out as one that fails', async () => {
   assert.deepEqual(
     read.shown.map(({ source }) => source),
     ['Bluesky'],
+  )
+  assert.ok(read.unread.length > 0)
+  assert.ok(read.unread.every((address) => address.startsWith(C)))
+})
+
+test('everything is read when every source answers, if only with a 404', async () => {
+  // Nothing is routed for some addresses: they answer 404, which is an answer
+  const read = await readMentions(services(routes()).fetch, subject)
+  assert.deepEqual(read.unread, [])
+
+  const limited = Object.fromEntries(
+    Object.entries(routes()).map(([key, value]) => [
+      key,
+      key.startsWith('https://plc.directory') ? 429 : value,
+    ]),
+  )
+  const refused = await readMentions(services(limited).fetch, subject)
+  assert.ok(
+    refused.unread.some((address) =>
+      address.startsWith('https://plc.directory'),
+    ),
   )
 })

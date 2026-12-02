@@ -2,12 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 
 import { formatDay } from '@/lib/days'
 import { countNoun, formatCount } from '@/lib/intl'
-import {
-  readMentions,
-  type Entry,
-  type Mentions,
-  type MentionsSubject,
-} from '@/lib/mentions'
+import { type Entry, type MentionsAnswer } from '@/lib/mentions'
 import { textFragment, type TextDirective } from '@/lib/textDirectives'
 
 import Avatar from './avatar.tsx'
@@ -82,23 +77,26 @@ function Passage({ entry }: { entry: Entry }) {
 }
 
 /**
- * What points at a post, read once the page is shown: undefined until then.
- * A source that cannot be read is left out of it.
+ * What points at a post, as the site's endpoint answers it once the page is
+ * shown: undefined until then, and when it does not answer.
  */
-export function useMentions(subject: MentionsSubject): Mentions | undefined {
-  const [mentions, setMentions] = useState<Mentions>()
+export function useMentions(url: string): MentionsAnswer | undefined {
+  const [mentions, setMentions] = useState<MentionsAnswer>()
 
   useEffect(() => {
     let current = true
-    void readMentions((address) => fetch(address), subject).then((read) => {
-      if (current) setMentions(read)
-    })
+    void fetch(url)
+      .then((response) =>
+        response.ok ? (response.json() as Promise<MentionsAnswer>) : undefined,
+      )
+      .catch(() => undefined)
+      .then((answer) => {
+        if (current) setMentions(answer)
+      })
     return () => {
       current = false
     }
-    // The subject is the page's: it does not change
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [url])
 
   return mentions
 }
@@ -108,7 +106,7 @@ export function MentionCounts({
   mentions,
   seeAll,
 }: {
-  mentions: Mentions
+  mentions: MentionsAnswer
   seeAll: string
 }) {
   const counts = [
@@ -143,7 +141,7 @@ export function MentionCounts({
 }
 
 /** Whether anything points at the post that the page has to say */
-export function hasMentions(mentions: Mentions | undefined): boolean {
+export function hasMentions(mentions: MentionsAnswer | undefined): boolean {
   return Boolean(
     mentions &&
     ((mentions.mentions ?? 0) > 0 ||

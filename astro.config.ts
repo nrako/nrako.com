@@ -69,8 +69,11 @@ export default defineConfig({
     ],
   },
 
-  // Tailwind CSS v4
   vite: {
+    // Tailwind CSS v4
     plugins: [tailwindcss()],
+    // In dev, the mentions Worker (`pnpm run mentions:dev`) answers /api,
+    // as it does before the site once deployed
+    server: { proxy: { '/api': 'http://localhost:8790' } },
   },
 })
