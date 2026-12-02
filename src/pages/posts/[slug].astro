@@ -7,6 +7,7 @@ import TableOfContents from '@/components/TableOfContents.astro'
 import PostLinks from '@/components/PostLinks.astro'
 import PostReactions from '@/components/PostReactions.astro'
 import { getPost, getPosts, defaultOptions as options } from '@/lib/blogData'
+import { mentionsSubject } from '@/lib/mentionsSubject'
 import { postLinks } from '@/lib/permalinks'
 import { documentUri } from '@/lib/standardSite'
 
@@ -28,6 +29,9 @@ const links = postLinks({ site: Astro.site!, slug, versions: post.versions })
 
 // Only a listed post has a record, and only this page of it declares it
 const standardDocument = documentUri(post, options.publicationUri)
+
+// What points at the post is read in the browser, from what the build knows
+const mentions = mentionsSubject(post, options.publicationUri, Astro.site!)
 
 const displayMessages = import.meta.env.DEV
 
@@ -64,11 +68,7 @@ if (displayMessages) {
         class="post-content"
         set:html={post.content}
       />
-      {
-        post.frontmatter.site?.bskyUri && (
-          <PostReactions postUri={post.frontmatter.site.bskyUri} />
-        )
-      }
+      <PostReactions mentions={mentions} />
       <TableOfContents
         title={post.frontmatter.title}
         entries={post.tableOfContents}

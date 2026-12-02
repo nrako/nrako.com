@@ -1,8 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
 import { decompress } from 'livecodes'
 
 import { AUTHOR_ID_PREFIX, SITE_IDS } from '../../src/lib/ids'
-import { skipWithoutFixturePosts } from './fixtures'
+import { expect, test, type Page, skipWithoutFixturePosts } from './fixtures'
 
 // The tests about posts only apply once a post is published. Call this after
 // loading /posts.

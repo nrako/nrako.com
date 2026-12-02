@@ -1,6 +1,10 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
-
-import { skipWithoutFixturePosts } from './fixtures'
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  skipWithoutFixturePosts,
+} from './fixtures'
 
 // A window with a margin beside the column, and one without
 const WIDE = { width: 1440, height: 900 }

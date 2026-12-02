@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 // Only the deployed site reports its views to Cloudflare Web Analytics
 // (`lib/analytics.ts`): the build under test is not that one.

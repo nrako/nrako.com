@@ -9,15 +9,21 @@ import PostReactions from '@/components/PostReactions.astro'
 import VersionReferences from '@/components/VersionReferences.astro'
 import { defaultOptions as options, getPosts } from '@/lib/blogData'
 import { getPostAtVersion, type CommitInfo } from '@/lib/gitVersioning'
+import type { MentionsSubject } from '@/lib/mentions'
+import { mentionsSubject } from '@/lib/mentionsSubject'
 import { latestVersion, postLinks, postPath, versionPath } from '@/lib/permalinks'
+import { SITE_URL } from '@/lib/site'
 import { versionRedirects } from '@/lib/versionRedirects'
 
 interface Props {
   /** The version the page shows */
   version: CommitInfo
   versions: CommitInfo[]
-  /** The Bluesky post of the post as it is now, whatever the version */
-  bskyUri?: string
+  /**
+   * What points at the post as it is now, whatever the version, its Bluesky
+   * announcement included
+   */
+  mentions: MentionsSubject
   /** Where the version's permalink redirects, when it does */
   redirect?: string
 }
@@ -36,7 +42,7 @@ export async function getStaticPaths() {
         props: {
           version,
           versions: post.versions ?? [],
-          bskyUri: post.frontmatter.site?.bskyUri,
+          mentions: mentionsSubject(post, options.publicationUri, SITE_URL),
           redirect: redirects.find(
             ({ from }) => from === versionPath(post.slug, version.shortSha),
           )?.to,
@@ -47,7 +53,8 @@ export async function getStaticPaths() {
 }
 
 const { slug, sha } = Astro.params
-const { version, versions, bskyUri, redirect } = Astro.props
+const { version, versions, mentions, redirect } = Astro.props
+const bskyUri = mentions.announcementUri
 
 // Cloudflare redirects by the `_redirects` file, over the page built here: a
 // page would redirect by a script or a meta refresh, which lose a text
@@ -110,7 +117,7 @@ if (displayMessages) {
         class="post-content"
         set:html={post.content}
       />
-      {bskyUri && <PostReactions postUri={bskyUri} />}
+      <PostReactions mentions={mentions} />
       <TableOfContents
         title={post.frontmatter.title}
         entries={post.tableOfContents}

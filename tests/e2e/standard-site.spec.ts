@@ -1,7 +1,5 @@
-import { expect, test } from '@playwright/test'
-
 import { defaultOptions } from '../../src/lib/blogData'
-import { skipWithoutFixturePosts } from './fixtures'
+import { expect, test, skipWithoutFixturePosts } from './fixtures'
 
 const { publicationUri } = defaultOptions
 

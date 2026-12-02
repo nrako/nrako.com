@@ -1,6 +1,6 @@
 /**
- * The text directives of a fragment (`#:~:text=…`), read without any
- * dependency, for code that runs in the browser.
+ * The text directives of a fragment (`#:~:text=…`), read and written without
+ * any dependency: the browser islands use them too.
  */
 
 /**
@@ -55,4 +55,23 @@ export function textDirectives(fragment: string): TextDirective[] {
         return []
       }
     })
+}
+
+/** A term of a text directive, encoded so that `-`, `,` and `&` stay text */
+function encodeTerm(term: string): string {
+  return encodeURIComponent(term).replace(
+    /[-,&]/g,
+    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  )
+}
+
+/** The fragment of an address that names a passage, with its `#` */
+export function textFragment(directive: TextDirective): string {
+  const terms = [
+    directive.prefix && `${encodeTerm(directive.prefix)}-`,
+    encodeTerm(directive.start),
+    directive.end && encodeTerm(directive.end),
+    directive.suffix && `-${encodeTerm(directive.suffix)}`,
+  ].filter(Boolean)
+  return `#:~:text=${terms.join(',')}`
 }

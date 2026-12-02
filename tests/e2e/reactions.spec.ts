@@ -1,6 +1,4 @@
-import { expect, test } from '@playwright/test'
-
-import { skipWithoutFixturePosts } from './fixtures'
+import { expect, test, skipWithoutFixturePosts } from './fixtures'
 
 // A phone held upright
 const NARROW = { width: 390, height: 760 }
