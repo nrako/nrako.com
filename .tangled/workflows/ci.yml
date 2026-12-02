@@ -1,0 +1,55 @@
+when:
+  - event: [push, manual]
+    branch: main
+  - event: pull_request
+    branch: main
+
+# Not NixOS: it cannot run the generic Linux binaries that mise downloads and
+# that npm packages ship (tsrs, esbuild, workerd)
+engine: microvm
+image: almalinux10
+
+# The versions of the posts are read from the whole history of origin/main; the
+# build fails on a shallow clone.
+clone:
+  depth: full
+
+environment:
+  MISE_YES: '1'
+
+steps:
+  # The checkout is detached at the pushed commit, with no origin/main
+  - name: Fetch main as origin/main
+    command: git fetch --no-tags "$TANGLED_REPO_URL" +refs/heads/main:refs/remotes/origin/main
+
+  # What the image lacks: libatomic, which the Node.js builds link against, and
+  # ssh-keygen, with which a unit test signs a commit
+  - name: Install system packages
+    command: sudo -n dnf -y -q install libatomic openssh-clients
+
+  # Installs the Node.js and pnpm versions pinned in mise.toml.
+  - name: Setup tools
+    command: |
+      set -euo pipefail
+      curl -fsSL https://mise.run | sh
+      "$HOME/.local/bin/mise" install
+
+  # Dependency lifecycle scripts never run: pnpm only runs the ones allowed in
+  # pnpm-workspace.yaml (`allowBuilds`), and none are.
+  - name: Install dependencies
+    command: '"$HOME/.local/bin/mise" exec -- pnpm install --frozen-lockfile'
+
+  - name: Lint
+    command: '"$HOME/.local/bin/mise" exec -- pnpm run lint'
+
+  - name: Check formatting
+    command: '"$HOME/.local/bin/mise" exec -- pnpm run format:check'
+
+  - name: Check types
+    command: '"$HOME/.local/bin/mise" exec -- pnpm run check'
+
+  - name: Unit tests
+    command: '"$HOME/.local/bin/mise" exec -- pnpm run test:unit'
+
+  - name: Build
+    command: '"$HOME/.local/bin/mise" exec -- pnpm run build'
