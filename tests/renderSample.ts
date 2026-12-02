@@ -29,6 +29,22 @@ export async function renderSample(slug: string) {
         ),
         'utf-8',
       ),
+    // The posts the samples link, as their networks answered of them when
+    // they were written: an answer is named by what is asked for (the
+    // account, or the post), and what has none is not found
+    fetchJson: async (address) => {
+      const asked = new URL(address).searchParams
+      const name = (asked.get('handle') ?? asked.get('uris') ?? asked.get('id'))
+        ?.split('/')
+        .pop()
+      const file = join(
+        import.meta.dirname,
+        `fixtures/network-posts/${name}.json`,
+      )
+      return existsSync(file)
+        ? { status: 200, body: JSON.parse(readFileSync(file, 'utf-8')) }
+        : { status: 404 }
+    },
     loadFile(path) {
       const file = join(directory, inPostDirectory(post, path))
       return existsSync(file) ? readFileSync(file, 'utf-8') : undefined

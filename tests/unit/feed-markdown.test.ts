@@ -201,6 +201,35 @@ test('a linked quote is followed by the link to the page it is read from', () =>
   )
 })
 
+test('a post of Bluesky or of X is who posted it, then its text, then what it shows', () => {
+  const bluesky = 'https://bsky.app/profile'
+  has(
+    `[daniel holmgren 🫠](${bluesky}/did:plc:yk4dd2qkboz2yv6tpubpc6co) @dholms.at · [December 2, 2026 on Bluesky](${bluesky}/did:plc:yk4dd2qkboz2yv6tpubpc6co/post/3n3pp5ecxv227)`,
+    '> just a reminder that atproto has no protocol-level ciphertext! we onlyuse ECDH to compute a shared secret for HMACs, not encryption\n' +
+      '>\n' +
+      '> so atproto is not susceptible to "store now, decrypt later" attacks (which my reading is that\'s what this is about)\n' +
+      '>\n' +
+      '> TLS is the most important thing to upgrade rn',
+    `Quoting [bryan newbold](${bluesky}/did:plc:44ybard66vv44zksje25o7dz) @bnewbold.net · [December 2, 2026 on Bluesky](${bluesky}/did:plc:44ybard66vv44zksje25o7dz/post/3n3plqadppc2k)`,
+  )
+  // The page the quoted post links to, after its text
+  has(
+    '> [discourse.atmosphere.community/t/what-would...](https://discourse.atmosphere.community/t/what-would-a-post-quantum-upgrade-path-look-like/1492/2)',
+    '[What to Make of the NSA Advisory](https://words.filippo.io/nsa-advisory/), words.filippo.io',
+    '24 likes · 1 reply · 1 repost',
+  )
+  has(
+    '[Elon Musk](https://x.com/elonmusk) @elonmusk · [October 26, 2022 on X](https://x.com/elonmusk/status/1585341984679469056)',
+    '> Entering Twitter HQ – let that sink in!',
+    '[Play the video on X](https://x.com/elonmusk/status/1585341984679469056)',
+    '1.2M likes · 58K replies',
+  )
+  has(
+    `[A post on Bluesky](${bluesky}/did:plc:vtkhwe3kf5awbwey2ryipjoy/post/3k2aaaaaaaa2a) (no longer found there)`,
+    '> A post that its author deleted since.',
+  )
+})
+
 test('a callout is a block quotation that starts with its title', () => {
   has(
     '> Note\n' +

@@ -7,6 +7,7 @@ import {
 import { mystParse } from 'myst-parser'
 import { visit } from 'unist-util-visit'
 
+import { once } from './once.ts'
 import {
   findPassages,
   highlighted,
@@ -359,21 +360,8 @@ export const quoteDirective: DirectiveSpec = {
 /** Reads a page of the web as HTML, and rejects with the reason it cannot */
 export type FetchPage = (address: string) => Promise<string>
 
-const pages = new Map<string, Promise<string>>()
-
-/**
- * Reads a page of the web, once: a build asks for a page as many times as it
- * is quoted. A page that could not be read is asked for again.
- */
-export const fetchPage: FetchPage = (address) => {
-  let page = pages.get(address)
-  if (!page) {
-    page = requestPage(address)
-    page.catch(() => pages.delete(address))
-    pages.set(address, page)
-  }
-  return page
-}
+/** Reads a page of the web, once a build (`once`) */
+export const fetchPage: FetchPage = once(requestPage)
 
 async function requestPage(address: string): Promise<string> {
   const response = await fetch(address, {

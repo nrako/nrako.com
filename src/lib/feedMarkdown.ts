@@ -24,6 +24,8 @@ import { EXIT, visit } from 'unist-util-visit'
  * - a line of code marked removed or added, which starts with `-` or `+`;
  * - math, which is its TeX source as code;
  * - a callout, which is a block quotation that starts with its title;
+ * - a post of Bluesky or of X, which is a line that says who posted it and when, then
+ *   its text as a block quotation (`networkPost`);
  * - a note's ways back to where it is called, a comment and a drawing (`svg`),
  *   which are left out;
  * - the title of a link that repeats its text, which is left out.
@@ -57,6 +59,12 @@ export function feedMarkdown(html: string): string {
     callout.replaceWith(quotation)
   }
 
+  for (const post of document.querySelectorAll('figure.network-post')) {
+    // The post one quotes goes with it
+    if (post.parentElement?.closest('.network-post')) continue
+    post.replaceWith(...networkPost(post))
+  }
+
   const unread = 'a[data-footnote-backref], svg'
   for (const element of document.querySelectorAll(unread)) element.remove()
 
@@ -80,6 +88,58 @@ export function feedMarkdown(html: string): string {
       unsafe: [{ character: '$', inConstruct: 'phrasing' }],
     },
   )
+}
+
+/**
+ * A post of Bluesky or of X as every reader renders it: none shows one from
+ * an address in a text, and one of them keeps nothing of a block
+ * quotation but its paragraphs. So the quotation is the post's text alone,
+ * under the line that says who posted it and leads to it, and what the post
+ * shows with its text follows as paragraphs: its pictures, the page it links
+ * to as its title and its host, and the post it quotes, set the same way
+ * after the word "Quoting", then what its network counted of it.
+ */
+function networkPost(figure: Element, quoted = false): Element[] {
+  const document = figure.ownerDocument
+  const paragraph = (...content: (Node | string)[]) => {
+    const p = document.createElement('p')
+    p.append(...content)
+    return p
+  }
+  const child = (name: string) =>
+    [...figure.children].find((element) => element.localName === name)
+
+  const caption = child('figcaption')
+  const quotation = child('blockquote')
+  // What its network counted of it, last, as its embed has them
+  const counted = [child('p')].filter((p) => p !== undefined)
+  const lines = caption
+    ? [paragraph(...(quoted ? ['Quoting '] : []), ...caption.childNodes)]
+    : []
+  if (!quotation) return [...lines, ...counted]
+
+  const shown: Element[] = []
+  // As they are now: a part that is set elsewhere leaves the quotation
+  for (const part of Array.from(quotation.children)) {
+    if (part.matches('.network-post-media')) {
+      shown.push(...[...part.children].map((picture) => paragraph(picture)))
+    } else if (part.matches('.network-post-card')) {
+      const title = part.querySelector('.network-post-card-title a')
+      const host = part.querySelector('.network-post-card-host')?.textContent
+      if (title) shown.push(paragraph(title, host ? `, ${host}` : ''))
+    } else if (part.matches('figure.network-post')) {
+      shown.push(...networkPost(part, true))
+    } else {
+      continue
+    }
+    part.remove()
+  }
+  return [
+    ...lines,
+    ...(quotation.children.length > 0 ? [quotation] : []),
+    ...shown,
+    ...counted,
+  ]
 }
 
 function texSource(math: Element): string {

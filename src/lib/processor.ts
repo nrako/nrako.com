@@ -47,6 +47,12 @@ import {
 } from './crossReferences.ts'
 import { anchorSign, rehypeIds } from './ids.ts'
 import {
+  bskyPostDirective,
+  resolveNetworkPosts,
+  xPostDirective,
+  type FetchJson,
+} from './networkPosts.ts'
+import {
   quoteDirective,
   quotesTransform,
   resolveQuotes,
@@ -68,6 +74,8 @@ export type ParseOptions = Pick<
   address?: string
   /** Reads a page of the web: the one a quote is read from */
   fetchPage?: FetchPage
+  /** Asks an address for JSON: the one a post of Bluesky or of X is read from */
+  fetchJson?: FetchJson
 }
 
 /**
@@ -153,7 +161,12 @@ function parseMyst(text: string, citations: boolean) {
   const mdast = mystParse(text, {
     markdownit: { linkify: true },
     extensions: { citations },
-    directives: [snippetDirective, quoteDirective],
+    directives: [
+      snippetDirective,
+      quoteDirective,
+      bskyPostDirective,
+      xPostDirective,
+    ],
     vfile: mystFile(file),
   })
   const { frontmatter } = getFrontmatter(mystFile(new VFile()), mdast, {
@@ -247,6 +260,7 @@ async function parse(text: string, options: ParseOptions) {
   const { mdast } = parsed
   reportMessages(parsed.file, messages)
   await resolveQuotes(mdast, messages, options.fetchPage)
+  await resolveNetworkPosts(mdast, messages, options.fetchJson)
   const citationRenderers = await loadBibliography(
     bibliography,
     options.loadFile,

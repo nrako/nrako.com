@@ -265,6 +265,31 @@ holds: the passage itself, or its first words and its last.
 A page that could not be read when the site was built is not a page that
 changed: the quote then says that it was not checked.
 
+## Posts from elsewhere
+
+A post of Bluesky or of X is shown where a post links it: who posted it, its
+text with its links, its pictures, the page it links to and the post it
+quotes. `{bsky-post}` takes the address of a post of Bluesky, as its page has
+it:
+
+:::{bsky-post} https://bsky.app/profile/dholms.at/post/3n3pp5ecxv227
+:::
+
+`{x-post}` takes the address of a post of X. A video is its still, which
+leads to the post, where it plays:
+
+:::{x-post} https://x.com/elonmusk/status/1585341984679469056
+Entering Twitter HQ – let that sink in!
+:::
+
+The post is read from its network each time the site is built. The text
+written in the directive is there to be read in the source, and is what is
+shown once the post is gone:
+
+:::{bsky-post} at://did:plc:vtkhwe3kf5awbwey2ryipjoy/app.bsky.feed.post/3k2aaaaaaaa2a
+A post that its author deleted since.
+:::
+
 ## Callouts
 
 A callout sets a block apart. Each kind has its title, as `{note}`, `{tip}`,

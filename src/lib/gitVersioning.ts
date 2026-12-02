@@ -5,6 +5,7 @@ import { promisify } from 'node:util'
 
 import type { BlogOptions, Post } from './blogData.ts'
 import { calculateReadingTime } from './blogData.ts'
+import { fetchJson } from './networkPosts.ts'
 import { versionPath } from './permalinks.ts'
 import { inPostDirectory, postDirectory, postPaths } from './postFiles.ts'
 import processor, { withoutSiteKeys } from './processor.ts'
@@ -409,6 +410,7 @@ async function loadPostAtVersion(
       // What a quote quotes is read from its page as it is now, at any
       // version of the post
       fetchPage,
+      fetchJson,
     })
 
   return {

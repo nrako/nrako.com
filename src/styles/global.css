@@ -684,12 +684,467 @@ a:hover {
  * that is set from its address. These are the site's words, not the page's.
  */
 .prose .quote-notice,
-.prose .quote-missing {
+.prose .quote-missing,
+.prose .network-post-notice {
   color: var(--muted);
 }
 
 .prose .quote-missing {
   font-style: italic;
+}
+
+/*
+ * A post of a network, Bluesky or X, set as a card. Who posted it,
+ * beside their picture, then what it says, as a quotation without the rule
+ * of one: the card's border sets it apart. Its text is a size under the
+ * post's, as what is quoted from elsewhere and shown whole.
+ *
+ * The card keeps something of where it is from. Its typeface is the
+ * system's, which the embeds of both networks are set in: it is not the
+ * reader's (`data-reading-font`), which is for the post's own text, and
+ * nothing is fetched for it. Its links, what it says beside the text and its
+ * mark are in its network's colours, per theme. The ground, the ink, the
+ * size and the weights stay the site's and the reader's.
+ */
+:root {
+  --type-network:
+    system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+.prose .network-post {
+  --network-link: currentColor;
+  --network-muted: var(--muted);
+  --network-brand: var(--network-muted);
+  margin-block: 1.75em;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  font-family: var(--type-network);
+  /* The system's face has no scale of its own to be measured for */
+  font-size: calc(1rem * var(--reading-scale));
+  line-height: 1.5;
+}
+
+/*
+ * The colours of each network's own embed, on the site's ground and in its
+ * ink: Bluesky's (`bskyembed` in bluesky-social/social-app) and X's (as
+ * vercel/react-tweet has them). A link keeps 4.5:1 or more on every ground,
+ * where the site's own text keeps 7:1, which a brand's blue does not reach:
+ * Bluesky's brand blue, `#006aff` in both themes in its embed, is a shade
+ * darker here on a light ground, for the soft one, and on a dark ground is
+ * the blue of its check, under which it falls to 3.7:1.
+ */
+.prose .network-post[data-network='bluesky'] {
+  --network-link: #0066f5;
+  --network-muted: #3f5268;
+  --network-brand: var(--network-link);
+}
+
+.dark .prose .network-post[data-network='bluesky'] {
+  --network-link: #1083fe;
+  --network-muted: #a4b3c5;
+}
+
+.prose .network-post[data-network='x'] {
+  --network-link: #006fd6;
+  --network-muted: #536471;
+  --network-brand: currentColor;
+}
+
+.dark .prose .network-post[data-network='x'] {
+  --network-link: #6bc9fb;
+  --network-muted: #8b98a5;
+}
+
+.prose .network-post figcaption {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 0.75rem;
+  align-items: center;
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: 1.3;
+}
+
+.prose .network-post .network-post-avatar {
+  grid-row: 1 / span 2;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+/* The name, and what its network says of the account beside it */
+.prose .network-post .network-post-who {
+  display: flex;
+  grid-column: 2;
+  align-self: end;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.prose .network-post .network-post-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prose .network-post .network-post-name:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+}
+
+/*
+ * Its check, as its network draws it: Bluesky's is the same blue in both
+ * themes, X's is blue, gold for an organization and grey for a government.
+ * The hole of a check of X shows the ground, as it does there.
+ */
+.prose .network-post-badge {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  background: center / contain no-repeat;
+}
+
+.prose .network-post-badge[data-badge='verified'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11.5' fill='hsl%28211, 99%25, 53%25%29'/%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M17.659 8.175a1.361 1.361 0 0 1 0 1.925l-6.224 6.223a1.361 1.361 0 0 1-1.925 0L6.4 13.212a1.361 1.361 0 0 1 1.925-1.925l2.149 2.148 5.26-5.26a1.361 1.361 0 0 1 1.925 0Z'/%3E%3C/svg%3E");
+}
+
+.prose .network-post-badge[data-badge='verifier'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='hsl%28211, 99%25, 53%25%29' fill-rule='evenodd' d='M8.792 1.615a4.154 4.154 0 0 1 6.416 0 4.154 4.154 0 0 0 3.146 1.515 4.154 4.154 0 0 1 4 5.017 4.154 4.154 0 0 0 .777 3.404 4.154 4.154 0 0 1-1.427 6.255 4.153 4.153 0 0 0-2.177 2.73 4.154 4.154 0 0 1-5.781 2.784 4.154 4.154 0 0 0-3.492 0 4.154 4.154 0 0 1-5.78-2.784 4.154 4.154 0 0 0-2.178-2.73A4.154 4.154 0 0 1 .87 11.551a4.154 4.154 0 0 0 .776-3.404A4.154 4.154 0 0 1 5.646 3.13a4.154 4.154 0 0 0 3.146-1.515Z'/%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M17.861 8.26a1.438 1.438 0 0 1 0 2.033l-6.571 6.571a1.437 1.437 0 0 1-2.033 0L5.97 13.58a1.438 1.438 0 0 1 2.033-2.033l2.27 2.269 5.554-5.555a1.437 1.437 0 0 1 2.033 0Z'/%3E%3C/svg%3E");
+}
+
+.prose .network-post-badge[data-badge='blue'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%231d9bf0' d='M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34zm-11.71 4.2L6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 6.77z'/%3E%3C/svg%3E");
+}
+
+.prose .network-post-badge[data-badge='legacy'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23829aab' d='M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34zm-11.71 4.2L6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 6.77z'/%3E%3C/svg%3E");
+}
+
+.prose .network-post-badge[data-badge='government'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath fill='%23829aab' fill-rule='evenodd' d='M12.05 2.056c-.568-.608-1.532-.608-2.1 0l-1.393 1.49c-.284.303-.685.47-1.1.455L5.42 3.932c-.832-.028-1.514.654-1.486 1.486l.069 2.039c.014.415-.152.816-.456 1.1l-1.49 1.392c-.608.568-.608 1.533 0 2.101l1.49 1.393c.304.284.47.684.456 1.1l-.07 2.038c-.027.832.655 1.514 1.487 1.486l2.038-.069c.415-.014.816.152 1.1.455l1.392 1.49c.569.609 1.533.609 2.102 0l1.393-1.49c.283-.303.684-.47 1.099-.455l2.038.069c.832.028 1.515-.654 1.486-1.486L18 14.542c-.015-.415.152-.815.455-1.099l1.49-1.393c.608-.568.608-1.533 0-2.101l-1.49-1.393c-.303-.283-.47-.684-.455-1.1l.068-2.038c.029-.832-.654-1.514-1.486-1.486l-2.038.07c-.415.013-.816-.153-1.1-.456zm-5.817 9.367l3.429 3.428 5.683-6.206-1.347-1.247-4.4 4.795-2.072-2.072z'/%3E%3C/svg%3E");
+}
+
+.prose .network-post-badge[data-badge='business'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3ClinearGradient id='a' gradientUnits='userSpaceOnUse' x1='4.411' x2='18.083' y1='2.495' y2='21.508'%3E%3Cstop offset='0' stop-color='%23f4e72a'/%3E%3Cstop offset='.539' stop-color='%23cd8105'/%3E%3Cstop offset='.68' stop-color='%23cb7b00'/%3E%3Cstop offset='1' stop-color='%23f4ec26'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' gradientUnits='userSpaceOnUse' x1='5.355' x2='16.361' y1='3.395' y2='19.133'%3E%3Cstop offset='0' stop-color='%23f9e87f'/%3E%3Cstop offset='.406' stop-color='%23e2b719'/%3E%3Cstop offset='.989' stop-color='%23e2b719'/%3E%3C/linearGradient%3E%3Cg fill-rule='evenodd'%3E%3Cpath fill='url%28%23a%29' d='M13.324 3.848L11 1.6 8.676 3.848l-3.201-.453-.559 3.184L2.06 8.095 3.48 11l-1.42 2.904 2.856 1.516.559 3.184 3.201-.452L11 20.4l2.324-2.248 3.201.452.559-3.184 2.856-1.516L18.52 11l1.42-2.905-2.856-1.516-.559-3.184zm-7.09 7.575l3.428 3.428 5.683-6.206-1.347-1.247-4.4 4.795-2.072-2.072z'/%3E%3Cpath fill='url%28%23b%29' d='M13.101 4.533L11 2.5 8.899 4.533l-2.895-.41-.505 2.88-2.583 1.37L4.2 11l-1.284 2.627 2.583 1.37.505 2.88 2.895-.41L11 19.5l2.101-2.033 2.895.41.505-2.88 2.583-1.37L17.8 11l1.284-2.627-2.583-1.37-.505-2.88zm-6.868 6.89l3.429 3.428 5.683-6.206-1.347-1.247-4.4 4.795-2.072-2.072z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* The organization an account of X is affiliated with: its square picture */
+.prose .network-post-affiliation {
+  display: block;
+  flex: none;
+}
+
+.prose .network-post .network-post-affiliation img {
+  display: block;
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+}
+
+.prose .network-post .network-post-posted {
+  grid-column: 2;
+  align-self: start;
+  color: var(--network-muted);
+  font-size: 0.875em;
+}
+
+.prose .network-post .network-post-posted a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.prose .network-post .network-post-posted a:hover {
+  text-decoration: underline;
+}
+
+/* Where the post is from: the mark of its network, which its link names */
+.prose .network-post > figcaption::after {
+  content: '';
+  grid-area: 1 / 3 / span 2;
+  align-self: start;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--network-brand);
+  mask: var(--network-mark) center / contain no-repeat;
+}
+
+.prose .network-post[data-network='bluesky'] {
+  --network-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.335 5.144c-1.654 -1.199 -4.335 -2.127 -4.335 .826c0 .59 .35 4.953 .556 5.661c.713 2.463 3.13 2.75 5.444 2.369c-4.045 .665 -4.889 3.208 -2.667 5.41c1.03 1.018 1.913 1.59 2.667 1.59c2 0 3.134 -2.769 3.5 -3.5c.333 -.667 .5 -1.167 .5 -1.5c0 .333 .167 .833 .5 1.5c.366 .731 1.5 3.5 3.5 3.5c.754 0 1.637 -.571 2.667 -1.59c2.222 -2.203 1.378 -4.746 -2.667 -5.41c2.314 .38 4.73 .094 5.444 -2.369c.206 -.708 .556 -5.072 .556 -5.661c0 -2.953 -2.68 -2.025 -4.335 -.826c-2.293 1.662 -4.76 5.048 -5.665 6.856c-.905 -1.808 -3.372 -5.194 -5.665 -6.856'/%3E%3C/svg%3E");
+}
+
+.prose .network-post[data-network='x'] {
+  --network-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4l11.733 16h4.267l-11.733 -16l-4.267 0'/%3E%3Cpath d='M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772'/%3E%3C/svg%3E");
+}
+
+.prose .network-post blockquote {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.prose .network-post blockquote p {
+  margin: 0.5em 0;
+}
+
+/* A link of the text is in its network's colour, as it is there */
+.prose .network-post blockquote > p a {
+  color: var(--network-link);
+  text-decoration: none;
+}
+
+.prose .network-post blockquote > p a:hover {
+  text-decoration: underline;
+}
+
+.prose .network-post blockquote > :first-child {
+  margin-top: 0;
+}
+
+.prose .network-post blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/*
+ * What its network counted of it, under it: each count by its icon and its
+ * number, its noun said aloud and read without the styles
+ */
+.prose .network-post .network-post-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.75rem 0 0;
+  color: var(--network-muted);
+  font-size: 0.875em;
+}
+
+.prose .network-post-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.prose .network-post-count::before {
+  content: '';
+  width: 1.15em;
+  height: 1.15em;
+  background: currentColor;
+  mask: var(--count-icon) center / contain no-repeat;
+}
+
+.prose .network-post-count[data-count='likes'] {
+  --count-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572'/%3E%3C/svg%3E");
+}
+
+.prose .network-post-count[data-count='replies'] {
+  --count-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1'/%3E%3C/svg%3E");
+}
+
+.prose .network-post-count[data-count='reposts'] {
+  --count-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12v-3a3 3 0 0 1 3 -3h13m-3 -3l3 3l-3 3'/%3E%3Cpath d='M20 12v3a3 3 0 0 1 -3 3h-13m3 3l-3 -3l3 -3'/%3E%3C/svg%3E");
+}
+
+.prose .network-post-count-words {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Its pictures: one whole, several side by side and cut to the same shape */
+.prose .network-post-media {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
+
+.prose .network-post-media:has(> a + a) {
+  grid-template-columns: 1fr 1fr;
+}
+
+.prose .network-post-media a {
+  position: relative;
+  display: block;
+}
+
+.prose .network-post-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 32rem;
+  margin: 0;
+  object-fit: cover;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.prose .network-post-media:has(> a + a) img {
+  height: 100%;
+  aspect-ratio: 3 / 2;
+}
+
+/* A video is its still: the mark over it says that it plays on its network */
+.prose .network-post-video::before,
+.prose .network-post-video::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.prose .network-post-video::before {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 65%);
+}
+
+.prose .network-post-video::after {
+  width: 1.125rem;
+  height: 1.25rem;
+  margin-left: 0.125rem;
+  background: #fff;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+/*
+ * The page a post links to: its title is the link, and takes the whole card
+ * under the pointer.
+ */
+.prose .network-post-card {
+  position: relative;
+  margin-top: 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 0.5rem;
+}
+
+.prose .network-post-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.91 / 1;
+  margin: 0;
+  object-fit: cover;
+  border-bottom: 1px solid var(--rule);
+}
+
+.prose .network-post blockquote .network-post-card p {
+  margin: 0;
+  padding: 0 0.75rem;
+}
+
+.prose .network-post blockquote .network-post-card-title {
+  padding-top: 0.5rem;
+  font-weight: var(--weight-medium);
+}
+
+.prose .network-post-card-title a {
+  text-decoration: none;
+}
+
+.prose .network-post-card-title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.prose .network-post-card:hover .network-post-card-title a {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+}
+
+.prose .network-post-card-description,
+.prose .network-post-card-host {
+  color: var(--network-muted);
+  font-size: 0.875em;
+}
+
+.prose .network-post-card-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.prose .network-post blockquote .network-post-card-host {
+  padding-block: 0.25rem 0.5rem;
+}
+
+/*
+ * The post it quotes: a card in the card, its author on one line and without
+ * the mark of the network, which is the same.
+ */
+.prose .network-post .network-post {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  font-size: inherit;
+}
+
+.prose .network-post .network-post figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+}
+
+.prose .network-post .network-post figcaption::after {
+  content: none;
+}
+
+.prose .network-post .network-post .network-post-avatar {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* There, the page a post links to has its picture beside its words */
+.prose .network-post .network-post .network-post-card:has(> img) {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-content: center;
+}
+
+/* As tall as the words beside it, whatever its own height */
+.prose .network-post .network-post .network-post-card img {
+  grid-row: 1 / span 3;
+  height: 0;
+  min-height: 100%;
+  aspect-ratio: auto;
+  border-right: 1px solid var(--rule);
+  border-bottom: 0;
+}
+
+.prose .network-post .network-post .network-post-card:has(> img) p {
+  grid-column: 2;
+}
+
+/*
+ * A post that was not read from its network is the link to it, which says
+ * why in the site's words, over the text the post wrote of it.
+ */
+.prose .network-post-unread > figcaption {
+  display: block;
+  padding-right: 2rem;
+}
+
+.prose .network-post-unread > figcaption::after {
+  float: right;
+  margin-right: -2rem;
 }
 
 /*

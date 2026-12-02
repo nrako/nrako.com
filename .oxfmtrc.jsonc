@@ -34,5 +34,6 @@
     "posts/",
     // Kept as their sites serve them.
     "tests/fixtures/pages/",
+    "tests/fixtures/network-posts/",
   ],
 }

@@ -205,6 +205,10 @@ function demoNotice(demo: Element): Element {
  * - a link that is an icon on the page says its name in words;
  * - the tabs of a snippet's sources and the # of a heading or of a snippet's
  *   caption, which are nothing without the styles, are left out;
+ * - of a post of Bluesky or of X, the picture of who posted it, their check,
+ *   the picture of the organization they are affiliated with and the one of
+ *   the page it links to, which are drawn by the styles and say nothing, are
+ *   left out;
  * - every address is absolute, a link within the post included.
  */
 export function feedContent(html: string, address: string): string {
@@ -216,7 +220,7 @@ export function feedContent(html: string, address: string): string {
   }
 
   const unread =
-    '.snippet-alone, .snippet-tablist, script, style, template, a[aria-hidden="true"]'
+    '.snippet-alone, .snippet-tablist, script, style, template, a[aria-hidden="true"], .network-post-avatar, .network-post-affiliation, .network-post-badge, .network-post-card img'
   for (const element of document.querySelectorAll(unread)) element.remove()
 
   for (const link of document.querySelectorAll('a[aria-label]')) {

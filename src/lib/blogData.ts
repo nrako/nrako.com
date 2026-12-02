@@ -12,6 +12,7 @@ import {
   getCommitHistory,
   isDraftVersion,
 } from './gitVersioning.ts'
+import { fetchJson } from './networkPosts.ts'
 import {
   findPostFile,
   inPostDirectory,
@@ -180,6 +181,8 @@ async function loadPost(file: PostFile, options: BlogOptions): Promise<Post> {
       },
       // What a quote quotes is read from its page
       fetchPage,
+      // A post of Bluesky or of X is read from its network
+      fetchJson,
     })
 
   const metadata: Post = {

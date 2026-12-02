@@ -18,7 +18,7 @@ before(async () => {
 })
 
 test('nothing in the sample is left unrendered', () => {
-  // The only warnings are those of the quotes that show what becomes of a
+  // The only warnings of the quotes are those that show what becomes of a
   // quote whose page has other words, or no longer has it
   const quoted = (fragment: string) =>
     `https://example.com/#:~:text=${fragment}`
@@ -39,6 +39,13 @@ test('nothing in the sample is left unrendered', () => {
       {
         property: 'quote',
         message: `The page of "${quoted('another%20passage,taken%20out')}" no longer has what the address names`,
+      },
+      // And the one of the post of Bluesky that shows what becomes of a post
+      // its network no longer has
+      {
+        property: 'bsky-post',
+        message:
+          'Bluesky no longer has the post at "https://bsky.app/profile/did:plc:vtkhwe3kf5awbwey2ryipjoy/post/3k2aaaaaaaa2a"',
       },
     ],
   })
@@ -128,6 +135,20 @@ const pieces: Record<string, RegExp> = {
     /<p>A passage that was taken out of the page since\.<\/p>\s*<\/blockquote><figcaption><p><a [^>]*>example\.com<\/a><span class="quote-notice"> \(no longer found on the page\)<\/span>/,
   'a quote set from its address':
     /<p>another passage … taken out<\/p>\s*<p class="quote-missing">No longer on the page: these are the words its address holds\.<\/p>/,
+  'a post of Bluesky, with who posted it and the link to it':
+    /<figure class="network-post" data-network="bluesky"><figcaption><img [^>]*class="network-post-avatar"[^>]*><span class="network-post-who"><a class="network-post-name" href="https:\/\/bsky\.app\/profile\/did:plc:yk4dd2qkboz2yv6tpubpc6co"[^>]*>daniel holmgren[^<]*<\/a><\/span> <span class="network-post-posted">@dholms\.at · <a href="https:\/\/bsky\.app\/profile\/did:plc:yk4dd2qkboz2yv6tpubpc6co\/post\/3n3pp5ecxv227"[^>]*><time datetime="2026-12-02T21:25:02\.684Z">December 2, 2026<\/time> on\u00a0Bluesky<\/a>/,
+  'the post a post of Bluesky quotes, with its links':
+    /<p>TLS is the most important thing to upgrade rn<\/p><figure class="network-post" data-network="bluesky">.*<blockquote cite="[^"]*3n3plqadppc2k"><p><a href="https:\/\/bsky\.app\/profile\/did:plc:x2nsupeeo52oznrmplwapppl"[^>]*>@filippo\.abyssdomain\.expert<\/a> reads/,
+  'the page a post of Bluesky links to':
+    /<div class="network-post-card"><img [^>]*><p class="network-post-card-title"><a href="https:\/\/words\.filippo\.io\/nsa-advisory\/"[^>]*>What to Make of the NSA Advisory<\/a><\/p><p class="network-post-card-description">[^<]+<\/p><p class="network-post-card-host">words\.filippo\.io<\/p><\/div>/,
+  'what Bluesky counted of a post':
+    /<p class="network-post-counts" title="As Bluesky counted when this page was built"><span class="network-post-count" data-count="likes">24<span class="network-post-count-words"> likes · <\/span><\/span>/,
+  'the check of an account of X and its affiliation':
+    />Elon Musk<\/a><span class="network-post-badge" data-badge="blue" role="img" aria-label="Verified account" title="Verified account"><\/span><a class="network-post-affiliation" title="X" href="https:\/\/x\.com\/X"[^>]*><img src="https:\/\/pbs\.twimg\.com\/profile_images\/1955359038532653056\/OSHY3ewP_bigger\.jpg" alt="X"/,
+  'a post of X, its video as a still':
+    /<figure class="network-post" data-network="x">.*<blockquote cite="https:\/\/x\.com\/elonmusk\/status\/1585341984679469056"><p>Entering Twitter HQ – let that sink in!<\/p><div class="network-post-media"><a class="network-post-video" href="https:\/\/x\.com\/elonmusk\/status\/1585341984679469056" aria-label="Play the video on X"[^>]*><img /,
+  'a post of Bluesky its network no longer has':
+    /<figure class="network-post network-post-unread" data-network="bluesky"><figcaption><a [^>]*>A post on Bluesky<\/a><span class="network-post-notice"> \(no longer found there\)<\/span><\/figcaption><blockquote [^>]*><p>A post that its author deleted since\.<\/p><\/blockquote><\/figure>/,
   'an epigraph': /<figure class="numbered epigraph"><blockquote>/,
   "a callout with its kind's title, once":
     /<aside class="admonition note"><p class="admonition-title">Note<\/p><p>The body/,
