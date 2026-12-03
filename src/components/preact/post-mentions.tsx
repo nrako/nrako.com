@@ -61,16 +61,19 @@ export function Byline({ entry, site }: { entry: Entry; site?: Profile }) {
         {entry.source}
       </a>
       {entry.createdAt && (
-        <>
-          <span className="flex-none" aria-hidden="true">
-            ·
-          </span>
-          <time className="flex-none" dateTime={entry.createdAt}>
-            {formatDay(entry.createdAt)}
-          </time>
-        </>
+        <span className="flex-none" aria-hidden="true">
+          ·
+        </span>
       )}
-      {entry.liked && <LikedBy site={site} />}
+      {/* The like goes with the date: never alone on a line */}
+      {(entry.createdAt || entry.liked) && (
+        <span className="flex flex-none items-center gap-x-2">
+          {entry.createdAt && (
+            <time dateTime={entry.createdAt}>{formatDay(entry.createdAt)}</time>
+          )}
+          {entry.liked && <LikedBy site={site} />}
+        </span>
+      )}
     </div>
   )
 }

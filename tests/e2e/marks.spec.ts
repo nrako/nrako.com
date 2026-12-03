@@ -218,6 +218,39 @@ test.describe('Marked passages', () => {
     await expect(panel(page)).toBeHidden()
   })
 
+  test('a record of the panel is replied to and shared where it is read', async ({
+    page,
+  }) => {
+    // No sheet to share by: the link is copied
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'share', { value: undefined })
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          writeText: async (text: string) => {
+            ;(window as unknown as { copied: string }).copied = text
+          },
+        },
+      })
+    })
+    await page.goto(POST)
+    await expect.poll(() => markedWords(page)).toHaveLength(6)
+
+    const { x, y } = await middleOf(page, 'its reading time')
+    await page.mouse.click(x, y)
+    const own = panel(page).locator('li', { hasText: 'Words of site on own' })
+    await expect(own.getByRole('link', { name: 'Reply' })).toHaveAttribute(
+      'href',
+      `https://margin.at/at/${SITE}/own`,
+    )
+    await own.getByRole('button', { name: 'Share' }).click()
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as unknown as { copied?: string }).copied),
+      )
+      .toBe(`https://margin.at/at/${SITE}/own`)
+    await expect(page.locator('.passage-toast')).toHaveText('Link copied')
+  })
+
   test('the list says which words the post no longer has, and leads to where they were picked out', async ({
     page,
   }) => {
@@ -278,7 +311,9 @@ test.describe('Marked passages', () => {
     await toast.getByRole('button', { name: 'Undo' }).click()
     await expect.poll(() => markedWords(page)).toHaveLength(6)
     await expect(toast).toBeHidden()
-    await page.mouse.click(x, y)
+    // Its button under the window, the panel scrolled the page to reach it
+    const again = await middleOf(page, 'its reading time')
+    await page.mouse.click(again.x, again.y)
     await panel(page).getByRole('button', { name: 'Hide annotations' }).click()
     await expect.poll(() => markedWords(page)).toEqual([])
     // Nothing to press where a mark was; the list under the post stays
@@ -419,5 +454,43 @@ test.describe('The annotations post', () => {
       'this',
       ' sentence',
     ])
+  })
+
+  test("a Bluesky post is replied to on Bluesky, and its link goes to the system's sheet", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'share', {
+        value: async (data: ShareData) => {
+          ;(window as unknown as { shared: ShareData }).shared = data
+        },
+      })
+    })
+    await page.goto(`/posts/${slug}`)
+    await expect.poll(() => markedWords(page)).toHaveLength(15)
+
+    const { x, y } = await middleOf(
+      page,
+      'Two readers picked out exactly these words',
+    )
+    await page.mouse.click(x, y)
+    const post = panel(page).locator('li', {
+      hasText: 'The same words, from Bluesky.',
+    })
+    const url = 'https://bsky.app/profile/ben.example/post/same-bluesky'
+    await expect(post.getByRole('link', { name: 'Reply' })).toHaveAttribute(
+      'href',
+      url,
+    )
+    await post.getByRole('button', { name: 'Share' }).click()
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { shared?: ShareData }).shared,
+        ),
+      )
+      .toEqual({ url })
+    // The sheet says what became of it: the page says nothing
+    await expect(page.locator('.passage-toast')).toBeHidden()
   })
 })

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 
+import TbArrowBackUp from '@/components/icons/TbArrowBackUp'
 import TbEye from '@/components/icons/TbEye'
 import TbEyeOff from '@/components/icons/TbEyeOff'
 import TbHelpCircle from '@/components/icons/TbHelpCircle'
+import TbShare2 from '@/components/icons/TbShare2'
 import TbX from '@/components/icons/TbX'
 import TextSize from '@/components/icons/TextSize'
 import type { Entry, Profile } from '@/lib/mentions'
@@ -121,6 +123,37 @@ function shared(ranges: Range[]): Range[] {
 
 /** How long the annotations just hidden can be shown again from the toast */
 const UNDO_DELAY = 6000
+/** How long the toast says what became of a link shared */
+const SHARED_DELAY = 3000
+
+/** What the toast at the foot of the window says, if anything */
+type Toast = 'hidden' | 'copied' | 'not-copied'
+
+/**
+ * Shares the address of a record, off the site: by the system's sheet where
+ * the browser has one, else copied. Says what became of it, and nothing
+ * when the reader dismissed the sheet.
+ */
+async function shareRecord(url: string): Promise<Toast | undefined> {
+  if (navigator.share) {
+    try {
+      await navigator.share({ url })
+      return undefined
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return undefined
+      }
+      console.warn('Sharing failed, copying the link instead', error)
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url)
+    return 'copied'
+  } catch (error) {
+    console.warn('Copying the link failed', error)
+    return 'not-copied'
+  }
+}
 
 /** Whether the reader keeps the annotations shown (the "Tt" menu) */
 function annotationsShown(): boolean {
@@ -156,20 +189,25 @@ export default function PassageMarks({
   const showRecordRef = useRef<((entry?: Entry) => void) | undefined>(undefined)
   const [open, setOpen] = useState<Entry[]>([])
   const [help, setHelp] = useState(false)
-  // Hidden from the panel a moment ago: the toast offers to undo it
-  const [undoable, setUndoable] = useState(false)
-  const undoTimerRef = useRef(0)
-  useEffect(() => () => clearTimeout(undoTimerRef.current), [])
+  // Hidden from the panel a moment ago, the toast offers to undo it; a link
+  // shared, it says it was copied
+  const [toast, setToast] = useState<Toast>()
+  const toastTimerRef = useRef(0)
+  useEffect(() => () => clearTimeout(toastTimerRef.current), [])
+  const showToast = (shown: Toast, delay: number) => {
+    setToast(shown)
+    clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = window.setTimeout(() => setToast(undefined), delay)
+  }
 
   const hideAll = () => {
     applyReadingSetting('annotations', 'hidden')
     panel.current?.hidePopover()
-    setUndoable(true)
-    clearTimeout(undoTimerRef.current)
-    undoTimerRef.current = window.setTimeout(
-      () => setUndoable(false),
-      UNDO_DELAY,
-    )
+    showToast('hidden', UNDO_DELAY)
+  }
+  const share = async (entry: Entry) => {
+    const shared = await shareRecord(entry.url)
+    if (shared) showToast(shared, SHARED_DELAY)
   }
   // Opened from the margin while they are hidden: shown again from here
   const showAll = () => {
@@ -178,8 +216,8 @@ export default function PassageMarks({
   }
   const undo = () => {
     applyReadingSetting('annotations', 'shown')
-    setUndoable(false)
-    clearTimeout(undoTimerRef.current)
+    setToast(undefined)
+    clearTimeout(toastTimerRef.current)
   }
 
   useEffect(() => {
@@ -427,6 +465,17 @@ export default function PassageMarks({
             >
               <Byline entry={entry} site={site} />
               <EntryText entry={entry} />
+              {/* What can be done with the record, where it is read */}
+              <div className="passage-panel-actions">
+                <a href={entry.url} target="_blank" rel="noopener noreferrer">
+                  <TbArrowBackUp />
+                  Reply
+                </a>
+                <button type="button" onClick={() => void share(entry)}>
+                  <TbShare2 />
+                  Share
+                </button>
+              </div>
             </li>
           ))}
         </ul>
@@ -490,7 +539,7 @@ export default function PassageMarks({
         </footer>
       </dialog>
       <output className="passage-toast">
-        {undoable && (
+        {toast === 'hidden' && (
           <>
             Annotations hidden
             <button type="button" onClick={undo}>
@@ -498,6 +547,8 @@ export default function PassageMarks({
             </button>
           </>
         )}
+        {toast === 'copied' && 'Link copied'}
+        {toast === 'not-copied' && 'The link could not be copied'}
       </output>
     </>
   )

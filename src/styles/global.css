@@ -490,8 +490,32 @@
   color: var(--accent);
 }
 
-.passage-panel ul {
+/* The first record keeps clear of the close button, in the corner */
+.passage-panel li:first-child {
   padding-right: 1.5rem;
+}
+
+/* What can be done with a record, where it is read: under its text,
+   quieter than it */
+.passage-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: -0.25rem;
+  color: var(--muted);
+}
+
+.passage-panel-actions a,
+.passage-panel-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  cursor: pointer;
+}
+
+.passage-panel-actions a:hover,
+.passage-panel-actions button:hover {
+  color: var(--accent);
 }
 
 /* The site's own controls: under a rule, smaller and quieter than the
