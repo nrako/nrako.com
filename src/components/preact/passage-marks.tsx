@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 
+import TbEye from '@/components/icons/TbEye'
 import TbEyeOff from '@/components/icons/TbEyeOff'
 import TbHelpCircle from '@/components/icons/TbHelpCircle'
 import TbX from '@/components/icons/TbX'
@@ -170,6 +171,11 @@ export default function PassageMarks({
       UNDO_DELAY,
     )
   }
+  // Opened from the margin while they are hidden: shown again from here
+  const showAll = () => {
+    applyReadingSetting('annotations', 'shown')
+    panel.current?.hidePopover()
+  }
   const undo = () => {
     applyReadingSetting('annotations', 'shown')
     setUndoable(false)
@@ -222,19 +228,22 @@ export default function PassageMarks({
     hovered.priority = DEPTHS.length + 1
 
     const root = content as HTMLElement
-    // Painted while the annotations are shown, at once as the setting changes
+    // Painted while the annotations are shown, at once as the setting
+    // changes. The accent is always painted: hidden, a bar of the margin
+    // still shows the words of its records while their panel is open. It is
+    // registered after the others, which WebKit needs: the other way round,
+    // a press on a mark closes the page.
     const paint = () => {
+      CSS.highlights.delete(HOVERED)
       if (annotationsShown()) {
         CSS.highlights.set(HIGHLIGHT, painted)
         DEPTHS.forEach((name, index) => CSS.highlights.set(name, deeper[index]))
-        CSS.highlights.set(HOVERED, hovered)
-        return
+      } else {
+        for (const name of [HIGHLIGHT, ...DEPTHS]) CSS.highlights.delete(name)
+        hovered.clear()
+        root.style.cursor = ''
       }
-      for (const name of [HIGHLIGHT, ...DEPTHS, HOVERED]) {
-        CSS.highlights.delete(name)
-      }
-      hovered.clear()
-      root.style.cursor = ''
+      CSS.highlights.set(HOVERED, hovered)
     }
     paint()
     const setting = new MutationObserver(paint)
@@ -275,14 +284,15 @@ export default function PassageMarks({
       accent()
     }
 
-    const onClick = (event: MouseEvent) => {
-      if (event.button !== 0) return
-      // Selecting text opens nothing
-      if (!(getSelection()?.isCollapsed ?? true)) return
-      const found = marksAt(event)
-      if (!found || !panel.current) return
-      const { under, at } = found
-      pressed = shared(under.map(({ range }) => range))
+    /** Opens the panel on these marks, under a point of the window */
+    const openPanel = (
+      under: Mark[],
+      /** Where it starts, or where it ends when `right` is given */
+      at: { left: number; bottom: number; right?: number },
+      accented: Range[],
+    ) => {
+      if (!panel.current) return
+      pressed = accented
       accent()
 
       setOpen([...new Set(under.map(({ entry }) => entry))])
@@ -291,12 +301,76 @@ export default function PassageMarks({
       // Under the words pressed, in the page: it scrolls with them
       const width = element.offsetWidth
       const left = Math.min(
-        Math.max(at.left, 8),
+        Math.max(at.right === undefined ? at.left : at.right - width, 8),
         document.documentElement.clientWidth - width - 8,
       )
       element.style.left = `${left + scrollX}px`
       element.style.top = `${at.bottom + scrollY + 6}px`
     }
+
+    const onClick = (event: MouseEvent) => {
+      if (event.button !== 0) return
+      // Selecting text opens nothing
+      if (!(getSelection()?.isCollapsed ?? true)) return
+      const found = marksAt(event)
+      if (!found) return
+      const { under, at } = found
+      openPanel(under, at, shared(under.map(({ range }) => range)))
+    }
+
+    // The margin says where the marks are, beside their lines, whether
+    // they are shown or hidden; a bar opens the panel on its marks
+    const body = content.closest('.post-body')
+    const gutter = document.createElement('div')
+    gutter.className = 'passage-gutter'
+    gutter.setAttribute('aria-hidden', 'true')
+    body?.append(gutter)
+    const layout = () => {
+      if (!body) return
+      const origin = body.getBoundingClientRect().top
+      const lines = marks
+        .flatMap((mark) =>
+          [...mark.range.getClientRects()]
+            .filter((rect) => rect.height > 0)
+            .map((rect) => ({
+              top: rect.top - origin,
+              bottom: rect.bottom - origin,
+              mark,
+            })),
+        )
+        .sort((a, b) => a.top - b.top)
+      // Lines of marks one under the other are one stretch of the margin
+      const stretches: { top: number; bottom: number; marks: Mark[] }[] = []
+      for (const line of lines) {
+        const last = stretches.at(-1)
+        if (last && line.top <= last.bottom + 8) {
+          last.bottom = Math.max(last.bottom, line.bottom)
+          if (!last.marks.includes(line.mark)) last.marks.push(line.mark)
+        } else {
+          stretches.push({ ...line, marks: [line.mark] })
+        }
+      }
+      gutter.replaceChildren(
+        ...stretches.map(({ top, bottom, marks: under }) => {
+          const bar = document.createElement('div')
+          bar.className = 'passage-gutter-bar'
+          bar.style.top = `${top}px`
+          bar.style.height = `${bottom - top}px`
+          bar.addEventListener('click', () => {
+            const rect = bar.getBoundingClientRect()
+            openPanel(
+              under,
+              { left: rect.left, right: rect.left - 4, bottom: rect.top + 16 },
+              under.map(({ range }) => range),
+            )
+          })
+          return bar
+        }),
+      )
+    }
+    layout()
+    const resized = new ResizeObserver(layout)
+    resized.observe(content)
 
     document.addEventListener('click', onClick)
     document.addEventListener('pointermove', onMove)
@@ -304,6 +378,8 @@ export default function PassageMarks({
     const element = panel.current
     return () => {
       element?.removeEventListener('toggle', onToggle)
+      resized.disconnect()
+      gutter.remove()
       showRecordRef.current = undefined
       document.removeEventListener('click', onClick)
       document.removeEventListener('pointermove', onMove)
@@ -354,14 +430,25 @@ export default function PassageMarks({
         {/* The site's own controls, below the records and quieter than them */}
         <footer className="passage-panel-footer">
           <div>
-            <button
-              type="button"
-              className="passage-panel-hide"
-              onClick={hideAll}
-            >
-              <TbEyeOff />
-              Hide annotations
-            </button>
+            {!annotationsShown() ? (
+              <button
+                type="button"
+                className="passage-panel-hide"
+                onClick={showAll}
+              >
+                <TbEye />
+                Show annotations
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="passage-panel-hide"
+                onClick={hideAll}
+              >
+                <TbEyeOff />
+                Hide annotations
+              </button>
+            )}
             <button
               type="button"
               aria-label="About annotations"

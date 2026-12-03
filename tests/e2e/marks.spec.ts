@@ -297,6 +297,53 @@ test.describe('Marked passages', () => {
     )
   })
 
+  test('the margin says where the marks are, hidden or not', async ({
+    page,
+  }) => {
+    await page.goto(POST)
+    await expect.poll(() => markedWords(page)).toHaveLength(6)
+    // The bar beside the line of the three records, out of the post's text
+    const index = await page.evaluate(() => {
+      const range = [...CSS.highlights.get('passage-marks')!][0] as Range
+      const line = range.getClientRects()[0]
+      return [...document.querySelectorAll('.passage-gutter-bar')].findIndex(
+        (bar) => {
+          const rect = bar.getBoundingClientRect()
+          return rect.top <= line.top && rect.bottom >= line.bottom
+        },
+      )
+    })
+    expect(index).toBeGreaterThanOrEqual(0)
+    await expect(page.locator('.post-content .passage-gutter-bar')).toHaveCount(
+      0,
+    )
+    const bar = page.locator('.passage-gutter-bar').nth(index)
+
+    // Hidden, the bar stays and opens the panel, which shows them again
+    await page.addInitScript(() =>
+      localStorage.setItem('reading-annotations', 'hidden'),
+    )
+    await page.reload()
+    await expect(page.locator('.passage-gutter-bar')).not.toHaveCount(0)
+    expect(await markedWords(page)).toEqual([])
+    await bar.click()
+    await expect(panel(page).locator('li')).toHaveCount(3)
+    // The words of its records show while the panel is open, and only then
+    await expect
+      .poll(() => painted(page, 'passage-marks-hover'))
+      .toEqual([
+        'shows its date and its reading time',
+        'its reading time',
+        'date and its reading',
+      ])
+    await page.keyboard.press('Escape')
+    await expect.poll(() => painted(page, 'passage-marks-hover')).toEqual([])
+    await bar.click()
+    await panel(page).getByRole('button', { name: 'Show annotations' }).click()
+    await expect(panel(page)).toBeHidden()
+    await expect.poll(() => markedWords(page)).toHaveLength(6)
+  })
+
   test("the panel's help leads to the reading settings", async ({ page }) => {
     await page.goto(POST)
     await expect.poll(() => markedWords(page)).toHaveLength(6)
