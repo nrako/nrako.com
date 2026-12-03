@@ -71,4 +71,17 @@ test.describe('Homepage', () => {
       "nrako's personal website",
     )
   })
+
+  test('is shared as the site, at its address', async ({ page }) => {
+    const og = (property: string) =>
+      page.locator(`meta[property="${property}"]`)
+
+    await expect(og('og:type')).toHaveAttribute('content', 'website')
+    await expect(og('og:url')).toHaveAttribute('content', 'https://nrako.com/')
+    await expect(og('og:site_name')).toHaveAttribute('content', 'nrako')
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      'content',
+      'summary',
+    )
+  })
 })

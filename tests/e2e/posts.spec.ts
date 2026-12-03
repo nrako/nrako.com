@@ -196,9 +196,33 @@ test.describe('Links a post declares', () => {
     await expect(
       page.locator('meta[property="og:description"]'),
     ).toHaveAttribute('content', description)
-    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+  })
+
+  test('a post is shared as an article: its title, address, site and date', async ({
+    page,
+  }) => {
+    await page.goto('/posts/fixture-post')
+
+    const og = (property: string) =>
+      page.locator(`meta[property="${property}"]`)
+
+    // The title alone: the site's name has its own property
+    await expect(og('og:title')).toHaveAttribute('content', 'Fixture post')
+    await expect(og('og:type')).toHaveAttribute('content', 'article')
+    await expect(og('og:url')).toHaveAttribute(
       'content',
-      await page.title(),
+      'https://nrako.com/posts/fixture-post',
+    )
+    await expect(og('og:site_name')).toHaveAttribute('content', 'nrako')
+    await expect(og('article:published_time')).toHaveAttribute(
+      'content',
+      '2026-01-20T00:00:00.000Z',
+    )
+    // Fixture posts have no history: never edited
+    await expect(og('article:modified_time')).toHaveCount(0)
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      'content',
+      'summary',
     )
   })
 
@@ -212,6 +236,16 @@ test.describe('Links a post declares', () => {
       'https://nrako.com/posts/fixture-unlisted-post/snippets/ex-unlisted',
     )
     await expect(page.locator('link[rel="cite-as"]')).toHaveCount(0)
+
+    // Shared as a page of the site, at its canonical address
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute(
+      'content',
+      'website',
+    )
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      'content',
+      'https://nrako.com/posts/fixture-unlisted-post/snippets/ex-unlisted',
+    )
   })
 })
 
@@ -286,6 +320,20 @@ test.describe('Post versions', () => {
       'content',
       'noindex',
     )
+
+    // Shared as the post it is a version of, an article of its own date
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      'content',
+      `https://nrako.com${postPath}`,
+    )
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute(
+      'content',
+      'article',
+    )
+    // The oldest version is the post as it was posted
+    await expect(
+      page.locator('meta[property="article:modified_time"]'),
+    ).toHaveCount(0)
   })
 
   test('the latest version leads to the post, which cites it', async ({
@@ -1155,4 +1203,19 @@ test.describe('Not found', () => {
 
     expect(response?.status()).toBe(404)
   })
+})
+
+test('the listing is shared by its own title, at its address', async ({
+  page,
+}) => {
+  await page.goto('/posts')
+
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    'content',
+    'Posts',
+  )
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    'content',
+    'https://nrako.com/posts',
+  )
 })

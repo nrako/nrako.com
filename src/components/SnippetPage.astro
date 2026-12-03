@@ -40,7 +40,12 @@ const icon = {
 } as const
 ---
 
-<Layout bare title={`${snippet.title} - ${title}`} description={snippet.title}>
+<Layout
+  bare
+  title={`${snippet.title} - ${title}`}
+  description={snippet.title}
+  share={{ url: links.canonical ?? links.citeAs }}
+>
   {/* A demo only means something with its post */}
   <meta name="robots" content="noindex" slot="head" />
   <PostLinks links={links} slot="head" />

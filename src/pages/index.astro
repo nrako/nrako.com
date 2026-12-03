@@ -8,7 +8,7 @@ import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
 const posts = await getListedPosts(options)
 ---
 
-<Layout title="nrako.com" description={SITE_DESCRIPTION}>
+<Layout title="nrako.com" description={SITE_DESCRIPTION} share={{ url: '/' }}>
   <div class="mx-auto max-w-(--column)">
     <header class="pt-8 pb-16">
       <h1 class="site-name">{SITE_NAME}</h1>

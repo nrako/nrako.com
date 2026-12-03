@@ -6,7 +6,11 @@ import { getListedPosts, defaultOptions as options } from '@/lib/blogData'
 const posts = await getListedPosts(options)
 ---
 
-<Layout title="Posts | nrako.com" description="All posts on nrako.com">
+<Layout
+  title="Posts | nrako.com"
+  description="All posts on nrako.com"
+  share={{ title: 'Posts', url: '/posts' }}
+>
   <div class="mx-auto max-w-(--column)">
     {!posts.length && <p class="text-(--muted)">No posts yet.</p>}
     {

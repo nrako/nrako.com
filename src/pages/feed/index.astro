@@ -1,7 +1,7 @@
 ---
 import Layout from '@/layouts/Layout.astro'
 import { defaultOptions } from '@/lib/blogData'
-import { FEEDS } from '@/lib/feeds'
+import { FEEDS, FEEDS_PAGE } from '@/lib/feeds'
 
 const feeds = Object.values(FEEDS)
 
@@ -34,6 +34,7 @@ const atReaders = [
 <Layout
   title="Follow | nrako.com"
   description="Follow the posts of nrako.com: as a standard.site publication on the AT Protocol, or with a feed reader"
+  share={{ title: 'Follow', url: FEEDS_PAGE }}
 >
   <div class="mx-auto prose max-w-(--column)">
     <h1>Follow</h1>

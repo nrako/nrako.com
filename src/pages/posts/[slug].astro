@@ -7,7 +7,9 @@ import TableOfContents from '@/components/TableOfContents.astro'
 import PostLinks from '@/components/PostLinks.astro'
 import PostReactions from '@/components/PostReactions.astro'
 import { getPost, getPosts, defaultOptions as options } from '@/lib/blogData'
+import { postTitle } from '@/lib/feeds'
 import { mentionsSubject } from '@/lib/mentionsSubject'
+import { postArticle } from '@/lib/openGraph'
 import { postLinks } from '@/lib/permalinks'
 import { documentUri } from '@/lib/standardSite'
 
@@ -45,6 +47,11 @@ if (displayMessages) {
 <Layout
   title={`${post.frontmatter.title} - ${options.title}`}
   description={post.frontmatter.description}
+  share={{
+    title: postTitle(post),
+    url: links.canonical,
+    article: postArticle(post),
+  }}
 >
   <PostLinks links={links} slot="head" />
   {standardDocument && (

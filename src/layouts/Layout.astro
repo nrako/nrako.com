@@ -4,6 +4,7 @@ import SiteFooter from '@/components/SiteFooter.astro'
 import { beacon } from '@/lib/analytics'
 import { defaultOptions as options } from '@/lib/blogData'
 import { FEEDS } from '@/lib/feeds'
+import { openGraphProperties, type OpenGraph } from '@/lib/openGraph'
 import { readingSettings } from '@/lib/reading'
 import { SITE_DESCRIPTION } from '@/lib/site'
 import '@/styles/global.css'
@@ -25,13 +26,27 @@ interface Props {
   description?: string
   /** The page alone, without the site's header and footer */
   bare?: boolean
+  /**
+   * What a link to the page shows where it is shared, beyond its description:
+   * its title without the site's name, its canonical address (a path or a URL),
+   * and a post's dates and tags (`lib/openGraph.ts`)
+   */
+  share?: Partial<Pick<OpenGraph, 'title' | 'url' | 'article'>>
 }
 
 const {
   title = 'nrako.com',
   description = SITE_DESCRIPTION,
   bare = false,
+  share = {},
 } = Astro.props
+
+const openGraph = openGraphProperties({
+  title: share.title ?? title,
+  description,
+  url: share.url && new URL(share.url, Astro.site).href,
+  article: share.article,
+})
 
 // Every page reports its views, a `bare` one too: the script is no content
 const reports = beacon()
@@ -48,10 +63,11 @@ const reports = beacon()
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="description" content={description} />
-    {/* What a link to the page shows where it is shared */}
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    {/* What a link to the page shows where it is shared: a card of text */}
+    {openGraph.map(([property, content]) => (
+      <meta property={property} content={content} />
+    ))}
+    <meta name="twitter:card" content="summary" />
     <title>{title}</title>
     <link rel="icon" href="/favicon.ico" />
     {/* The publication the page is of (`lib/standardSite.ts`) */}

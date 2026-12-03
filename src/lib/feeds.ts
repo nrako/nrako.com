@@ -140,11 +140,16 @@ export function buildFeed(
 
 /**
  * When a post was published, and when it was last edited if it has been: the
- * date its header says, never before the day it was posted.
+ * date its header says, never before the day it was posted. On the page of a
+ * version (`shortSha`), when that version was: an earlier one has its own
+ * date, and the oldest none but the day it was posted.
  */
-export function postDates(post: Post): { published: Date; edited?: Date } {
+export function postDates(
+  post: Pick<Post, 'frontmatter' | 'versions'>,
+  shortSha?: string,
+): { published: Date; edited?: Date } {
   const published = new Date(post.frontmatter.date ?? '')
-  const line = dateLine(post.versions ?? [], post.frontmatter.date)
+  const line = dateLine(post.versions ?? [], post.frontmatter.date, shortSha)
   if (line.words === 'Posted') return { published }
 
   const edited = new Date(line.date ?? '')

@@ -10,7 +10,9 @@ import VersionReferences from '@/components/VersionReferences.astro'
 import { defaultOptions as options, getPosts } from '@/lib/blogData'
 import { getPostAtVersion, type CommitInfo } from '@/lib/gitVersioning'
 import type { MentionsSubject } from '@/lib/mentions'
+import { postTitle } from '@/lib/feeds'
 import { mentionsSubject } from '@/lib/mentionsSubject'
+import { postArticle } from '@/lib/openGraph'
 import { latestVersion, postLinks, postPath, versionPath } from '@/lib/permalinks'
 import { SITE_URL } from '@/lib/site'
 import { versionRedirects } from '@/lib/versionRedirects'
@@ -88,6 +90,11 @@ if (displayMessages) {
 <Layout
   title={`${post.frontmatter.title} (${sha}) - ${options.title}`}
   description={post.frontmatter.description}
+  share={{
+    title: postTitle(post),
+    url: links.canonical,
+    article: postArticle(post, sha),
+  }}
 >
   <PostLinks links={links} slot="head" />
   {/* Searches lead to the post: a version is reached by its permalink */}
