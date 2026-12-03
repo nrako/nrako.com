@@ -394,6 +394,71 @@
   color: inherit;
 }
 
+/*
+ * A passage marked in the post's text (`preact/passage-marks.tsx`): the
+ * ground tinted with the ink warmed by the accent, lighter than the
+ * author's highlight above and told apart from the browser's own highlight
+ * of a text fragment, which is painted over it. Under the mouse it takes
+ * more of the accent: it can be pressed. The text stays in the ink, at 7:1
+ * or more on every ground, at rest and under the mouse.
+ */
+::highlight(passage-marks) {
+  background-color: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--accent) 40%, var(--ink)) var(--passage-mark),
+    var(--ground)
+  );
+  color: inherit;
+}
+
+::highlight(passage-marks-hover) {
+  background-color: color-mix(in srgb, var(--accent) 42%, var(--ground));
+  color: inherit;
+}
+
+/* Stronger on a dark ground, where a tint reads less */
+:root {
+  --passage-mark: 14%;
+}
+
+.dark {
+  --passage-mark: 20%;
+}
+
+.dark[data-reading-background='soft'] {
+  --passage-mark: 18%;
+}
+
+/* Who picked out the words pressed, under them */
+.passage-panel {
+  position: absolute;
+  inset: auto;
+  width: min(24rem, calc(100vw - 1rem));
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.25);
+  font-family: var(--type-text);
+  font-size: var(--size-meta);
+  line-height: 1.5;
+}
+
+.passage-panel li + li {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule);
+}
+
+.passage-panel-close {
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.passage-panel-close:hover {
+  color: var(--accent);
+}
+
 .site-footer {
   color: var(--muted);
   font-size: var(--size-meta);

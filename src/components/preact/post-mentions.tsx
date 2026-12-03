@@ -12,45 +12,61 @@ function passageWords({ start, end }: TextDirective): string {
   return end ? `${start} … ${end}` : start
 }
 
-function Passage({ entry }: { entry: Entry }) {
+/** Who picked out a passage, where and when, as one line */
+export function Byline({ entry }: { entry: Entry }) {
   const name = entry.displayName || entry.handle || entry.author
   return (
+    // One line while there is room: on a phone the source and the date go
+    // to the next, and the name is cut only when it is longer than a line
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-(--muted)">
+      <Avatar src={entry.avatar} name={name} />
+      <a
+        href={`https://bsky.app/profile/${entry.author}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="max-w-full min-w-0 truncate font-medium text-current hover:underline"
+      >
+        {name}
+      </a>
+      <span className="flex-none" aria-hidden="true">
+        ·
+      </span>
+      <a
+        href={entry.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex-none hover:underline"
+      >
+        {entry.source}
+      </a>
+      {entry.createdAt && (
+        <>
+          <span className="flex-none" aria-hidden="true">
+            ·
+          </span>
+          <time className="flex-none" dateTime={entry.createdAt}>
+            {formatDay(entry.createdAt)}
+          </time>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** What the author of a passage wrote with it */
+export function EntryText({ entry }: { entry: Entry }) {
+  if (!entry.text) return null
+  return (
+    <p className="my-3 wrap-break-word text-gray-600 dark:text-gray-300">
+      {entry.text}
+    </p>
+  )
+}
+
+function Passage({ entry }: { entry: Entry }) {
+  return (
     <li className="my-6">
-      {/* One line while there is room: on a phone the source and the date
-          go to the next, and the name is cut only when it is longer than a
-          line */}
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-(--muted)">
-        <Avatar src={entry.avatar} name={name} />
-        <a
-          href={`https://bsky.app/profile/${entry.author}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="max-w-full min-w-0 truncate font-medium text-current hover:underline"
-        >
-          {name}
-        </a>
-        <span className="flex-none" aria-hidden="true">
-          ·
-        </span>
-        <a
-          href={entry.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex-none hover:underline"
-        >
-          {entry.source}
-        </a>
-        {entry.createdAt && (
-          <>
-            <span className="flex-none" aria-hidden="true">
-              ·
-            </span>
-            <time className="flex-none" dateTime={entry.createdAt}>
-              {formatDay(entry.createdAt)}
-            </time>
-          </>
-        )}
-      </div>
+      <Byline entry={entry} />
       {entry.passages.map((passage) => (
         <blockquote
           key={JSON.stringify(passage)}
@@ -67,11 +83,7 @@ function Passage({ entry }: { entry: Entry }) {
           </a>
         </blockquote>
       ))}
-      {entry.text && (
-        <p className="my-3 wrap-break-word text-gray-600 dark:text-gray-300">
-          {entry.text}
-        </p>
-      )}
+      <EntryText entry={entry} />
     </li>
   )
 }

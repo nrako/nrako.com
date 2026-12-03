@@ -1,6 +1,7 @@
 import rehypeParse from 'rehype-parse'
 import { unified } from 'unified'
 
+import { BLOCKS, HIDING_STYLE, rangesOf, UNSEARCHED } from './passageMatch.ts'
 import type { TextDirective } from './textDirectives.ts'
 
 export { textDirectives, type TextDirective } from './textDirectives.ts'
@@ -13,71 +14,6 @@ interface HastNode {
   children?: HastNode[]
 }
 
-/** Elements whose text a browser does not search, or that hold none to read */
-const UNSEARCHED = new Set([
-  'audio',
-  'canvas',
-  'embed',
-  'head',
-  'iframe',
-  'math',
-  'noscript',
-  'object',
-  'script',
-  'select',
-  'style',
-  'svg',
-  'template',
-  'textarea',
-  'video',
-])
-
-/** Elements that are blocks: a term of a text directive does not cross one */
-const BLOCKS = new Set([
-  'address',
-  'article',
-  'aside',
-  'blockquote',
-  'body',
-  'caption',
-  'dd',
-  'details',
-  'dialog',
-  'div',
-  'dl',
-  'dt',
-  'fieldset',
-  'figcaption',
-  'figure',
-  'footer',
-  'form',
-  'h1',
-  'h2',
-  'h3',
-  'h4',
-  'h5',
-  'h6',
-  'header',
-  'hgroup',
-  'hr',
-  'li',
-  'main',
-  'nav',
-  'ol',
-  'p',
-  'pre',
-  'section',
-  'summary',
-  'table',
-  'tbody',
-  'td',
-  'tfoot',
-  'th',
-  'thead',
-  'tr',
-  'ul',
-])
-
 /**
  * Whether the markup alone says an element is not shown. `hidden="until-found"`
  * is shown to a search, a text fragment's included.
@@ -87,10 +23,7 @@ function hidden(node: HastNode): boolean {
   if (hidden !== undefined && hidden !== false && hidden !== 'until-found') {
     return true
   }
-  return (
-    typeof style === 'string' &&
-    /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i.test(style)
-  )
+  return typeof style === 'string' && HIDING_STYLE.test(style)
 }
 
 /**
@@ -229,33 +162,6 @@ export function readPage(html: string, address: string): Page {
   return page
 }
 
-const WORD = /[\p{L}\p{N}]/u
-
-/** Whether a word ends or starts at an index: no word runs across it */
-function wordBoundary(text: string, index: number): boolean {
-  if (index <= 0 || index >= text.length) return true
-  return !(WORD.test(text[index - 1]) && WORD.test(text[index]))
-}
-
-/** Where a term is found as whole words, from an index on */
-function* occurrences(text: string, term: string, from: number) {
-  for (
-    let at = text.indexOf(term, from);
-    at !== -1;
-    at = text.indexOf(term, at + 1)
-  ) {
-    if (wordBoundary(text, at) && wordBoundary(text, at + term.length)) {
-      yield at
-    }
-  }
-}
-
-/** A text without its case, when that keeps every character at its index */
-function caseless(text: string): string {
-  const lower = text.toLowerCase()
-  return lower.length === text.length ? lower : text
-}
-
 /**
  * The blocks of a page from one index of its text to another: those the
  * passage runs through, the first and the last cut where it starts and ends.
@@ -294,59 +200,11 @@ function blocksBetween(page: Page, from: number, to: number): Block[] {
 }
 
 /**
- * Where a text directive finds a passage in a page's text: from an index to
- * another, the first place first.
- *
- * This follows the browsers' matching in what the markup can tell: whole
- * words, without case, a term within one block, a passage from its start to
- * the first end after it, a prefix and a suffix around it. Accents are
- * compared as written.
- */
-function* rangesOf(
-  page: Page,
-  directive: TextDirective,
-): Generator<{ from: number; to: number }> {
-  const searched = caseless(page.text)
-  const start = caseless(directive.start)
-  if (!start) return
-
-  for (const from of occurrences(searched, start, 0)) {
-    let to = from + start.length
-
-    if (directive.end) {
-      const { value: end } = occurrences(
-        searched,
-        caseless(directive.end),
-        to,
-      ).next()
-      // No end after this start, so none after a later one
-      if (end === undefined) return
-      to = end + directive.end.length
-    }
-
-    if (
-      directive.prefix &&
-      !searched.slice(0, from).trimEnd().endsWith(caseless(directive.prefix))
-    ) {
-      continue
-    }
-    if (
-      directive.suffix &&
-      !searched.slice(to).trimStart().startsWith(caseless(directive.suffix))
-    ) {
-      continue
-    }
-
-    yield { from, to }
-  }
-}
-
-/**
  * The passages of a page that a text directive finds, each as the blocks it
  * runs through. A browser highlights the first.
  */
 export function findPassages(page: Page, directive: TextDirective): Block[][] {
-  return [...rangesOf(page, directive)].map(({ from, to }) =>
+  return [...rangesOf(page.text, directive)].map(({ from, to }) =>
     blocksBetween(page, from, to),
   )
 }
@@ -366,7 +224,7 @@ export function highlighted(
 ): Block[][] | undefined {
   const ranges: { from: number; to: number }[] = []
   for (const directive of directives) {
-    const { value: range } = rangesOf(page, directive).next()
+    const { value: range } = rangesOf(page.text, directive).next()
     if (!range) return undefined
     ranges.push(range)
   }

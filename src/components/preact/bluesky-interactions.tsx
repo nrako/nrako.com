@@ -4,6 +4,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { getPostInteractions } from '@/lib/bluesky'
 import { countNoun, formatCount } from '@/lib/intl'
 
+import PassageMarks from './passage-marks.tsx'
 import {
   hasMentions,
   MentionCounts,
@@ -67,7 +68,8 @@ function isThreadViewPost(
  * What the post's readers did with it: its announcement's reposts, quotes,
  * likes and replies on Bluesky, and what points at the post from elsewhere,
  * counted, with the passages trusted accounts picked out of it after the
- * replies. Absent when there is none of it.
+ * replies, those marked in the post's text too. Absent when there is none
+ * of it.
  */
 export default function BlueSkyInteractions({
   postUri,
@@ -221,6 +223,7 @@ export default function BlueSkyInteractions({
         )}
         {mentions && <MentionPassages entries={mentions.shown} />}
       </div>
+      {mentions && <PassageMarks entries={mentions.shown} />}
     </>
   )
 }
