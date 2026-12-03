@@ -411,6 +411,25 @@
   color: inherit;
 }
 
+/* Words more passages pick out, a step stronger each: two, three or more */
+::highlight(passage-marks-2) {
+  background-color: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--accent) 40%, var(--ink)) var(--passage-mark-2),
+    var(--ground)
+  );
+  color: inherit;
+}
+
+::highlight(passage-marks-3) {
+  background-color: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--accent) 40%, var(--ink)) var(--passage-mark-3),
+    var(--ground)
+  );
+  color: inherit;
+}
+
 ::highlight(passage-marks-hover) {
   background-color: color-mix(in srgb, var(--accent) 42%, var(--ground));
   color: inherit;
@@ -419,14 +438,20 @@
 /* Stronger on a dark ground, where a tint reads less */
 :root {
   --passage-mark: 14%;
+  --passage-mark-2: 22%;
+  --passage-mark-3: 30%;
 }
 
 .dark {
   --passage-mark: 20%;
+  --passage-mark-2: 28%;
+  --passage-mark-3: 36%;
 }
 
 .dark[data-reading-background='soft'] {
   --passage-mark: 18%;
+  --passage-mark-2: 23%;
+  --passage-mark-3: 28%;
 }
 
 /* Who picked out the words pressed, under them */

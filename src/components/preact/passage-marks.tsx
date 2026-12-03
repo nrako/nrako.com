@@ -17,7 +17,12 @@ import { Byline, EntryText } from './post-mentions.tsx'
 
 /** The name the marks are painted under (`::highlight(passage-marks)`) */
 const HIGHLIGHT = 'passage-marks'
-/** The marks under the mouse, which a press would open */
+/**
+ * The words two passages pick out, and three or more, painted over the
+ * marks a step stronger each (`::highlight(passage-marks-2)`, `-3`)
+ */
+const DEPTHS = ['passage-marks-2', 'passage-marks-3']
+/** The marks under the mouse, which a press would open, over the rest */
 const HOVERED = 'passage-marks-hover'
 
 /** A press inside one of these does what it does, and opens nothing */
@@ -53,6 +58,66 @@ function findMarks(entries: Entry[], content: Element): Mark[] {
   )
 }
 
+/** A point of the text, as a range that starts and ends there */
+function point(node: Node, offset: number): Range {
+  const range = document.createRange()
+  range.setStart(node, offset)
+  return range
+}
+
+/**
+ * The stretches of words that two passages pick out, then three or more:
+ * the text cut at every start and end of a passage, each piece counted by
+ * the passages that hold it
+ */
+function overlaps(ranges: Range[]): [Range[], Range[]] {
+  const before = (a: Range, b: Range) =>
+    a.compareBoundaryPoints(Range.START_TO_START, b)
+  const points = ranges
+    .flatMap((range) => [
+      point(range.startContainer, range.startOffset),
+      point(range.endContainer, range.endOffset),
+    ])
+    .sort(before)
+    .filter((cut, index, all) => index === 0 || before(all[index - 1], cut))
+
+  const two: Range[] = []
+  const more: Range[] = []
+  points.slice(1).forEach((end, index) => {
+    const start = points[index]
+    const depth = ranges.filter(
+      (range) =>
+        range.compareBoundaryPoints(Range.START_TO_START, start) <= 0 &&
+        range.compareBoundaryPoints(Range.START_TO_END, end) >= 0,
+    ).length
+    if (depth < 2) return
+    const piece = document.createRange()
+    piece.setStart(start.startContainer, start.startOffset)
+    piece.setEnd(end.startContainer, end.startOffset)
+    if (piece.toString().trim() === '') return
+    ;(depth === 2 ? two : more).push(piece)
+  })
+  return [two, more]
+}
+
+/**
+ * The words every range holds, which the records listed together share:
+ * all hold the point pressed, so there are some
+ */
+function shared(ranges: Range[]): Range[] {
+  if (ranges.length === 0) return []
+  const common = ranges[0].cloneRange()
+  for (const range of ranges.slice(1)) {
+    if (range.compareBoundaryPoints(Range.START_TO_START, common) > 0) {
+      common.setStart(range.startContainer, range.startOffset)
+    }
+    if (range.compareBoundaryPoints(Range.END_TO_END, common) < 0) {
+      common.setEnd(range.endContainer, range.endOffset)
+    }
+  }
+  return common.collapsed ? [] : [common]
+}
+
 /** How long the highlights just hidden can be shown again from the toast */
 const UNDO_DELAY = 6000
 
@@ -77,6 +142,8 @@ function contains(rect: DOMRect, x: number, y: number): boolean {
  */
 export default function PassageMarks({ entries }: { entries: Entry[] }) {
   const panel = useRef<HTMLDivElement>(null)
+  // Accents the words of a record of the panel, or none
+  const showRecordRef = useRef<((entry?: Entry) => void) | undefined>(undefined)
   const [open, setOpen] = useState<Entry[]>([])
   const [help, setHelp] = useState(false)
   // Hidden from the panel a moment ago: the toast offers to undo it
@@ -107,8 +174,15 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
 
     const marks = findMarks(marked, content)
     if (marks.length === 0) return
-    // Words two records pick out are painted once
-    const painted = new Highlight(...marks.map(({ range }) => range))
+    // Words two records pick out are painted once, and again a step
+    // stronger for each record up to three
+    const ranges = marks.map(({ range }) => range)
+    const painted = new Highlight(...ranges)
+    const deeper = overlaps(ranges).map((pieces, index) => {
+      const layer = new Highlight(...pieces)
+      layer.priority = index + 1
+      return layer
+    })
 
     /**
      * The marks at a point of the window, and the rectangle of words it is
@@ -132,21 +206,23 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
       return at ? { under, at } : undefined
     }
 
-    // Under the mouse, a mark turns to the accent and the pointer to a
-    // hand: it can be pressed. Once a frame at most.
+    // Under the mouse, the words the marks there share turn to the accent
+    // and the pointer to a hand: they can be pressed. Once a frame at most.
     const hovered = new Highlight()
-    hovered.priority = 1
+    hovered.priority = DEPTHS.length + 1
 
     const root = content as HTMLElement
     // Painted while the highlights are on, at once as the setting changes
     const paint = () => {
       if (highlightsOn()) {
         CSS.highlights.set(HIGHLIGHT, painted)
+        DEPTHS.forEach((name, index) => CSS.highlights.set(name, deeper[index]))
         CSS.highlights.set(HOVERED, hovered)
         return
       }
-      CSS.highlights.delete(HIGHLIGHT)
-      CSS.highlights.delete(HOVERED)
+      for (const name of [HIGHLIGHT, ...DEPTHS, HOVERED]) {
+        CSS.highlights.delete(name)
+      }
       hovered.clear()
       root.style.cursor = ''
     }
@@ -156,19 +232,28 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
       attributeFilter: [readingSettings.highlights.attribute],
     })
     let frame = 0
-    // The marks pressed keep the accent while their panel is open
+    // The words pressed keep the accent while their panel is open; a record
+    // of the panel under the mouse or the focus takes it, its words whole
     let pressed: Range[] = []
     let pointed: Range[] = []
+    let record: Range[] = []
     const accent = () => {
       hovered.clear()
-      for (const range of [...pressed, ...pointed]) hovered.add(range)
+      const accented = record.length > 0 ? record : [...pressed, ...pointed]
+      for (const range of accented) hovered.add(range)
+    }
+    showRecordRef.current = (entry) => {
+      record = marks
+        .filter((mark) => mark.entry === entry)
+        .map(({ range }) => range)
+      accent()
     }
     const onMove = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse' || frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
         const found = marksAt(event)
-        pointed = found?.under.map(({ range }) => range) ?? []
+        pointed = shared(found?.under.map(({ range }) => range) ?? [])
         accent()
         root.style.cursor = found ? 'pointer' : ''
       })
@@ -176,6 +261,7 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
     const onToggle = () => {
       if (panel.current?.matches(':popover-open')) return
       pressed = []
+      record = []
       accent()
     }
 
@@ -186,7 +272,7 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
       const found = marksAt(event)
       if (!found || !panel.current) return
       const { under, at } = found
-      pressed = under.map(({ range }) => range)
+      pressed = shared(under.map(({ range }) => range))
       accent()
 
       setOpen([...new Set(under.map(({ entry }) => entry))])
@@ -208,13 +294,15 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
     const element = panel.current
     return () => {
       element?.removeEventListener('toggle', onToggle)
+      showRecordRef.current = undefined
       document.removeEventListener('click', onClick)
       document.removeEventListener('pointermove', onMove)
       setting.disconnect()
       cancelAnimationFrame(frame)
       root.style.cursor = ''
-      CSS.highlights.delete(HIGHLIGHT)
-      CSS.highlights.delete(HOVERED)
+      for (const name of [HIGHLIGHT, ...DEPTHS, HOVERED]) {
+        CSS.highlights.delete(name)
+      }
     }
   }, [entries])
 
@@ -241,7 +329,13 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
         </button>
         <ul className="list-none p-0">
           {open.map((entry) => (
-            <li key={entry.uri}>
+            <li
+              key={entry.uri}
+              onPointerEnter={() => showRecordRef.current?.(entry)}
+              onPointerLeave={() => showRecordRef.current?.()}
+              onFocusIn={() => showRecordRef.current?.(entry)}
+              onFocusOut={() => showRecordRef.current?.()}
+            >
               <Byline entry={entry} />
               <EntryText entry={entry} />
             </li>

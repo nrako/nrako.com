@@ -85,6 +85,21 @@ test.describe('Marked passages', () => {
     expect(errors).toEqual([])
   })
 
+  test('words more passages pick out are painted a step stronger', async ({
+    page,
+  }) => {
+    await page.goto(POST)
+    await expect.poll(() => markedWords(page)).toHaveLength(6)
+    // Three passages on "its reading", two on what one other shares with it;
+    // the very same words twice are two deep from end to end
+    expect(await painted(page, 'passage-marks-2')).toEqual([
+      'date and ',
+      ' time',
+      'cites the works of its bibliography',
+    ])
+    expect(await painted(page, 'passage-marks-3')).toEqual(['its reading'])
+  })
+
   test("the post's markup and text are the same with marks", async ({
     page,
   }) => {
@@ -125,21 +140,15 @@ test.describe('Marked passages', () => {
     // Under the words pressed
     const box = await panel(page).boundingBox()
     expect(box!.y).toBeGreaterThan(y)
-    // The words pressed keep the accent while it is open, and lose it after
-    const accented = () =>
-      page.evaluate(() =>
-        ([...(CSS.highlights.get('passage-marks-hover') ?? [])] as Range[]).map(
-          (range) => range.toString(),
-        ),
-      )
+    // The words the three share keep the accent while it is open
+    const accented = () => painted(page, 'passage-marks-hover')
     await page.mouse.move(1, 1)
-    await expect
-      .poll(accented)
-      .toEqual([
-        'shows its date and its reading time',
-        'its reading time',
-        'date and its reading',
-      ])
+    await expect.poll(accented).toEqual(['its reading'])
+    // A record of the panel under the mouse shows its own words, whole
+    await panel(page).locator('li', { hasText: 'Words of site on own' }).hover()
+    await expect.poll(accented).toEqual(['shows its date and its reading time'])
+    await page.mouse.move(1, 1)
+    await expect.poll(accented).toEqual(['its reading'])
 
     await panel(page).getByRole('button', { name: 'Close' }).click()
     await expect(panel(page)).toBeHidden()
