@@ -102,7 +102,7 @@ export default function ReadingSettings() {
   const [ready, setReady] = useState(false)
   const [values, setValues] = useState<ReadingValues>(defaults)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const popoverRef = useRef<HTMLDivElement>(null)
+  const popoverRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     setValues(readValues())
@@ -156,7 +156,7 @@ export default function ReadingSettings() {
       >
         <TextSize />
       </button>
-      <div
+      <dialog
         ref={popoverRef}
         popover="auto"
         id={READING_SETTINGS_ID}
@@ -190,7 +190,7 @@ export default function ReadingSettings() {
             ))}
           </fieldset>
         ))}
-      </div>
+      </dialog>
     </>
   )
 }

@@ -129,8 +129,16 @@ test.describe('Marked passages', () => {
 
     // Words within those of two other records: the three are listed
     const { x, y } = await middleOf(page, 'its reading time')
+    const scrolled = await page.evaluate(() => scrollY)
     await page.mouse.click(x, y)
-    await expect(panel(page)).toBeVisible()
+    await expect(
+      page.getByRole('dialog', { name: 'Annotations of these words' }),
+    ).toBeVisible()
+    // It takes the focus, as a dialog does, and the page stays where it is
+    await expect(
+      panel(page).getByRole('button', { name: 'Close' }),
+    ).toBeFocused()
+    expect(await page.evaluate(() => scrollY)).toBe(scrolled)
     await expect(panel(page).locator('li')).toHaveCount(3)
     await expect(panel(page)).toContainText('Words of site on own')
     await expect(panel(page)).toContainText('Words of stranger on liked')

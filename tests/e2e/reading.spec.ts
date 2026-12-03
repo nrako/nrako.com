@@ -24,6 +24,10 @@ test.describe('Reading settings', () => {
   }) => {
     await page.goto(PROSE_PAGE)
     const menu = await openMenu(page)
+    // A dialog that says what it is, not a box of controls
+    await expect(
+      page.getByRole('dialog', { name: 'Reading settings' }),
+    ).toBeVisible()
 
     const button = await page
       .getByRole('button', { name: 'Reading settings' })

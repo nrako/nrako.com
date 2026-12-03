@@ -151,7 +151,7 @@ export default function PassageMarks({
   /** Told how many records have words marked in the text */
   onMarked?: (count: number) => void
 }) {
-  const panel = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDialogElement>(null)
   // Accents the words of a record of the panel, or none
   const showRecordRef = useRef<((entry?: Entry) => void) | undefined>(undefined)
   const [open, setOpen] = useState<Entry[]>([])
@@ -297,15 +297,18 @@ export default function PassageMarks({
 
       setOpen([...new Set(under.map(({ entry }) => entry))])
       const element = panel.current
+      // Under the words pressed, in the page: it scrolls with them. Placed
+      // before it opens: a dialog takes the focus as it opens, and the
+      // window would scroll to where it was last.
+      element.style.left = `${at.left + scrollX}px`
+      element.style.top = `${at.bottom + scrollY + 6}px`
       element.showPopover()
-      // Under the words pressed, in the page: it scrolls with them
       const width = element.offsetWidth
       const left = Math.min(
         Math.max(at.right === undefined ? at.left : at.right - width, 8),
         document.documentElement.clientWidth - width - 8,
       )
       element.style.left = `${left + scrollX}px`
-      element.style.top = `${at.bottom + scrollY + 6}px`
     }
 
     const onClick = (event: MouseEvent) => {
@@ -394,7 +397,7 @@ export default function PassageMarks({
 
   return (
     <>
-      <div
+      <dialog
         ref={panel}
         popover="auto"
         className="passage-panel not-prose"
@@ -485,7 +488,7 @@ export default function PassageMarks({
             .
           </p>
         </footer>
-      </div>
+      </dialog>
       <output className="passage-toast">
         {undoable && (
           <>
