@@ -3,16 +3,16 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import TextSize from '@/components/icons/TextSize'
 import {
   applyReadingSetting,
+  READING_SETTINGS_ID,
   readReadingSetting,
   readingSettings,
   type ReadingBackground,
   type ReadingFont,
+  type ReadingHighlights,
   type ReadingSetting,
   type ReadingSize,
   type ReadingWeight,
 } from '@/lib/reading'
-
-const POPOVER_ID = 'reading-settings'
 
 interface Choice<Value> {
   value: Value
@@ -61,6 +61,15 @@ const groups = [
       { value: 'soft', label: 'Soft' },
     ] satisfies Choice<ReadingBackground>[],
   },
+  {
+    setting: 'highlights',
+    legend: 'Highlights',
+    sample: 'label',
+    choices: [
+      { value: 'on', label: 'On' },
+      { value: 'off', label: 'Off' },
+    ] satisfies Choice<ReadingHighlights>[],
+  },
 ] as const satisfies {
   setting: ReadingSetting
   legend: string
@@ -77,6 +86,17 @@ const defaults = Object.fromEntries(
   ]),
 ) as ReadingValues
 
+// What is set now: a setting can also be changed outside the menu (the
+// highlights, from the panel of a passage)
+function readValues(): ReadingValues {
+  return Object.fromEntries(
+    Object.keys(readingSettings).map((setting) => [
+      setting,
+      readReadingSetting(setting as ReadingSetting),
+    ]),
+  ) as ReadingValues
+}
+
 export default function ReadingSettings() {
   // Disabled until hydrated: without JavaScript nothing would apply a choice
   const [ready, setReady] = useState(false)
@@ -85,12 +105,7 @@ export default function ReadingSettings() {
   const popoverRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    setValues({
-      font: readReadingSetting('font'),
-      size: readReadingSetting('size'),
-      weight: readReadingSetting('weight'),
-      background: readReadingSetting('background'),
-    })
+    setValues(readValues())
     setReady(true)
   }, [])
 
@@ -102,6 +117,7 @@ export default function ReadingSettings() {
 
     const place = (event: Event) => {
       if ((event as ToggleEvent).newState !== 'open') return
+      setValues(readValues())
       if (!buttonRef.current) return
       const button = buttonRef.current.getBoundingClientRect()
       const root = document.documentElement
@@ -128,12 +144,12 @@ export default function ReadingSettings() {
       <button
         ref={buttonRef}
         type="button"
-        popoverTarget={POPOVER_ID}
+        popoverTarget={READING_SETTINGS_ID}
         disabled={!ready}
         aria-label="Reading settings"
         title={
           ready
-            ? 'Typeface, size, weight and background of the text'
+            ? 'Typeface, size, weight, background and highlights of the text'
             : 'Not available when JavaScript is disabled'
         }
         class="cursor-pointer disabled:cursor-default disabled:text-gray-500 [&:not(:disabled):hover]:text-red-600"
@@ -143,7 +159,7 @@ export default function ReadingSettings() {
       <div
         ref={popoverRef}
         popover="auto"
-        id={POPOVER_ID}
+        id={READING_SETTINGS_ID}
         class="reading-settings"
         aria-label="Reading settings"
       >

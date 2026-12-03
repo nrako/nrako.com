@@ -1,9 +1,13 @@
-// The reader's settings for the text: its typeface, its size, its weight
-// and its background. Each is an attribute on <html> (`data-reading-font`,
-// `data-reading-size`, `data-reading-weight`, `data-reading-background`),
-// absent for the default, and
+// The reader's settings for the text: its typeface, its size, its weight,
+// its background and whether the passages picked out are highlighted in it.
+// Each is an attribute on <html> (`data-reading-font`, `data-reading-size`,
+// `data-reading-weight`, `data-reading-background`,
+// `data-reading-highlights`), absent for the default, and
 // is kept in localStorage under the same name. `Layout.astro` sets them
 // before the page is drawn; `global.css` draws them.
+
+/** The `id` of the menu, which another island's button can open */
+export const READING_SETTINGS_ID = 'reading-settings'
 
 export const readingSettings = {
   font: {
@@ -30,6 +34,12 @@ export const readingSettings = {
     values: ['contrast', 'soft'],
     default: 'contrast',
   },
+  highlights: {
+    attribute: 'data-reading-highlights',
+    storageKey: 'reading-highlights',
+    values: ['on', 'off'],
+    default: 'on',
+  },
 } as const
 
 export type ReadingSetting = keyof typeof readingSettings
@@ -38,6 +48,8 @@ export type ReadingSize = (typeof readingSettings.size.values)[number]
 export type ReadingWeight = (typeof readingSettings.weight.values)[number]
 export type ReadingBackground =
   (typeof readingSettings.background.values)[number]
+export type ReadingHighlights =
+  (typeof readingSettings.highlights.values)[number]
 
 export function readReadingSetting(setting: ReadingSetting): string {
   const { attribute, default: fallback } = readingSettings[setting]

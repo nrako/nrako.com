@@ -228,4 +228,86 @@ test.describe('Marked passages', () => {
     ).toBeGreaterThan(0)
     await expect(panel(page)).toBeHidden()
   })
+
+  test('the highlights can be hidden, all of them, and shown again', async ({
+    page,
+  }) => {
+    await page.goto(POST)
+    await expect.poll(() => markedWords(page)).toHaveLength(3)
+
+    const { x, y } = await middleOf(page, 'its reading time')
+    await page.mouse.click(x, y)
+    await panel(page)
+      .getByRole('button', { name: 'Hide all highlights' })
+      .click()
+    await expect(panel(page)).toBeHidden()
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-reading-highlights',
+      'off',
+    )
+    await expect.poll(() => markedWords(page)).toEqual([])
+    // The toast undoes it, then hide them again
+    const toast = page.locator('.passage-toast')
+    await expect(toast).toContainText('Highlights hidden')
+    await toast.getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(() => markedWords(page)).toHaveLength(3)
+    await expect(toast).toBeHidden()
+    await page.mouse.click(x, y)
+    await panel(page)
+      .getByRole('button', { name: 'Hide all highlights' })
+      .click()
+    await expect.poll(() => markedWords(page)).toEqual([])
+    // Nothing to press where a mark was; the list under the post stays
+    await page.mouse.click(x, y)
+    await expect(panel(page)).toBeHidden()
+    await expect(page.locator('#reactions details summary')).toHaveText(
+      '7 passages picked out',
+    )
+
+    // The reading settings say so, and turn them back on
+    await page.getByRole('button', { name: 'Reading settings' }).click()
+    const menu = page.locator('#reading-settings')
+    const off = menu.getByRole('radio', { name: 'Off', exact: true })
+    const on = menu.getByRole('radio', { name: 'On', exact: true })
+    await expect(off).toBeChecked()
+    await menu
+      .locator('label')
+      .filter({ has: page.getByRole('radio', { name: 'On', exact: true }) })
+      .click()
+    await expect(on).toBeChecked()
+    await expect.poll(() => markedWords(page)).toHaveLength(3)
+    await expect(page.locator('html')).not.toHaveAttribute(
+      'data-reading-highlights',
+    )
+  })
+
+  test("the panel's help leads to the reading settings", async ({ page }) => {
+    await page.goto(POST)
+    await expect.poll(() => markedWords(page)).toHaveLength(3)
+    const { x, y } = await middleOf(page, 'its reading time')
+    await page.mouse.click(x, y)
+
+    const help = panel(page).getByRole('button', {
+      name: 'About the highlights',
+    })
+    await help.click()
+    await expect(help).toHaveAttribute('aria-expanded', 'true')
+    await panel(page)
+      .getByRole('button', { name: 'Open the reading settings' })
+      .click()
+    await expect(page.locator('#reading-settings')).toBeVisible()
+    await expect(panel(page)).toBeHidden()
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  })
+
+  test('hidden highlights stay hidden on the next page', async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('reading-highlights', 'off'),
+    )
+    await page.goto(POST)
+    await expect(page.locator('#reactions details summary')).toHaveText(
+      '7 passages picked out',
+    )
+    expect(await markedWords(page)).toEqual([])
+  })
 })

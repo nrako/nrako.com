@@ -450,13 +450,98 @@
   border-top: 1px solid var(--rule);
 }
 
+/* Closes the panel, in its corner, clear of the records */
 .passage-panel-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.25rem;
   color: var(--muted);
   cursor: pointer;
 }
 
 .passage-panel-close:hover {
   color: var(--accent);
+}
+
+.passage-panel ul {
+  padding-right: 1.5rem;
+}
+
+/* The site's own controls: under a rule, smaller and quieter than the
+   records */
+.passage-panel-footer {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.875em;
+}
+
+.passage-panel-footer div {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.passage-panel-footer button {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+/* A button that reads as one, quiet as the rest of the footer */
+.passage-panel-hide {
+  gap: 0.375rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.25rem;
+}
+
+/* The reading settings' own icon, which opens them, in the line that
+   names them */
+.passage-panel-footer .passage-panel-settings {
+  display: inline;
+  vertical-align: -0.125em;
+  color: var(--ink);
+}
+
+/* Says the highlights were hidden, and undoes it, for a few seconds */
+.passage-toast {
+  position: fixed;
+  bottom: calc(4rem + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--ink);
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.25);
+  color: var(--ground);
+  font-family: var(--type-text);
+  font-size: var(--size-meta);
+  translate: -50% 0;
+}
+
+.passage-toast:empty {
+  display: none;
+}
+
+.passage-toast button {
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.passage-panel-footer button:hover,
+.passage-panel-footer button[aria-expanded='true'] {
+  color: var(--accent);
+}
+
+.passage-panel-footer p {
+  margin-top: 0.25rem;
 }
 
 .site-footer {
@@ -562,12 +647,20 @@
 
 /* A row across the menu, its choices sharing the width */
 .reading-settings
-  fieldset:has([data-reading-font-sample], [data-reading-background-sample]) {
+  fieldset:has(
+    [data-reading-font-sample],
+    [data-reading-background-sample],
+    [data-reading-highlights-sample]
+  ) {
   grid-column: 1 / -1;
 }
 
 .reading-settings
-  :is([data-reading-font-sample], [data-reading-background-sample]) {
+  :is(
+    [data-reading-font-sample],
+    [data-reading-background-sample],
+    [data-reading-highlights-sample]
+  ) {
   flex: 1 1 0;
   text-align: center;
   white-space: nowrap;
