@@ -58,7 +58,15 @@ test('nothing in the sample is left unrendered', () => {
   assert.ok(!html.includes('unhandled'))
   // A link without a text, an element without content
   assert.deepEqual(html.match(/<a [^>]*><\/a>/g), null)
-  assert.deepEqual(html.match(/<div[^>]*><\/div>/g), null)
+  // (but the banner of a Bluesky account, which the page reads as its card
+  // opens)
+  assert.deepEqual(
+    html
+      .match(/<div[^>]*><\/div>/g)
+      ?.filter((div) => div !== '<div class="rich-link-card-banner"></div>') ??
+      [],
+    [],
+  )
   assert.ok(!html.includes('<p></p>'))
 })
 
@@ -76,6 +84,14 @@ const pieces: Record<string, RegExp> = {
     /<a href="https:\/\/en\.wikipedia\.org\/wiki\/Hypertext"[^>]*>Hypertext<\/a>/,
   'a DOI link': /<a href="https:\/\/doi\.org\/10\.1093\/comjnl\/27\.2\.97"/,
   'a GitHub link': /mystmd\/pull\/3083"[^>]*>jupyter/,
+  'a link to an article of the AT Protocol, with an image of the initials of its publication and its card':
+    /<span class="rich-link" data-source="standard-site" data-document="at:\/\/did:plc:ewvi7nxzyoun6zhxrhs64oiz\/site\.standard\.document\/3mik3bpclle25"><a href="https:\/\/atproto\.com\/blog\/kicking-off-the-atp-working-group"[^>]*><span class="rich-link-lead"><img class="rich-link-icon" src="data:image\/svg\+xml,[^"]+%3EAP%3C%2Ftext%3E[^"]*"[^>]*>working<\/span> group at the IETF<\/a><template class="rich-link-card-template"><div class="rich-link-card-title">Kicking off the ATP Working Group at the IETF<\/div><div class="rich-link-card-description">[^<]+<\/div><div class="rich-link-card-source">[^]*?<span>AT Protocol<\/span><time datetime="2026-04-02T04:00:00\.000Z">April 2, 2026<\/time><\/span><\/div><\/template><\/span>/,
+  'a link to a publication, with its icon':
+    /<a href="https:\/\/bskycheck\.com\/"[^>]*><span class="rich-link-lead"><img class="rich-link-icon" src="https:\/\/cdn\.bsky\.app\/img\/avatar_thumbnail\/plain\/did:plc:o47m2tapdigvkrb6cc46awi6\/[a-z2-7]+@jpeg" alt=""[^>]*>BSkyCheck<\/span><\/a><template class="rich-link-card-template"><div class="rich-link-card-title">BSkyCheck<\/div>/,
+  'a link with the card of its Open Graph tags, and no icon':
+    /<span class="rich-link" data-source="open-graph"><a href="https:\/\/github\.com\/jupyter-book\/mystmd\/pull\/3083"[^>]*>jupyter[^<]*<\/a><template class="rich-link-card-template"><img class="rich-link-card-image" src="https:\/\/opengraph\.githubassets\.com\/[^"]+" alt="" loading="lazy"/,
+  'a link to an account of Bluesky, with its avatar and the card of its profile, which the page completes':
+    /<span class="rich-link" data-source="bluesky-profile" data-did="did:plc:yk4dd2qkboz2yv6tpubpc6co"><a href="https:\/\/bsky\.app\/profile\/dholms\.at"[^>]*><span class="rich-link-lead"><img class="rich-link-icon" src="https:\/\/cdn\.bsky\.app\/img\/avatar_thumbnail\/plain\/did:plc:yk4dd2qkboz2yv6tpubpc6co\/[^"]+"[^>]*>an<\/span> account of Bluesky<\/a><template class="rich-link-card-template"><div class="rich-link-card-banner"><\/div><img class="rich-link-card-avatar"[^>]*><div class="rich-link-card-title">daniel holmgren 🫠<\/div><div class="rich-link-card-handle">@dholms\.at<\/div><div class="rich-link-card-source">/,
   'a note called twice': /id="user-content-fnref-short-2"/,
   'a note of two paragraphs':
     /<li id="user-content-fn-long">\s*<p>[^<]*<\/p>\s*<p>/,

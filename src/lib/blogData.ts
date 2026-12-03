@@ -22,6 +22,7 @@ import {
 import type { Messages, PostFrontmatter } from './processor.ts'
 import processor from './processor.ts'
 import { fetchPage } from './quotes.ts'
+import { fetchText } from './richLinks.ts'
 import type { PostSnippet } from './snippets.ts'
 import type { TableOfContentsEntry } from './tableOfContents.ts'
 
@@ -217,6 +218,8 @@ async function loadPost(file: PostFile, options: BlogOptions): Promise<Post> {
       fetchPage,
       // A post of Bluesky or of X is read from its network, or from its copy
       fetchJson,
+      // A link of the post shows what its page says it leads to
+      fetchText,
       loadCopy: (path) => readCopy(options.contentDir, file, path),
       // The dev server writes the copy a post wants and does not have
       saveCopy: options.writeCopies

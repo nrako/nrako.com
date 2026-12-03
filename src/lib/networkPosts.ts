@@ -6,9 +6,10 @@ import { formatDay } from './days.ts'
 import { countNoun, formatCount } from './intl.ts'
 import { once } from './once.ts'
 import type { Messages } from './processor.ts'
+import { signedInOnly } from './richLinkDetails.ts'
 
 /** Where a post is from, and how the place is named */
-const NETWORKS = { bluesky: 'Bluesky', x: 'X' } as const
+export const NETWORKS = { bluesky: 'Bluesky', x: 'X' } as const
 
 type Network = keyof typeof NETWORKS
 
@@ -177,7 +178,7 @@ type Unread =
   | 'unchecked'
 
 /** An address of the web, or nothing: what a post names is not trusted */
-function web(address: unknown): string | undefined {
+export function web(address: unknown): string | undefined {
   if (typeof address !== 'string' || !URL.canParse(address)) return undefined
   return /^https?:$/.test(new URL(address).protocol) ? address : undefined
 }
@@ -207,7 +208,7 @@ async function requestJson(address: string): Promise<Answer> {
 }
 
 /** The body of an answer that has one, or the reason it has none */
-function bodyOf({ status, body }: Answer): unknown {
+export function bodyOf({ status, body }: Answer): unknown {
   if (status < 200 || status > 299) throw new Error(`it answered ${status}`)
   if (typeof body !== 'object' || body === null) {
     throw new Error('it did not answer with JSON')
@@ -303,16 +304,6 @@ function blueskyBadge({ verification }: BlueskyAuthor): Badge | undefined {
     verifiedStatus === 'valid' || trustedVerifierStatus === 'valid'
   if (!verified) return undefined
   return verifier ? 'verifier' : 'verified'
-}
-
-/**
- * Whether an account asks that its posts be shown to signed-in accounts only
- * (`!no-unauthenticated`), which a page of the web cannot check of a reader.
- */
-function signedInOnly(author: BlueskyAuthor): boolean {
-  return (author.labels ?? []).some(
-    (label) => label.val === '!no-unauthenticated',
-  )
 }
 
 /**
@@ -709,6 +700,48 @@ function postOf(network: Network, answer: unknown): NetworkPost | Unread {
   return network === 'bluesky'
     ? fromBluesky(answer as BlueskyPost)
     : fromX(answer as XPost)
+}
+
+/** What a link to a post shows of it: who posted it, when, and its words */
+export interface PostSummary {
+  network: Network
+  name: string
+  handle?: string
+  avatar?: string
+  /** When it was posted, as its network writes it */
+  date: string
+  /** Its text without its links, which the summary does not lead to */
+  text: string
+  /** The `at://` address of a post of Bluesky, whose counts a page reads */
+  uri?: string
+}
+
+/**
+ * A post as its network has it now, or why it shows none (`gone`,
+ * `signed-in`). Rejects when the network cannot be read.
+ */
+export async function postSummary(
+  reference: Reference,
+  fetchJson: FetchJson,
+): Promise<PostSummary | Exclude<Unread, 'unchecked'>> {
+  const answer = await answerOf(reference, fetchJson)
+  if (answer === 'gone') return 'gone'
+  const post = postOf(reference.network, answer)
+  if (post === 'unchecked') throw new Error('it holds no post')
+  if (typeof post === 'string') return post
+  const { name, handle, avatar } = post.author
+  return {
+    network: post.network,
+    name,
+    handle,
+    avatar,
+    date: post.date,
+    text: post.text
+      .map(({ text }) => text)
+      .join('')
+      .trim(),
+    ...(post.network === 'bluesky' ? { uri: (answer as BlueskyPost).uri } : {}),
+  }
 }
 
 /*

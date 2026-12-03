@@ -44,6 +44,40 @@ shortened to what matters:
 - a DOI, <doi:10.1093/comjnl/27.2.97>;
 - a GitHub pull request, <https://github.com/jupyter-book/mystmd/pull/3083>.
 
+## Links that show where they lead
+
+A link to another site shows what it leads to when a reader points at it or
+reaches it with the keyboard: a card read from the page when the site was
+built. An article published on the AT Protocol, which the page says with its
+`standard.site` record, also has its publication's icon before its text, or
+the initials of its name when the publication has none: the
+[working group at the IETF](https://atproto.com/blog/kicking-off-the-atp-working-group)
+is an article of the AT Protocol's publication, and
+[BSkyCheck](https://bskycheck.com/) is a publication, at the root of its site.
+The pull request above, on GitHub, has the card its Open Graph tags describe,
+and no icon. A page that says nothing of itself, such as
+[the specification of HTTP/1.0](https://www.rfc-editor.org/rfc/rfc1945.html),
+keeps a plain link.
+
+More of them, as the sites they lead to describe themselves:
+
+- articles of other platforms of the Atmosphere, with their publication's
+  icon, [on pckt](https://tropopause.pckt.blog/get-in-friends-the-atmosphere-is-happening-q8sf9a9)
+  and [on Offprint](https://brittany-ellich.offprint.app/a/3mjpdo4ylyy23-why-im-betting-on-atproto-and-why-you-should-too),
+  or its initials, [the first steps of the PLC organization](https://blog.plcred.org/3mwlphq42d227);
+- publications at the root of their site, [The Tropopause](https://tropopause.pckt.blog/),
+  and [Blacksky](https://blackskyweb.xyz/), whose home page is a document of
+  its own;
+- [an account of Bluesky](https://bsky.app/profile/dholms.at), with its
+  avatar and the card of its profile, as Bluesky draws its head, and
+  [an account of X](https://x.com/bluesky), whose card is read from the
+  profile its page holds;
+- [a post of Bluesky](https://bsky.app/profile/dholms.at/post/3n3pp5ecxv227)
+  and [a post of X](https://x.com/elonmusk/status/1585341984679469056), read
+  from their network: who posted it and the first lines of its text;
+- pages that only have Open Graph tags, [an essay](https://overreacted.io/open-social/)
+  and [a platform's home page](https://leaflet.pub/).
+
 ## Notes
 
 A note is a number in the text and its body at the foot of the post.[^short]

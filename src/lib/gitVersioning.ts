@@ -15,6 +15,7 @@ import {
 } from './postFiles.ts'
 import processor, { withoutSiteKeys } from './processor.ts'
 import { fetchPage } from './quotes.ts'
+import { fetchText } from './richLinks.ts'
 
 export interface CommitInfo {
   sha: string
@@ -420,6 +421,8 @@ async function loadPostAtVersion(
       // A post of Bluesky or of X is read from its network, or from the copy
       // the post has now
       fetchJson,
+      // A link shows what its page says it leads to, as it is now
+      fetchText,
       loadCopy: (path) =>
         current ? readCopy(options.contentDir, current, path) : undefined,
     })

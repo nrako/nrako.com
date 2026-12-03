@@ -1,0 +1,196 @@
+---
+/**
+ * Shows the card of a rich link (`lib/richLinks.ts`) under it, on hover and
+ * on keyboard focus. Each card waits in a `<template>` beside its link and
+ * is set at the end of the page as a popover, out of the post's text. Its
+ * images are lazy: a browser asks for them once the card is shown. What
+ * changes after the build (`lib/richLinkDetails.ts`) is read as the card
+ * first opens; until it answers, and when it does not, the card is what the
+ * build wrote. Without this script a rich link is a link with its icon.
+ */
+---
+
+<script>
+  import {
+    detailsAddress,
+    detailsOf,
+    type Details,
+  } from '@/lib/richLinkDetails'
+
+  /** How long the pointer may take to go from a link to its card */
+  const LEAVE_DELAY = 150
+
+  function element(
+    tag: string,
+    className: string,
+    ...children: (Node | string)[]
+  ) {
+    const created = document.createElement(tag)
+    created.className = className
+    created.append(...children)
+    return created
+  }
+
+  /** Adds to a card what its subject says now, as text, before its source */
+  function add(card: HTMLElement, details: Details) {
+    const { banner, counts, description, recommendations } = details
+    const source = card.querySelector('.rich-link-card-source')
+    if (banner) {
+      const image = new Image()
+      image.alt = ''
+      image.referrerPolicy = 'no-referrer'
+      image.src = banner
+      card.querySelector('.rich-link-card-banner')?.replaceChildren(image)
+    }
+    if (counts?.length) {
+      const row = counts.map(({ value, noun }) =>
+        element('span', '', element('b', '', value), ` ${noun}`),
+      )
+      source?.before(element('div', 'rich-link-card-counts', ...row))
+    }
+    if (description) {
+      source?.before(element('div', 'rich-link-card-description', description))
+    }
+    if (recommendations) {
+      const heart = element('span', '', '♡')
+      heart.ariaHidden = 'true'
+      const words = ` ${recommendations.noun}`
+      card
+        .querySelector('.rich-link-card-where')
+        ?.append(
+          element(
+            'span',
+            'rich-link-card-recommends',
+            heart,
+            ` ${recommendations.value}`,
+            element('span', 'rich-link-card-words', words),
+          ),
+        )
+    }
+  }
+
+  /** What a card adds, read from where its link says */
+  async function details(link: HTMLElement, address: string) {
+    const response = await fetch(address, {
+      signal: AbortSignal.timeout(10_000),
+    })
+    if (!response.ok) throw new Error(`it answered ${response.status}`)
+    return detailsOf(link.dataset, await response.json())
+  }
+
+  const cards: HTMLElement[] = []
+
+  function close(card: HTMLElement) {
+    if (card.matches(':popover-open')) card.hidePopover()
+  }
+
+  // A touch is no hover, and closes what is open. Safari on iOS follows a
+  // long press on a link, which previews it, with the events of a mouse on
+  // it: a mouse hovers once it has moved since the last touch
+  let touched = false
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.pointerType === 'mouse') return
+      touched = true
+      cards.forEach(close)
+    },
+    true,
+  )
+  document.addEventListener(
+    'pointermove',
+    (event) => {
+      if (event.pointerType === 'mouse') touched = false
+    },
+    true,
+  )
+
+  for (const wrapper of document.querySelectorAll<HTMLElement>(
+    '.post-content .rich-link',
+  )) {
+    const link = wrapper.querySelector<HTMLAnchorElement>(':scope > a')
+    const template =
+      wrapper.querySelector<HTMLTemplateElement>(':scope > template')
+    if (!link || !template) continue
+
+    const card = element(
+      'div',
+      'rich-link-card',
+      template.content.cloneNode(true),
+    )
+    card.id = `rich-link-card-${cards.length}`
+    card.dataset.source = wrapper.dataset.source
+    card.popover = 'manual'
+    // An image that fails is taken out of the card; `error` does not bubble
+    card.addEventListener(
+      'error',
+      (event) => {
+        if (event.target instanceof HTMLImageElement) event.target.remove()
+      },
+      true,
+    )
+    document.body.append(card)
+    cards.push(card)
+    // A screen reader says what the link leads to after its name
+    link.setAttribute('aria-describedby', card.id)
+
+    // What changed since the build, read once, as the card first opens
+    const address = detailsAddress(wrapper.dataset)
+    if (address) {
+      card.addEventListener(
+        'beforetoggle',
+        () => {
+          details(wrapper, address).then(
+            (read) => add(card, read),
+            (error: unknown) => {
+              console.warn(
+                `What the card of ${link.href} says now could not be read:`,
+                error,
+              )
+            },
+          )
+        },
+        { once: true },
+      )
+    }
+
+    let leaving: number | undefined
+    const stay = () => clearTimeout(leaving)
+    const leave = () => {
+      stay()
+      leaving = window.setTimeout(() => close(card), LEAVE_DELAY)
+    }
+    const open = () => {
+      stay()
+      if (card.matches(':popover-open')) return
+      cards.forEach(close)
+      card.showPopover()
+      // Under the line the link ends on, in the page: it scrolls with it
+      const at =
+        [...link.getClientRects()].at(-1) ?? link.getBoundingClientRect()
+      const room = document.documentElement.clientWidth - card.offsetWidth - 8
+      card.style.left = `${Math.min(Math.max(at.left, 8), room) + scrollX}px`
+      card.style.top = `${at.bottom + scrollY + 6}px`
+    }
+
+    // A mouse that hovers only: a tap follows the link
+    link.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse' && !touched) open()
+    })
+    link.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'mouse') leave()
+    })
+    card.addEventListener('pointerenter', stay)
+    card.addEventListener('pointerleave', leave)
+    // The keyboard's focus, not the one a press gives
+    link.addEventListener('focus', () => {
+      if (link.matches(':focus-visible')) open()
+    })
+    link.addEventListener('blur', () => close(card))
+    link.addEventListener('click', () => close(card))
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') cards.forEach(close)
+  })
+</script>

@@ -60,6 +60,7 @@ import {
   resolveQuotes,
   type FetchPage,
 } from './quotes.ts'
+import { resolveRichLinks, type FetchText } from './richLinks.ts'
 import { snippetDirective, snippetsTransform } from './snippets.ts'
 import {
   rehypeTableOfContents,
@@ -76,8 +77,13 @@ export type ParseOptions = Pick<
   address?: string
   /** Reads a page of the web: the one a quote is read from */
   fetchPage?: FetchPage
-  /** Asks an address for JSON: the one a post of Bluesky or of X is read from */
+  /**
+   * Asks an address for JSON: the one a post of Bluesky or of X is read
+   * from, and the records of the pages the post links to
+   */
   fetchJson?: FetchJson
+  /** Reads an address as text: the publication a domain declares */
+  fetchText?: FetchText
   /** Reads the copy of a post of Bluesky or of X, from the posts' directory */
   loadCopy?: LoadCopy
   /** Writes the copy a post of Bluesky or of X wants and does not have */
@@ -303,6 +309,13 @@ async function parse(text: string, options: ParseOptions) {
     .runSync(mdastPre, file)
 
   reportMessages(file, messages)
+  // Once MyST has written its short links (`wiki:`, `doi:`, `owner/repo#1`)
+  // as the addresses they lead to
+  await resolveRichLinks(mdastPre, messages, {
+    fetchPage: options.fetchPage,
+    fetchJson: options.fetchJson,
+    fetchText: options.fetchText,
+  })
   crossReferencesTransform(mdastPre)
   const snippets = snippetsTransform(mdastPre, options.address)
   quotesTransform(mdastPre)

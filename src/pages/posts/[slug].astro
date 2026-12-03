@@ -5,6 +5,7 @@ import AtTags from '@/components/AtTags.astro'
 import DialogMessages from '@/components/DialogMessages.astro'
 import PostHeader from '@/components/PostHeader.astro'
 import TableOfContents from '@/components/TableOfContents.astro'
+import RichLinks from '@/components/RichLinks.astro'
 import PostLinks from '@/components/PostLinks.astro'
 import PostReactions from '@/components/PostReactions.astro'
 import { getPost, getPosts, defaultOptions as options } from '@/lib/blogData'
@@ -85,4 +86,5 @@ if (displayMessages) {
       />
     </div>
   </article>
+  <RichLinks />
 </Layout>

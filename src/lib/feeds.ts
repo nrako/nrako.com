@@ -239,6 +239,8 @@ function demoNotice(demo: Element): Element {
  *   the picture of the organization they are affiliated with and the one of
  *   the page it links to, which are drawn by the styles and say nothing, are
  *   left out;
+ * - the icon of a rich link, and its card, which only a pointer or the
+ *   keyboard opens, are left out: the link is a link;
  * - every address is absolute, a link within the post included.
  */
 export function feedContent(html: string, address: string): string {
@@ -250,7 +252,7 @@ export function feedContent(html: string, address: string): string {
   }
 
   const unread =
-    '.snippet-alone, .snippet-tablist, script, style, template, a[aria-hidden="true"], .network-post-avatar, .network-post-affiliation, .network-post-badge, .network-post-card img'
+    '.snippet-alone, .snippet-tablist, script, style, template, a[aria-hidden="true"], .network-post-avatar, .network-post-affiliation, .network-post-badge, .network-post-card img, .rich-link-icon'
   for (const element of document.querySelectorAll(unread)) element.remove()
 
   for (const link of document.querySelectorAll('a[aria-label]')) {
