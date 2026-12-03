@@ -85,6 +85,11 @@ export interface Entry {
   text?: string
   /** Where it is read, off the site */
   url: string
+  /**
+   * Its passages are also marked in the post's text: the site's own, and
+   * those of a record the site's account likes. Only of a passage shown.
+   */
+  marked?: true
 }
 
 /** Who the site's account trusts, from its own records */
@@ -577,6 +582,19 @@ export function isTrusted(
   )
 }
 
+/**
+ * Whether a shown record's passages are also marked in the post's text: the
+ * site's own, and anyone else's only while the site's account likes it,
+ * a followed account's included
+ */
+export function isMarked(
+  record: { uri: string; author: string },
+  siteDid: string,
+  trust: Trust,
+): boolean {
+  return record.author === siteDid || trust.liked.has(record.uri)
+}
+
 /** Who these accounts are, as Bluesky knows them */
 async function profiles(
   read: Read,
@@ -735,9 +753,9 @@ export async function readMentions(
   const follows = server
     ? await readFollows(read, server, subject.siteDid)
     : new Set<string>()
-  const needLike = candidates.filter(
-    ({ author }) => author !== subject.siteDid && !follows.has(author),
-  )
+  // A followed account's record shows without a like, and is marked with
+  // one: every record but the site's own needs its likes read
+  const needLike = candidates.filter(({ author }) => author !== subject.siteDid)
   const times = needLike.map(
     ({ uri }) => tidTime(parseAtUri(uri).rkey) ?? Number.NEGATIVE_INFINITY,
   )
@@ -789,13 +807,18 @@ export async function readMentions(
     if (troubled.has(new URL(server).origin)) servers?.forget(did)
   }
 
+  const shown = entries.filter(trusted).sort(newestFirst)
+  for (const entry of shown) {
+    if (isMarked(entry, subject.siteDid, trust)) entry.marked = true
+  }
+
   return {
     mentions:
       mentioning || ofDocument
         ? new Set([...(mentioning ?? []), ...(ofDocument ?? [])]).size
         : undefined,
     recommendations: recommending?.size,
-    shown: entries.filter(trusted).sort(newestFirst),
+    shown,
     waiting: [
       ...entries.filter((entry) => !trusted(entry)),
       ...waitingNotes,

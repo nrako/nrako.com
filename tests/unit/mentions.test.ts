@@ -342,6 +342,8 @@ test('a like makes a record show, and nothing else', async () => {
   assert.ok(shown.some(({ uri }) => uri === strangerPost))
   const note = shown.find(({ uri }) => uri === strangerNote)
   assert.equal(note?.text, 'Unvalidated words')
+  // And marked in the post's text, as the like says
+  assert.equal(note?.marked, true)
   assert.deepEqual(waiting, [])
 })
 
@@ -360,17 +362,56 @@ test('likes are read back to the oldest record that needs one', async () => {
   assert.ok(!asked.some((address) => address.includes(`cursor=${OLD_KEY}`)))
 })
 
-test('no like is read when every passage is trusted already', async () => {
+test("no like is read when every passage is the site's own", async () => {
   const { fetch, asked } = services(
     routes({
       [`${C}/xrpc/blue.microcosm.links.getBacklinks?${q({ subject: PAGE, source: 'at.margin.note:target.source', limit: '100' })}`]:
         { records: [{ did: SITE, rkey: KEY }] },
+      [`https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?${q({ q: '*', url: PAGE, limit: '100' })}`]:
+        { posts: [post(SITE, 'announce', PAGE)] },
       [`https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?${q({ q: '*', url: VERSION, limit: '100' })}`]:
         { posts: [] },
     }),
   )
-  await readMentions(fetch, subject)
+  const { shown } = await readMentions(fetch, subject)
+  assert.equal(shown[0]?.marked, true)
   assert.ok(!asked.some((address) => address.includes('like')))
+})
+
+const friendPost = `at://${FRIEND}/app.bsky.feed.post/${KEY}`
+
+test("the site's own passages are marked without a like, a followed account's only with one", async () => {
+  const { fetch, asked } = services(routes())
+  const { shown } = await readMentions(fetch, subject)
+  const marked = (uri: string) => shown.find((entry) => entry.uri === uri)
+  assert.equal(marked(`at://${SITE}/at.margin.note/${KEY}`)?.marked, true)
+  // Shown, since the site follows its author, and not marked
+  assert.ok(marked(friendPost))
+  assert.equal(marked(friendPost)?.marked, undefined)
+  // Only strangers would need a like to show: the likes are read for the
+  // followed account's passage all the same
+  assert.ok(asked.some((address) => address.includes('app.bsky.feed.like')))
+
+  const liked = routes({
+    [`${C}/xrpc/blue.microcosm.links.getBacklinks?${q({ subject: PAGE, source: 'at.margin.note:target.source', limit: '100' })}`]:
+      { records: [{ did: SITE, rkey: KEY }] },
+    [`https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?${q({ q: '*', url: VERSION, limit: '100' })}`]:
+      { posts: [] },
+    [`${PDS}/xrpc/com.atproto.repo.listRecords?${q({ repo: SITE, collection: 'app.bsky.feed.like', limit: '100' })}`]:
+      {
+        records: [
+          {
+            uri: `at://${SITE}/app.bsky.feed.like/${KEY}`,
+            value: { subject: { uri: friendPost } },
+          },
+        ],
+      },
+  })
+  const withLike = await readMentions(services(liked).fetch, subject)
+  assert.equal(
+    withLike.shown.find((entry) => entry.uri === friendPost)?.marked,
+    true,
+  )
 })
 
 test('what can be read shows when a source cannot be', async () => {
