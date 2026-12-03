@@ -18,6 +18,7 @@
       "runtimeExecutable": "env",
       "runtimeArgs": [
         "POSTS_DIR=tests/fixtures/posts",
+        "MENTIONS_DIR=tests/fixtures/mentions",
         "pnpm",
         "run",
         "dev",

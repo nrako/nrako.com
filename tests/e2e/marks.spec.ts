@@ -1,62 +1,32 @@
-import type { Entry, MentionsAnswer } from '../../src/lib/mentions'
+import type { MentionsAnswer } from '../../src/lib/mentions'
+import fixture from '../fixtures/mentions/fixture-post.json' with { type: 'json' }
 import { expect, skipWithoutFixturePosts, test, type Page } from './fixtures'
 
 const SLUG = 'fixture-post'
 const POST = `/posts/${SLUG}`
 const SITE = 'did:plc:site'
-const FRIEND = 'did:plc:friend'
-const STRANGER = 'did:plc:stranger'
-
-function entry(
-  author: string,
-  key: string,
-  passages: Entry['passages'],
-  more: Partial<Entry> = {},
-): Entry {
-  const name = author.slice('did:plc:'.length)
-  return {
-    uri: `at://${author}/at.margin.note/${key}`,
-    source: 'margin.at',
-    author,
-    handle: `${name}.example`,
-    displayName: name,
-    createdAt: '2026-12-01T10:00:00Z',
-    passages,
-    text: `Words of ${name} on ${key}`,
-    url: `https://margin.at/at/${author}/${key}`,
-    ...more,
-  }
-}
 
 /**
- * The site's answer: which passages are marked is the endpoint's rule,
- * tested with it; the page marks what it is told
+ * The site's answer, which the dev server also serves with `MENTIONS_DIR`
+ * (`astro-dev-fixtures`). Which passages are marked is the endpoint's rule,
+ * tested with it; the page marks what it is told. Of those marked, a
+ * stranger's and a reader's overlap the site's own words, a reader picks
+ * out the very words of another of the site's, one is no longer in the
+ * post, one is found first in the title, one is a link and one a snippet's
+ * button, which is not painted; a followed account's is not marked.
  */
-const answer: MentionsAnswer = {
-  mentions: 7,
-  shown: [
-    // The site's own, and a liked record on words within them
-    entry(SITE, 'own', [{ start: 'shows its date and its reading time' }], {
-      marked: true,
-    }),
-    entry(STRANGER, 'liked', [{ start: 'its reading time' }], {
-      marked: true,
-    }),
-    // A followed account that is not liked: listed only
-    entry(FRIEND, 'followed', [{ start: 'A post can set math' }]),
-    // Words the post no longer has, and words a browser finds first in the
-    // title: nowhere in the text to mark
-    entry(SITE, 'edited', [{ start: 'words the post no longer has' }], {
-      marked: true,
-    }),
-    entry(SITE, 'title', [{ start: 'Fixture post' }], { marked: true }),
-    // A link, and a snippet's button, whose words are not painted
-    entry(SITE, 'link', [{ prefix: 'Outside', start: 'Example 1' }], {
-      marked: true,
-    }),
-    entry(SITE, 'demo', [{ start: 'Press', suffix: '0' }], { marked: true }),
-  ],
-  readAt: '2026-12-02T12:00:00.000Z',
+const answer = fixture as MentionsAnswer
+
+/** The words painted under a highlight, their spaces plain */
+function painted(page: Page, name: string) {
+  return page.evaluate((name) => {
+    const marks = CSS.highlights.get(name)
+    return marks
+      ? ([...marks] as Range[]).map((range) =>
+          range.toString().replace(/\s/g, ' '),
+        )
+      : []
+  }, name)
 }
 
 /**
@@ -64,14 +34,7 @@ const answer: MentionsAnswer = {
  * plain (a reference's number is after a no-break space)
  */
 function markedWords(page: Page) {
-  return page.evaluate(() => {
-    const marks = CSS.highlights.get('passage-marks')
-    return marks
-      ? ([...marks] as Range[]).map((range) =>
-          range.toString().replace(/\s/g, ' '),
-        )
-      : []
-  })
+  return painted(page, 'passage-marks')
 }
 
 /** The middle of the first line of marked words, in the window */
@@ -110,11 +73,14 @@ test.describe('Marked passages', () => {
       .toEqual([
         'shows its date and its reading time',
         'its reading time',
+        'date and its reading',
         'Example 1',
+        'cites the works of its bibliography',
+        'cites the works of its bibliography',
       ])
     // Every passage shown is still listed under the post
     await expect(page.locator('#reactions details summary')).toHaveText(
-      '7 passages picked out',
+      '10 passages picked out',
     )
     expect(errors).toEqual([])
   })
@@ -123,7 +89,7 @@ test.describe('Marked passages', () => {
     page,
   }) => {
     await page.goto(POST)
-    await expect.poll(() => markedWords(page)).toHaveLength(3)
+    await expect.poll(() => markedWords(page)).toHaveLength(6)
     const marked = await page.locator('.post-content').innerHTML()
     const copied = await page.evaluate(() => {
       const paragraph = [...document.querySelectorAll('.post-content p')].find(
@@ -143,15 +109,16 @@ test.describe('Marked passages', () => {
 
   test('a press on a mark says who picked the words out', async ({ page }) => {
     await page.goto(POST)
-    await expect.poll(() => markedWords(page)).toHaveLength(3)
+    await expect.poll(() => markedWords(page)).toHaveLength(6)
 
-    // Words within those of another record: both are listed
+    // Words within those of two other records: the three are listed
     const { x, y } = await middleOf(page, 'its reading time')
     await page.mouse.click(x, y)
     await expect(panel(page)).toBeVisible()
-    await expect(panel(page).locator('li')).toHaveCount(2)
+    await expect(panel(page).locator('li')).toHaveCount(3)
     await expect(panel(page)).toContainText('Words of site on own')
     await expect(panel(page)).toContainText('Words of stranger on liked')
+    await expect(panel(page)).toContainText('Words of reader on across')
     await expect(
       panel(page).getByRole('link', { name: 'margin.at' }).first(),
     ).toHaveAttribute('href', `https://margin.at/at/${SITE}/own`)
@@ -168,7 +135,11 @@ test.describe('Marked passages', () => {
     await page.mouse.move(1, 1)
     await expect
       .poll(accented)
-      .toEqual(['shows its date and its reading time', 'its reading time'])
+      .toEqual([
+        'shows its date and its reading time',
+        'its reading time',
+        'date and its reading',
+      ])
 
     await panel(page).getByRole('button', { name: 'Close' }).click()
     await expect(panel(page)).toBeHidden()
@@ -201,7 +172,7 @@ test.describe('Marked passages', () => {
     page,
   }) => {
     await page.goto(POST)
-    await expect.poll(() => markedWords(page)).toHaveLength(3)
+    await expect.poll(() => markedWords(page)).toHaveLength(6)
 
     // The button's words are picked out, and not painted: it only presses
     await page.locator('#fixture-press').click()
@@ -216,7 +187,7 @@ test.describe('Marked passages', () => {
 
   test('selecting marked text opens nothing', async ({ page }) => {
     await page.goto(POST)
-    await expect.poll(() => markedWords(page)).toHaveLength(3)
+    await expect.poll(() => markedWords(page)).toHaveLength(6)
 
     const { x, y } = await middleOf(page, 'its reading time')
     await page.mouse.move(x - 40, y)
@@ -233,7 +204,7 @@ test.describe('Marked passages', () => {
     page,
   }) => {
     await page.goto(POST)
-    await expect.poll(() => markedWords(page)).toHaveLength(3)
+    await expect.poll(() => markedWords(page)).toHaveLength(6)
 
     const { x, y } = await middleOf(page, 'its reading time')
     await page.mouse.click(x, y)
@@ -250,7 +221,7 @@ test.describe('Marked passages', () => {
     const toast = page.locator('.passage-toast')
     await expect(toast).toContainText('Highlights hidden')
     await toast.getByRole('button', { name: 'Undo' }).click()
-    await expect.poll(() => markedWords(page)).toHaveLength(3)
+    await expect.poll(() => markedWords(page)).toHaveLength(6)
     await expect(toast).toBeHidden()
     await page.mouse.click(x, y)
     await panel(page)
@@ -261,7 +232,7 @@ test.describe('Marked passages', () => {
     await page.mouse.click(x, y)
     await expect(panel(page)).toBeHidden()
     await expect(page.locator('#reactions details summary')).toHaveText(
-      '7 passages picked out',
+      '10 passages picked out',
     )
 
     // The reading settings say so, and turn them back on
@@ -275,7 +246,7 @@ test.describe('Marked passages', () => {
       .filter({ has: page.getByRole('radio', { name: 'On', exact: true }) })
       .click()
     await expect(on).toBeChecked()
-    await expect.poll(() => markedWords(page)).toHaveLength(3)
+    await expect.poll(() => markedWords(page)).toHaveLength(6)
     await expect(page.locator('html')).not.toHaveAttribute(
       'data-reading-highlights',
     )
@@ -283,7 +254,7 @@ test.describe('Marked passages', () => {
 
   test("the panel's help leads to the reading settings", async ({ page }) => {
     await page.goto(POST)
-    await expect.poll(() => markedWords(page)).toHaveLength(3)
+    await expect.poll(() => markedWords(page)).toHaveLength(6)
     const { x, y } = await middleOf(page, 'its reading time')
     await page.mouse.click(x, y)
 
@@ -306,7 +277,7 @@ test.describe('Marked passages', () => {
     )
     await page.goto(POST)
     await expect(page.locator('#reactions details summary')).toHaveText(
-      '7 passages picked out',
+      '10 passages picked out',
     )
     expect(await markedWords(page)).toEqual([])
   })

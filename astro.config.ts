@@ -1,9 +1,46 @@
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+
 import cloudflare from '@astrojs/cloudflare'
 import preact from '@astrojs/preact'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'astro/config'
+import type { Plugin } from 'vite'
 
 import { SITE_URL } from './src/lib/site.ts'
+
+/**
+ * With `MENTIONS_DIR`, the dev server answers `/api/mentions/<slug>` with
+ * `<slug>.json` of that directory, and a 404 for a slug it has none of,
+ * instead of asking the mentions Worker: what a page shows of the mentions
+ * is then drawn from data written by hand, as the e2e tests draw it.
+ */
+const mentionsDir = process.env.MENTIONS_DIR
+const mentionsFixtures: Plugin = {
+  name: 'mentions-fixtures',
+  apply: 'serve',
+  configureServer(server) {
+    if (!mentionsDir) return
+    server.middlewares.use('/api/mentions/', (request, response) => {
+      const slug = (request.url ?? '').replace(/^\//, '').split('?')[0]
+      // A slug names a file of the directory, never a path out of it
+      const file = /^[\w-]+$/.test(slug)
+        ? resolve(mentionsDir, `${slug}.json`)
+        : ''
+      readFile(file, 'utf8').then(
+        (body) => {
+          response.statusCode = 200
+          response.setHeader('content-type', 'application/json')
+          response.end(body)
+        },
+        () => {
+          response.statusCode = 404
+          response.end()
+        },
+      )
+    })
+  },
+}
 
 // https://astro.build/config
 export default defineConfig({
@@ -71,9 +108,10 @@ export default defineConfig({
 
   vite: {
     // Tailwind CSS v4
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), mentionsFixtures],
     // In dev, the mentions Worker (`pnpm run mentions:dev`) answers /api,
-    // as it does before the site once deployed
+    // as it does before the site once deployed, unless `MENTIONS_DIR` holds
+    // its answers
     server: { proxy: { '/api': 'http://localhost:8790' } },
   },
 })

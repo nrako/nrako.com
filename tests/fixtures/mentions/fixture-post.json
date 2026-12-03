@@ -1,0 +1,167 @@
+{
+  "mentions": 10,
+  "shown": [
+    {
+      "uri": "at://did:plc:site/at.margin.note/own",
+      "source": "margin.at",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "passages": [
+        {
+          "start": "shows its date and its reading time"
+        }
+      ],
+      "text": "Words of site on own",
+      "url": "https://margin.at/at/did:plc:site/own",
+      "marked": true
+    },
+    {
+      "uri": "at://did:plc:stranger/at.margin.note/liked",
+      "source": "margin.at",
+      "author": "did:plc:stranger",
+      "handle": "stranger.example",
+      "displayName": "stranger",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "passages": [
+        {
+          "start": "its reading time"
+        }
+      ],
+      "text": "Words of stranger on liked",
+      "url": "https://margin.at/at/did:plc:stranger/liked",
+      "marked": true
+    },
+    {
+      "uri": "at://did:plc:reader/at.margin.note/across",
+      "source": "margin.at",
+      "author": "did:plc:reader",
+      "handle": "reader.example",
+      "displayName": "reader",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "passages": [
+        {
+          "start": "date and its reading"
+        }
+      ],
+      "text": "Words of reader on across",
+      "url": "https://margin.at/at/did:plc:reader/across",
+      "marked": true
+    },
+    {
+      "uri": "at://did:plc:friend/at.margin.note/followed",
+      "source": "margin.at",
+      "author": "did:plc:friend",
+      "handle": "friend.example",
+      "displayName": "friend",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "passages": [
+        {
+          "start": "A post can set math"
+        }
+      ],
+      "text": "Words of friend on followed",
+      "url": "https://margin.at/at/did:plc:friend/followed"
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/edited",
+      "source": "margin.at",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "passages": [
+        {
+          "start": "words the post no longer has"
+        }
+      ],
+      "text": "Words of site on edited",
+      "url": "https://margin.at/at/did:plc:site/edited",
+      "marked": true
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/title",
+      "source": "margin.at",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "passages": [
+        {
+          "start": "Fixture post"
+        }
+      ],
+      "text": "Words of site on title",
+      "url": "https://margin.at/at/did:plc:site/title",
+      "marked": true
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/link",
+      "source": "margin.at",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "passages": [
+        {
+          "prefix": "Outside",
+          "start": "Example 1"
+        }
+      ],
+      "text": "Words of site on link",
+      "url": "https://margin.at/at/did:plc:site/link",
+      "marked": true
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/demo",
+      "source": "margin.at",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "passages": [
+        {
+          "start": "Press",
+          "suffix": "0"
+        }
+      ],
+      "text": "Words of site on demo",
+      "url": "https://margin.at/at/did:plc:site/demo",
+      "marked": true
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/cites",
+      "source": "margin.at",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "passages": [
+        {
+          "start": "cites the works of its bibliography"
+        }
+      ],
+      "text": "Words of site on cites",
+      "url": "https://margin.at/at/did:plc:site/cites",
+      "marked": true
+    },
+    {
+      "uri": "at://did:plc:reader/at.margin.note/same",
+      "source": "margin.at",
+      "author": "did:plc:reader",
+      "handle": "reader.example",
+      "displayName": "reader",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "passages": [
+        {
+          "start": "cites the works of its bibliography"
+        }
+      ],
+      "text": "Words of reader on same",
+      "url": "https://margin.at/at/did:plc:reader/same",
+      "marked": true
+    }
+  ],
+  "readAt": "2026-12-02T12:00:00.000Z"
+}
