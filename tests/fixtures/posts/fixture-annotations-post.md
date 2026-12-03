@@ -49,7 +49,8 @@ the way to the annotation.
 ## Not marked
 
 A followed reader picked out this sentence, and the site does not like their
-note: it is listed under the post, and not marked in the text.
+note: it is listed under the post, without the heart of a like, and not marked
+in the text.
 
 Two more annotations are listed and not marked: one of words since edited out of
 the post, and one of words a browser finds first in the title, Fixture

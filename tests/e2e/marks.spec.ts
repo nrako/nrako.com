@@ -238,6 +238,15 @@ test.describe('Marked passages', () => {
     )
     // Words found first in the title are still the post's
     await expect(list.locator('.passage-missing')).toHaveCount(1)
+    // The records the site's account likes show it, the site's own do not
+    await expect(list.getByTitle('Liked by site')).toHaveCount(3)
+    // What they are, how many are marked, and where every mention is
+    await expect(list.locator('.passage-about')).toContainText(
+      '6 of them, those nrako liked, are marked in the text.',
+    )
+    await expect(
+      list.locator('.passage-about').getByRole('link', { name: 'See all' }),
+    ).toHaveAttribute('href', /skyreader/)
   })
 
   test('the annotations can be hidden, all of them, and shown again', async ({
@@ -337,6 +346,9 @@ test.describe('The annotations post', () => {
     // Listed and not marked: a followed reader's, words edited out, words
     // found first in the title
     await expect.poll(() => markedWords(page)).toHaveLength(15)
+    await expect(page.locator('.passage-about')).toContainText(
+      '15 of them, those nrako liked, are marked in the text. All 1.2K mentions can be seen under See all.',
+    )
     // Two: the same words twice, the rings of the depth, the overlaps of the
     // chain; three or more: the heart of the depth, five as three
     expect(await painted(page, 'passage-marks-2')).toEqual([

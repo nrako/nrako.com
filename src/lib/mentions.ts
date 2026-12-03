@@ -95,7 +95,12 @@ export interface Entry {
    * those of a record the site's account likes. Only of a passage shown.
    */
   marked?: true
+  /** The site's account likes it: someone else's record */
+  liked?: true
 }
+
+/** Who an account is, as Bluesky knows it */
+export type Profile = Pick<Entry, 'handle' | 'displayName' | 'avatar'>
 
 /** Who the site's account trusts, from its own records */
 export interface Trust {
@@ -114,6 +119,8 @@ export interface Mentions {
   recommendations?: number
   /** Passages of trusted accounts, newest first */
   shown: Entry[]
+  /** The site's account, when it likes a record shown */
+  site?: Profile
   /** Passages that wait for a like, newest first */
   waiting: Entry[]
   /**
@@ -129,16 +136,24 @@ export interface MentionsAnswer {
   mentions?: number
   recommendations?: number
   shown: Entry[]
+  /** The site's account, when it likes a record shown */
+  site?: Profile
   /** When the sources were read, as an ISO date */
   readAt: string
 }
 
 /** The answer a page gets of what was read at `readAt` */
 export function mentionsAnswer(
-  { mentions, recommendations, shown }: Mentions,
+  { mentions, recommendations, shown, site }: Mentions,
   readAt: Date,
 ): MentionsAnswer {
-  return { mentions, recommendations, shown, readAt: readAt.toISOString() }
+  return {
+    mentions,
+    recommendations,
+    shown,
+    ...(site && { site }),
+    readAt: readAt.toISOString(),
+  }
 }
 
 /** At most this many pages of a list are read, as a guard */
@@ -626,11 +641,8 @@ export function isMarked(
 async function profiles(
   read: Read,
   dids: string[],
-): Promise<Map<string, Pick<Entry, 'handle' | 'displayName' | 'avatar'>>> {
-  const known = new Map<
-    string,
-    Pick<Entry, 'handle' | 'displayName' | 'avatar'>
-  >()
+): Promise<Map<string, Profile>> {
+  const known = new Map<string, Profile>()
   for (let index = 0; index < dids.length; index += 25) {
     const query = new URLSearchParams()
     dids.slice(index, index + 25).forEach((did) => query.append('actors', did))
@@ -808,9 +820,16 @@ export async function readMentions(
     await Promise.all(notesToRead.map((uri) => readMarginNote(read, uri, find)))
   ).filter((entry): entry is Entry => entry !== undefined)
 
+  // A like shows the site's account beside the record: asked with the rest
+  const likes = candidates.some(
+    ({ uri, author }) => author !== subject.siteDid && liked.has(uri),
+  )
   // margin.at names no one: Bluesky does, for the same account
   const who = await profiles(read, [
-    ...new Set(readNotes.map(({ author }) => author)),
+    ...new Set([
+      ...readNotes.map(({ author }) => author),
+      ...(likes ? [subject.siteDid] : []),
+    ]),
   ])
   for (const note of readNotes) Object.assign(note, who.get(note.author))
 
@@ -837,6 +856,9 @@ export async function readMentions(
   const shown = entries.filter(trusted).sort(newestFirst)
   for (const entry of shown) {
     if (isMarked(entry, subject.siteDid, trust)) entry.marked = true
+    if (entry.author !== subject.siteDid && trust.liked.has(entry.uri)) {
+      entry.liked = true
+    }
   }
 
   return {
@@ -846,6 +868,9 @@ export async function readMentions(
         : undefined,
     recommendations: recommending?.size,
     shown,
+    ...(shown.some((entry) => entry.liked) && {
+      site: who.get(subject.siteDid) ?? {},
+    }),
     waiting: [
       ...entries.filter((entry) => !trusted(entry)),
       ...waitingNotes,

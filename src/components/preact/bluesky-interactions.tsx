@@ -77,6 +77,8 @@ export default function BlueSkyInteractions({
   seeAll,
 }: Props) {
   const mentions = useMentions(mentionsUrl)
+  // How many of the passages shown are marked in the text, once painted
+  const [marked, setMarked] = useState(0)
   const [data, setData] = useState<AppBskyFeedDefs.ThreadViewPost | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -221,9 +223,23 @@ export default function BlueSkyInteractions({
               ))}
           </div>
         )}
-        {mentions && <MentionPassages entries={mentions.shown} />}
+        {mentions && (
+          <MentionPassages
+            entries={mentions.shown}
+            site={mentions.site}
+            seeAll={seeAll}
+            marked={marked}
+            mentions={mentions.mentions}
+          />
+        )}
       </div>
-      {mentions && <PassageMarks entries={mentions.shown} />}
+      {mentions && (
+        <PassageMarks
+          entries={mentions.shown}
+          site={mentions.site}
+          onMarked={setMarked}
+        />
+      )}
     </>
   )
 }

@@ -1,5 +1,5 @@
 {
-  "mentions": 18,
+  "mentions": 1234,
   "shown": [
     {
       "uri": "at://did:plc:ada/at.margin.note/one",
@@ -15,7 +15,8 @@
       ],
       "text": "One annotation: depth 1.",
       "url": "https://margin.at/at/did:plc:ada/one",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:ben/at.margin.note/same-margin",
@@ -31,7 +32,8 @@
       ],
       "text": "The same words twice: depth 2, from end to end.",
       "url": "https://margin.at/at/did:plc:ben/same-margin",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:ben/app.bsky.feed.post/same-bluesky",
@@ -47,7 +49,8 @@
       ],
       "text": "The same words, from Bluesky.",
       "url": "https://bsky.app/profile/ben.example/post/same-bluesky",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:site/at.margin.note/depth-1",
@@ -79,7 +82,8 @@
       ],
       "text": "Depth 2 of 5.",
       "url": "https://margin.at/at/did:plc:cleo/depth-2",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:dan/at.margin.note/depth-3",
@@ -95,7 +99,8 @@
       ],
       "text": "Depth 3 of 5.",
       "url": "https://margin.at/at/did:plc:dan/depth-3",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:eve/at.margin.note/depth-4",
@@ -111,7 +116,8 @@
       ],
       "text": "Depth 4 of 5: painted as 3.",
       "url": "https://margin.at/at/did:plc:eve/depth-4",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:fay/at.margin.note/depth-5",
@@ -129,7 +135,8 @@
       ],
       "text": "Depth 5 of 5: painted as 3.",
       "url": "https://margin.at/at/did:plc:fay/depth-5",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:ada/at.margin.note/chain-1",
@@ -145,7 +152,8 @@
       ],
       "text": "First of a chain.",
       "url": "https://margin.at/at/did:plc:ada/chain-1",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:ben/at.margin.note/chain-2",
@@ -161,7 +169,8 @@
       ],
       "text": "Second of a chain: overlaps both others.",
       "url": "https://margin.at/at/did:plc:ben/chain-2",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:cleo/at.margin.note/chain-3",
@@ -177,7 +186,8 @@
       ],
       "text": "Third of a chain.",
       "url": "https://margin.at/at/did:plc:cleo/chain-3",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:dan/at.margin.note/touch-1",
@@ -193,7 +203,8 @@
       ],
       "text": "Touching passages: the first.",
       "url": "https://margin.at/at/did:plc:dan/touch-1",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:eve/at.margin.note/touch-2",
@@ -209,7 +220,8 @@
       ],
       "text": "Touching passages: the second.",
       "url": "https://margin.at/at/did:plc:eve/touch-2",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:fay/at.margin.note/across",
@@ -226,7 +238,8 @@
       ],
       "text": "Across emphasis, a link, code and a line break.",
       "url": "https://margin.at/at/did:plc:fay/across",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:site/at.margin.note/link",
@@ -256,7 +269,6 @@
           "start": "A followed reader picked out this sentence"
         }
       ],
-      "text": "Followed, not liked: listed only.",
       "url": "https://margin.at/at/did:plc:gus/followed"
     },
     {
@@ -272,7 +284,6 @@
         }
       ],
       "address": "https://nrako.com/posts/fixture-annotations-post/0123456789abcdef0123456789abcdef01234567",
-      "text": "Edited out of the post: listed only.",
       "url": "https://margin.at/at/did:plc:site/edited",
       "marked": true
     },
@@ -288,10 +299,13 @@
           "start": "Fixture annotations post"
         }
       ],
-      "text": "Found first in the title: listed only.",
       "url": "https://margin.at/at/did:plc:site/title",
       "marked": true
     }
   ],
+  "site": {
+    "handle": "site.example",
+    "displayName": "site"
+  },
   "readAt": "2026-12-02T12:00:00.000Z"
 }

@@ -32,7 +32,8 @@
       ],
       "text": "Words of stranger on liked",
       "url": "https://margin.at/at/did:plc:stranger/liked",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:reader/at.margin.note/across",
@@ -48,7 +49,8 @@
       ],
       "text": "Words of reader on across",
       "url": "https://margin.at/at/did:plc:reader/across",
-      "marked": true
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:friend/at.margin.note/followed",
@@ -162,8 +164,13 @@
       ],
       "text": "Words of reader on same",
       "url": "https://margin.at/at/did:plc:reader/same",
-      "marked": true
+      "marked": true,
+      "liked": true
     }
   ],
+  "site": {
+    "handle": "site.example",
+    "displayName": "site"
+  },
   "readAt": "2026-12-02T12:00:00.000Z"
 }

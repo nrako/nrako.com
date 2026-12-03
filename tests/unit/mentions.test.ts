@@ -357,12 +357,18 @@ test('a like makes a record show, and nothing else', async () => {
         ],
       },
   })
-  const { shown, waiting } = await readMentions(services(liked).fetch, subject)
+  const { shown, waiting, site } = await readMentions(
+    services(liked).fetch,
+    subject,
+  )
   assert.ok(shown.some(({ uri }) => uri === strangerPost))
   const note = shown.find(({ uri }) => uri === strangerNote)
   assert.equal(note?.text, 'Unvalidated words')
   // And marked in the post's text, as the like says
   assert.equal(note?.marked, true)
+  assert.equal(note?.liked, true)
+  // And who likes it, asked with the note's author
+  assert.equal(site?.handle, 'site.example')
   assert.deepEqual(waiting, [])
 })
 
@@ -407,6 +413,11 @@ test("the site's own passages are marked without a like, a followed account's on
   // Shown, since the site follows its author, and not marked
   assert.ok(marked(friendPost))
   assert.equal(marked(friendPost)?.marked, undefined)
+  // Neither has a heart: the site's own needs none, and the follow is no like
+  assert.equal(marked(`at://${SITE}/at.margin.note/${KEY}`)?.liked, undefined)
+  assert.equal(marked(friendPost)?.liked, undefined)
+  // Nothing liked: the site's account is not named
+  assert.equal((await readMentions(fetch, subject)).site, undefined)
   // Only strangers would need a like to show: the likes are read for the
   // followed account's passage all the same
   assert.ok(asked.some((address) => address.includes('app.bsky.feed.like')))
@@ -429,6 +440,10 @@ test("the site's own passages are marked without a like, a followed account's on
   const withLike = await readMentions(services(liked).fetch, subject)
   assert.equal(
     withLike.shown.find((entry) => entry.uri === friendPost)?.marked,
+    true,
+  )
+  assert.equal(
+    withLike.shown.find((entry) => entry.uri === friendPost)?.liked,
     true,
   )
 })

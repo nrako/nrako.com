@@ -4,7 +4,7 @@ import TbEyeOff from '@/components/icons/TbEyeOff'
 import TbHelpCircle from '@/components/icons/TbHelpCircle'
 import TbX from '@/components/icons/TbX'
 import TextSize from '@/components/icons/TextSize'
-import type { Entry } from '@/lib/mentions'
+import type { Entry, Profile } from '@/lib/mentions'
 import { passageRange, readText } from '@/lib/passageText'
 import {
   applyReadingSetting,
@@ -140,7 +140,16 @@ function contains(rect: DOMRect, x: number, y: number): boolean {
  * can hide the annotations, from the panel or the "Tt" menu: nothing is
  * then painted, and a press opens nothing.
  */
-export default function PassageMarks({ entries }: { entries: Entry[] }) {
+export default function PassageMarks({
+  entries,
+  site,
+  onMarked,
+}: {
+  entries: Entry[]
+  site?: Profile
+  /** Told how many records have words marked in the text */
+  onMarked?: (count: number) => void
+}) {
   const panel = useRef<HTMLDivElement>(null)
   // Accents the words of a record of the panel, or none
   const showRecordRef = useRef<((entry?: Entry) => void) | undefined>(undefined)
@@ -173,6 +182,7 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
     if (!content || marked.length === 0 || !('highlights' in CSS)) return
 
     const marks = findMarks(marked, content)
+    onMarked?.(new Set(marks.map(({ entry }) => entry)).size)
     if (marks.length === 0) return
     // Words two records pick out are painted once, and again a step
     // stronger for each record up to three
@@ -304,7 +314,7 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
         CSS.highlights.delete(name)
       }
     }
-  }, [entries])
+  }, [entries, onMarked])
 
   return (
     <>
@@ -336,7 +346,7 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
               onFocusIn={() => showRecordRef.current?.(entry)}
               onFocusOut={() => showRecordRef.current?.()}
             >
-              <Byline entry={entry} />
+              <Byline entry={entry} site={site} />
               <EntryText entry={entry} />
             </li>
           ))}

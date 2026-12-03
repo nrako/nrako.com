@@ -2,10 +2,12 @@ import { useEffect, useState } from 'preact/hooks'
 
 import { formatDay } from '@/lib/days'
 import { countNoun, formatCount } from '@/lib/intl'
-import { type Entry, type MentionsAnswer } from '@/lib/mentions'
+import { type Entry, type MentionsAnswer, type Profile } from '@/lib/mentions'
 import { hasPassage } from '@/lib/passageText'
+import { SITE_NAME } from '@/lib/site'
 import { textFragment, type TextDirective } from '@/lib/textDirectives'
 
+import TbHeart from '../icons/TbHeart.tsx'
 import Avatar from './avatar.tsx'
 
 /** The words a passage names: those between its start and end are unknown */
@@ -13,8 +15,26 @@ function passageWords({ start, end }: TextDirective): string {
   return end ? `${start} … ${end}` : start
 }
 
+/** The site's account, small, with the heart of its like */
+function LikedBy({ site }: { site?: Profile }) {
+  const name = site?.displayName || site?.handle || SITE_NAME
+  return (
+    <span className="passage-liked flex-none" title={`Liked by ${name}`}>
+      {site?.avatar ? (
+        <img src={site.avatar} alt="" />
+      ) : (
+        <span className="bg-blue-100 text-blue-600" aria-hidden="true">
+          {name.charAt(0).toUpperCase()}
+        </span>
+      )}
+      <TbHeart />
+      <span className="sr-only">Liked by {name}</span>
+    </span>
+  )
+}
+
 /** Who picked out a passage, where and when, as one line */
-export function Byline({ entry }: { entry: Entry }) {
+export function Byline({ entry, site }: { entry: Entry; site?: Profile }) {
   const name = entry.displayName || entry.handle || entry.author
   return (
     // One line while there is room: on a phone the source and the date go
@@ -50,6 +70,7 @@ export function Byline({ entry }: { entry: Entry }) {
           </time>
         </>
       )}
+      {entry.liked && <LikedBy site={site} />}
     </div>
   )
 }
@@ -78,14 +99,16 @@ function passageLink(entry: Entry, passage: TextDirective): string {
 
 function Passage({
   entry,
+  site,
   missing,
 }: {
   entry: Entry
+  site?: Profile
   missing: (passage: TextDirective) => boolean
 }) {
   return (
     <li className="my-6">
-      <Byline entry={entry} />
+      <Byline entry={entry} site={site} />
       {entry.passages.map((passage) => (
         <blockquote
           key={JSON.stringify(passage)}
@@ -107,6 +130,18 @@ function Passage({
       <EntryText entry={entry} />
     </li>
   )
+}
+
+/** How many of the annotations listed are marked in the text, if any */
+function markedLine(marked: number, listed: number): string {
+  if (marked === 0) return ''
+  const which =
+    marked < listed
+      ? `${formatCount(marked)} of them, those ${SITE_NAME} liked,`
+      : listed === 1
+        ? 'It'
+        : 'All of them'
+  return `${which} ${marked === 1 ? 'is' : 'are'} marked in the text.`
 }
 
 /**
@@ -210,7 +245,21 @@ export function hasMentions(mentions: MentionsAnswer | undefined): boolean {
  * The passages picked out by the accounts the site trusts, folded: they
  * come after the replies, which speak to the post
  */
-export function MentionPassages({ entries }: { entries: Entry[] }) {
+export function MentionPassages({
+  entries,
+  site,
+  seeAll,
+  marked,
+  mentions,
+}: {
+  entries: Entry[]
+  site?: Profile
+  seeAll: string
+  /** How many of them have words marked in the text */
+  marked: number
+  /** Every record that points at the post; none: unread */
+  mentions?: number
+}) {
   const missing = useMissing(entries)
   if (entries.length === 0) return null
   return (
@@ -219,9 +268,33 @@ export function MentionPassages({ entries }: { entries: Entry[] }) {
         {formatCount(entries.length)}{' '}
         {countNoun(entries.length, 'reader annotation', 'reader annotations')}
       </summary>
+      <p className="passage-about">
+        Mentions that pick out words of this post, chosen by {SITE_NAME}, who
+        follows their author or liked them. {markedLine(marked, entries.length)}{' '}
+        {mentions === undefined
+          ? 'Every mention can be seen'
+          : mentions === 1
+            ? 'The mention can be seen'
+            : `All ${formatCount(mentions)} mentions can be seen`}{' '}
+        under{' '}
+        <a
+          href={seeAll}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline"
+        >
+          See all
+        </a>
+        .
+      </p>
       <ul className="list-none p-0">
         {entries.map((entry) => (
-          <Passage key={entry.uri} entry={entry} missing={missing} />
+          <Passage
+            key={entry.uri}
+            entry={entry}
+            site={site}
+            missing={missing}
+          />
         ))}
       </ul>
     </details>
