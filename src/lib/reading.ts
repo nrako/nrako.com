@@ -32,7 +32,7 @@ export const readingSettings = {
     attribute: 'data-reading-background',
     storageKey: 'reading-background',
     values: ['contrast', 'soft'],
-    default: 'contrast',
+    default: 'soft',
   },
   annotations: {
     attribute: 'data-reading-annotations',

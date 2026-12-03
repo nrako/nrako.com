@@ -157,7 +157,7 @@ test.describe('Reading settings', () => {
     expect(await weights()).toEqual({ text: 275, title: 175 })
   })
 
-  test('the soft background softens the ground and the ink in both themes', async ({
+  test('the soft background is the default, and contrast is chosen, in both themes', async ({
     page,
   }) => {
     const colours = () =>
@@ -168,25 +168,43 @@ test.describe('Reading settings', () => {
 
     await page.emulateMedia({ colorScheme: 'light' })
     await page.goto(PROSE_PAGE)
-    expect(await colours()).toEqual({
-      ground: 'rgb(255, 255, 255)',
-      ink: 'rgb(0, 0, 0)',
-    })
-
-    const menu = await openMenu(page)
-    await choose(menu, 'Soft')
-    await expect(page.locator('html')).toHaveAttribute(
+    await expect(page.locator('html')).not.toHaveAttribute(
       'data-reading-background',
-      'soft',
     )
     expect(await colours()).toEqual({
       ground: 'rgb(251, 250, 247)',
       ink: 'rgb(38, 38, 38)',
     })
 
+    const menu = await openMenu(page)
+    await expect(menu.getByRole('radio', { name: 'Soft' })).toBeChecked()
+    await choose(menu, 'Contrast')
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-reading-background',
+      'contrast',
+    )
+    expect(await colours()).toEqual({
+      ground: 'rgb(255, 255, 255)',
+      ink: 'rgb(0, 0, 0)',
+    })
+
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto(PROSE_PAGE)
     await expect(page.locator('html')).toHaveClass(/dark/)
+    expect(await colours()).toEqual({
+      ground: 'rgb(0, 0, 0)',
+      ink: 'rgb(255, 255, 255)',
+    })
+
+    // Back to the default, which is kept as no setting at all
+    const darkMenu = await openMenu(page)
+    await choose(darkMenu, 'Soft')
+    await expect(page.locator('html')).not.toHaveAttribute(
+      'data-reading-background',
+    )
+    expect(
+      await page.evaluate(() => localStorage.getItem('reading-background')),
+    ).toBeNull()
     expect(await colours()).toEqual({
       ground: 'rgb(26, 26, 26)',
       ink: 'rgb(214, 214, 214)',

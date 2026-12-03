@@ -19,8 +19,8 @@ interface Choice<Value> {
   label: string
 }
 
-// A typeface or a background shows its name drawn with it; a size or a
-// weight shows an "A" drawn with it
+// A typeface shows its name drawn with it, a background its name beside a
+// swatch of its colours; a size or a weight shows an "A" drawn with it
 const groups = [
   {
     setting: 'font',
@@ -166,28 +166,37 @@ export default function ReadingSettings() {
         {groups.map(({ setting, legend, sample, choices }) => (
           <fieldset key={setting}>
             <legend>{legend}</legend>
-            {choices.map(({ value, label }) => (
-              <label
-                key={value}
-                {...{ [`data-reading-${setting}-sample`]: value }}
-              >
-                <input
-                  type="radio"
-                  name={`reading-${setting}`}
-                  value={value}
-                  checked={values[setting] === value}
-                  onChange={() => choose(setting, value)}
-                />
-                {sample === 'label' ? (
-                  label
-                ) : (
-                  <>
-                    <span aria-hidden="true">A</span>
-                    <span class="sr-only">{label}</span>
-                  </>
-                )}
-              </label>
-            ))}
+            <div class="segmented">
+              {choices.map(({ value, label }) => (
+                <label
+                  key={value}
+                  {...{ [`data-reading-${setting}-sample`]: value }}
+                >
+                  <input
+                    type="radio"
+                    name={`reading-${setting}`}
+                    value={value}
+                    checked={values[setting] === value}
+                    onChange={() => choose(setting, value)}
+                  />
+                  {sample === 'label' ? (
+                    <>
+                      {setting === 'background' && (
+                        <span class="swatch" aria-hidden="true">
+                          Aa
+                        </span>
+                      )}
+                      {label}
+                    </>
+                  ) : (
+                    <>
+                      <span aria-hidden="true">A</span>
+                      <span class="sr-only">{label}</span>
+                    </>
+                  )}
+                </label>
+              ))}
+            </div>
           </fieldset>
         ))}
       </dialog>
