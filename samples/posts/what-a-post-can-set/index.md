@@ -273,6 +273,7 @@ quotes. `{bsky-post}` takes the address of a post of Bluesky, as its page has
 it:
 
 :::{bsky-post} https://bsky.app/profile/dholms.at/post/3n3pp5ecxv227
+:copy:
 :::
 
 `{x-post}` takes the address of a post of X. A video is its still, which
