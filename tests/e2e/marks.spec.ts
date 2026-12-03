@@ -210,6 +210,36 @@ test.describe('Marked passages', () => {
     await expect(panel(page)).toBeHidden()
   })
 
+  test('the list says which words the post no longer has, and leads to where they were picked out', async ({
+    page,
+  }) => {
+    await page.goto(POST)
+    const list = page.locator('#reactions details')
+    await list.locator('summary').click()
+    const quote = (words: string) =>
+      list.locator('blockquote', { hasText: words })
+
+    // The words of a record on the post's page lead to them on this page
+    await expect(
+      quote('shows its date and its reading time').getByRole('link'),
+    ).toHaveAttribute(
+      'href',
+      '#:~:text=shows%20its%20date%20and%20its%20reading%20time',
+    )
+    // Words edited out since: the record named a version, which has them
+    await expect(quote('words the post no longer has')).toContainText(
+      'No longer in the post',
+    )
+    await expect(
+      quote('words the post no longer has').getByRole('link'),
+    ).toHaveAttribute(
+      'href',
+      `${POST}/0123456789abcdef0123456789abcdef01234567#:~:text=words%20the%20post%20no%20longer%20has`,
+    )
+    // Words found first in the title are still the post's
+    await expect(list.locator('.passage-missing')).toHaveCount(1)
+  })
+
   test('the annotations can be hidden, all of them, and shown again', async ({
     page,
   }) => {

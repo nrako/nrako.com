@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  linkedAddress,
   linkedPassages,
   readMentions,
   tidTime,
@@ -265,6 +266,22 @@ test('the passages of a link are those of the post, each once', () => {
   )
 })
 
+test('a link names the address of its passages, without its fragment', () => {
+  assert.equal(
+    linkedAddress(
+      [
+        `${PAGE}#a-section`,
+        'https://elsewhere.example/#:~:text=elsewhere',
+        `${VERSION}#:~:text=two`,
+        `${PAGE}#:~:text=one`,
+      ],
+      [PAGE, VERSION],
+    ),
+    VERSION,
+  )
+  assert.equal(linkedAddress([PAGE, `${PAGE}#top`], [PAGE]), undefined)
+})
+
 test('records are counted once, whatever the path or address', async () => {
   const { fetch, asked } = services(routes())
   const mentions = await readMentions(fetch, subject)
@@ -296,11 +313,13 @@ test("only the site's, a followed account's and a liked record's passages show",
   assert.deepEqual(note?.passages, [
     { prefix: 'the start of', start: 'my passage', suffix: ', and after' },
   ])
+  assert.equal(note?.address, PAGE)
   assert.equal(friend?.text, 'Words of friend')
   assert.deepEqual(
     friend?.passages.map(({ start }) => start),
     ['the passage'],
   )
+  assert.equal(friend?.address, PAGE)
 
   // A reply to the announcement is in the reactions; the announcement names
   // no passage

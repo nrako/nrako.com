@@ -81,6 +81,11 @@ export interface Entry {
   createdAt?: string
   /** The passages, as a text fragment names them */
   passages: TextDirective[]
+  /**
+   * The address its passages are of, without its fragment: the post's page
+   * or the permalink of a version, which a link to them opens
+   */
+  address?: string
   /** What its author wrote, when it has been read */
   text?: string
   /** Where it is read, off the site */
@@ -298,6 +303,25 @@ export function linkedPassages(
   })
 }
 
+/** The first of the targets a link names a passage of */
+export function linkedAddress(
+  links: string[],
+  targetsToMatch: string[],
+): string | undefined {
+  for (const link of links) {
+    const at = link.indexOf('#')
+    if (at === -1) continue
+    const address = link.slice(0, at)
+    if (
+      targetsToMatch.includes(address) &&
+      textDirectives(link.slice(at + 1)).length > 0
+    ) {
+      return address
+    }
+  }
+  return undefined
+}
+
 /** The Bluesky posts that link to a passage of the post */
 export async function blueskyPassages(
   read: Read,
@@ -330,7 +354,8 @@ export async function blueskyPassages(
         ) {
           continue
         }
-        const passages = linkedPassages(postLinks(post), addresses)
+        const links = postLinks(post)
+        const passages = linkedPassages(links, addresses)
         if (passages.length === 0) continue
         const { rkey } = parseAtUri(post.uri)
         entries.set(post.uri, {
@@ -342,6 +367,7 @@ export async function blueskyPassages(
           avatar: post.author.avatar,
           createdAt: post.record.createdAt,
           passages,
+          address: linkedAddress(links, addresses),
           text: post.record.text,
           url: `https://bsky.app/profile/${post.author.did}/post/${rkey}`,
         })
@@ -472,6 +498,7 @@ export async function readMarginNote(
         suffix: selector.suffix && firstWords(selector.suffix),
       },
     ],
+    address: record?.value.target?.source?.split('#')[0],
     text: record?.value.body?.value,
     url: `https://margin.at/at/${did}/${rkey}`,
   }

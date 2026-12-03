@@ -125,3 +125,12 @@ export function passageRange(
   range.setEnd(end[0], end[1] + 1)
   return range
 }
+
+/**
+ * Whether the words a text directive names are anywhere in these elements:
+ * those of a passage edited out since are not
+ */
+export function hasPassage(roots: Node[], directive: TextDirective): boolean {
+  const text = roots.map((root) => readText(root).text).join('\n')
+  return !rangesOf(text, directive).next().done
+}

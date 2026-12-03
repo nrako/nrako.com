@@ -271,6 +271,7 @@
           "start": "words the post no longer has"
         }
       ],
+      "address": "https://nrako.com/posts/fixture-annotations-post/0123456789abcdef0123456789abcdef01234567",
       "text": "Edited out of the post: listed only.",
       "url": "https://margin.at/at/did:plc:site/edited",
       "marked": true

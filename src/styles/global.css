@@ -878,6 +878,14 @@ a:hover {
   font-style: italic;
 }
 
+/* An annotation whose words the post no longer has: the site's words */
+.passage-missing {
+  display: block;
+  color: var(--muted);
+  font-style: italic;
+  font-size: 0.875em;
+}
+
 /*
  * A post of a network, Bluesky or X, set as a card. Who posted it,
  * beside their picture, then what it says, as a quotation without the rule

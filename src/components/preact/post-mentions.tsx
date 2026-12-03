@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { formatDay } from '@/lib/days'
 import { countNoun, formatCount } from '@/lib/intl'
 import { type Entry, type MentionsAnswer } from '@/lib/mentions'
+import { hasPassage } from '@/lib/passageText'
 import { textFragment, type TextDirective } from '@/lib/textDirectives'
 
 import Avatar from './avatar.tsx'
@@ -63,7 +64,25 @@ export function EntryText({ entry }: { entry: Entry }) {
   )
 }
 
-function Passage({ entry }: { entry: Entry }) {
+/**
+ * The link to a passage: on the page the record names, the post's or the
+ * permalink of a version, which then shows the words as they were picked
+ * out. On this page, its fragment alone.
+ */
+function passageLink(entry: Entry, passage: TextDirective): string {
+  const fragment = textFragment(passage)
+  if (!entry.address?.match(/^https?:\/\//)) return fragment
+  const { pathname } = new URL(entry.address)
+  return pathname === location.pathname ? fragment : `${pathname}${fragment}`
+}
+
+function Passage({
+  entry,
+  missing,
+}: {
+  entry: Entry
+  missing: (passage: TextDirective) => boolean
+}) {
   return (
     <li className="my-6">
       <Byline entry={entry} />
@@ -72,20 +91,45 @@ function Passage({ entry }: { entry: Entry }) {
           key={JSON.stringify(passage)}
           className="my-3 border-l-2 border-(--rule) pl-4"
         >
-          {/* The browser scrolls to these words in the post and highlights
-              them; a passage edited out since leads to the post alone. It
-              stays on the page: underlined with dots */}
+          {/* The browser scrolls to these words and highlights them. It
+              stays on the site: underlined with dots */}
           <a
-            href={textFragment(passage)}
-            className="underline decoration-dotted"
+            href={passageLink(entry, passage)}
+            className={`underline decoration-dotted${missing(passage) ? ' text-(--muted)' : ''}`}
           >
             {passageWords(passage)}
           </a>
+          {missing(passage) && (
+            <span className="passage-missing">No longer in the post</span>
+          )}
         </blockquote>
       ))}
       <EntryText entry={entry} />
     </li>
   )
+}
+
+/**
+ * Whether the post's title and text no longer have a passage's words,
+ * once the page is read: its list and the reactions are not the post
+ */
+function useMissing(entries: Entry[]): (passage: TextDirective) => boolean {
+  const [missing, setMissing] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    const post = [
+      ...document.querySelectorAll('.post > header h1, .post-content'),
+    ]
+    if (post.length === 0) return
+    setMissing(
+      new Set(
+        entries
+          .flatMap((entry) => entry.passages)
+          .filter((passage) => !hasPassage(post, passage))
+          .map((passage) => JSON.stringify(passage)),
+      ),
+    )
+  }, [entries])
+  return (passage) => missing.has(JSON.stringify(passage))
 }
 
 /**
@@ -167,6 +211,7 @@ export function hasMentions(mentions: MentionsAnswer | undefined): boolean {
  * come after the replies, which speak to the post
  */
 export function MentionPassages({ entries }: { entries: Entry[] }) {
+  const missing = useMissing(entries)
   if (entries.length === 0) return null
   return (
     <details className="post-mention-passages">
@@ -176,7 +221,7 @@ export function MentionPassages({ entries }: { entries: Entry[] }) {
       </summary>
       <ul className="list-none p-0">
         {entries.map((entry) => (
-          <Passage key={entry.uri} entry={entry} />
+          <Passage key={entry.uri} entry={entry} missing={missing} />
         ))}
       </ul>
     </details>
