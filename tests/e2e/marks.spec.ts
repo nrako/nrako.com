@@ -390,6 +390,26 @@ test.describe('Marked passages', () => {
     await expect.poll(() => markedWords(page)).toHaveLength(6)
   })
 
+  test('a bar of the margin opens its annotations from the keyboard', async ({
+    page,
+  }) => {
+    await page.goto(POST)
+    await expect.poll(() => markedWords(page)).toHaveLength(6)
+
+    // Named by how many records it holds and their first words
+    const bar = page.getByRole('button', {
+      name: '3 annotations of “shows its date and its reading time”',
+    })
+    await bar.focus()
+    await page.keyboard.press('Enter')
+    await expect(panel(page)).toBeFocused()
+    await expect(panel(page).locator('li')).toHaveCount(3)
+    // Closed, the focus is back on the bar
+    await page.keyboard.press('Escape')
+    await expect(panel(page)).toBeHidden()
+    await expect(bar).toBeFocused()
+  })
+
   test("the panel's help leads to the reading settings", async ({ page }) => {
     await page.goto(POST)
     await expect.poll(() => markedWords(page)).toHaveLength(6)

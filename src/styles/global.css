@@ -980,7 +980,8 @@ a:hover {
 /*
  * Where the marks are, in the margin right of the text: a grey bar beside each
  * stretch of marked lines, shown while the marks are hidden too. The bar is
- * a strip wider than it is drawn, to be pressed.
+ * a button, a strip wider than it is drawn, to be pressed or reached from the
+ * keyboard.
  */
 .passage-gutter-bar {
   position: absolute;
@@ -996,7 +997,7 @@ a:hover {
   border-radius: 2px;
 }
 
-.passage-gutter-bar:hover {
+.passage-gutter-bar:is(:hover, :focus-visible) {
   background-image: linear-gradient(var(--accent), var(--accent));
   background-size: 3px 100%;
 }

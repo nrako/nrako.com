@@ -121,6 +121,23 @@ function shared(ranges: Range[]): Range[] {
   return common.collapsed ? [] : [common]
 }
 
+/** The words a bar of the margin is named by, cut past a few */
+const BAR_WORDS = 8
+
+/**
+ * What a bar of the margin opens, said aloud: how many records, and the
+ * first words they pick out
+ */
+function barName(under: Mark[]): string {
+  const count = new Set(under.map(({ entry }) => entry)).size
+  const words = under[0].range.toString().trim().split(/\s+/)
+  const excerpt =
+    words.length > BAR_WORDS
+      ? `${words.slice(0, BAR_WORDS).join(' ')}…`
+      : words.join(' ')
+  return `${count} annotation${count === 1 ? '' : 's'} of “${excerpt}”`
+}
+
 /** How long the annotations just hidden can be shown again from the toast */
 const UNDO_DELAY = 6000
 /** How long the toast says what became of a link shared */
@@ -372,8 +389,9 @@ export default function PassageMarks({
     const body = content.closest('.post-body')
     const gutter = document.createElement('div')
     gutter.className = 'passage-gutter'
-    gutter.setAttribute('aria-hidden', 'true')
-    body?.append(gutter)
+    // After the post's text: a bar is the way to its annotations from the
+    // keyboard, reached once the text's own links are passed
+    content.after(gutter)
     const layout = () => {
       if (!body) return
       const origin = body.getBoundingClientRect().top
@@ -401,8 +419,10 @@ export default function PassageMarks({
       }
       gutter.replaceChildren(
         ...stretches.map(({ top, bottom, marks: under }) => {
-          const bar = document.createElement('div')
+          const bar = document.createElement('button')
+          bar.type = 'button'
           bar.className = 'passage-gutter-bar'
+          bar.setAttribute('aria-label', barName(under))
           bar.style.top = `${top}px`
           bar.style.height = `${bottom - top}px`
           bar.addEventListener('click', () => {
