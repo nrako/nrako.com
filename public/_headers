@@ -6,6 +6,19 @@
   Content-Security-Policy: frame-ancestors 'none'
   X-Frame-Options: DENY
 
+# A snippet's page, under the post and under one of its versions, runs what is
+# typed in its fields: nothing there registers a worker, sends a form, sets a
+# base, embeds a plugin or asks a host but its own, so a script pasted in
+# cannot either. `connect-src` lets the analytics beacon report its views
+# (`cloudflareinsights.com/cdn-cgi/rum`, src/lib/analytics.ts); it does not
+# stop an image, a script or a navigation from reaching another host. The page
+# also gets the policy of `/*`: both are enforced.
+/posts/:slug/snippets/:label
+  Content-Security-Policy: worker-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; connect-src 'self' https://cloudflareinsights.com
+
+/posts/:slug/:sha/snippets/:label
+  Content-Security-Policy: worker-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; connect-src 'self' https://cloudflareinsights.com
+
 # The feeds are prerendered to files without an extension, so Cloudflare cannot
 # infer their type and the Content-Type set in src/pages/feed/[type].ts is lost
 # at build time. Keep these values in sync with that file.
