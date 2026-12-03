@@ -340,6 +340,7 @@ export default function PassageMarks({
       // window would scroll to where it was last.
       element.style.left = `${at.left + scrollX}px`
       element.style.top = `${at.bottom + scrollY + 6}px`
+      const scrolled = { left: scrollX, top: scrollY }
       element.showPopover()
       const width = element.offsetWidth
       const left = Math.min(
@@ -347,6 +348,13 @@ export default function PassageMarks({
         document.documentElement.clientWidth - width - 8,
       )
       element.style.left = `${left + scrollX}px`
+      // The panel takes the focus, not its close button, which the dialog
+      // gives it: a press on the text focused nothing, and a browser then
+      // draws the focus ring on a control focused by script. Tab leads to
+      // the controls. The page stays where it is: WebKit, focusing the
+      // panel as it opens, scrolls to bring all of it into the window.
+      element.focus({ preventScroll: true })
+      scrollTo({ ...scrolled, behavior: 'instant' })
     }
 
     const onClick = (event: MouseEvent) => {
@@ -438,6 +446,8 @@ export default function PassageMarks({
       <dialog
         ref={panel}
         popover="auto"
+        // Focused itself as it opens (below), not its first control
+        tabIndex={-1}
         className="passage-panel not-prose"
         aria-label="Annotations of these words"
         onToggle={(event) => {

@@ -490,6 +490,12 @@
   color: var(--accent);
 }
 
+/* Focused as it opens, which only a press does: no ring, its controls have
+   theirs */
+.passage-panel:focus {
+  outline: none;
+}
+
 /* The first record keeps clear of the close button, in the corner */
 .passage-panel li:first-child {
   padding-right: 1.5rem;

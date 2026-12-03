@@ -134,11 +134,14 @@ test.describe('Marked passages', () => {
     await expect(
       page.getByRole('dialog', { name: 'Annotations of these words' }),
     ).toBeVisible()
-    // It takes the focus, as a dialog does, and the page stays where it is
+    // It takes the focus, as a dialog does, itself rather than its close
+    // button, and the page stays where it is
+    await expect(panel(page)).toBeFocused()
+    expect(await page.evaluate(() => scrollY)).toBe(scrolled)
+    await page.keyboard.press('Tab')
     await expect(
       panel(page).getByRole('button', { name: 'Close' }),
     ).toBeFocused()
-    expect(await page.evaluate(() => scrollY)).toBe(scrolled)
     await expect(panel(page).locator('li')).toHaveCount(3)
     await expect(panel(page)).toContainText('Words of site on own')
     await expect(panel(page)).toContainText('Words of stranger on liked')
