@@ -80,7 +80,7 @@ test.describe('Marked passages', () => {
       ])
     // Every passage shown is still listed under the post
     await expect(page.locator('#reactions details summary')).toHaveText(
-      '10 passages picked out',
+      '10 reader annotations',
     )
     expect(errors).toEqual([])
   })
@@ -209,7 +209,7 @@ test.describe('Marked passages', () => {
     await expect(panel(page)).toBeHidden()
   })
 
-  test('the highlights can be hidden, all of them, and shown again', async ({
+  test('the annotations can be hidden, all of them, and shown again', async ({
     page,
   }) => {
     await page.goto(POST)
@@ -217,47 +217,43 @@ test.describe('Marked passages', () => {
 
     const { x, y } = await middleOf(page, 'its reading time')
     await page.mouse.click(x, y)
-    await panel(page)
-      .getByRole('button', { name: 'Hide all highlights' })
-      .click()
+    await panel(page).getByRole('button', { name: 'Hide annotations' }).click()
     await expect(panel(page)).toBeHidden()
     await expect(page.locator('html')).toHaveAttribute(
-      'data-reading-highlights',
-      'off',
+      'data-reading-annotations',
+      'hidden',
     )
     await expect.poll(() => markedWords(page)).toEqual([])
     // The toast undoes it, then hide them again
     const toast = page.locator('.passage-toast')
-    await expect(toast).toContainText('Highlights hidden')
+    await expect(toast).toContainText('Annotations hidden')
     await toast.getByRole('button', { name: 'Undo' }).click()
     await expect.poll(() => markedWords(page)).toHaveLength(6)
     await expect(toast).toBeHidden()
     await page.mouse.click(x, y)
-    await panel(page)
-      .getByRole('button', { name: 'Hide all highlights' })
-      .click()
+    await panel(page).getByRole('button', { name: 'Hide annotations' }).click()
     await expect.poll(() => markedWords(page)).toEqual([])
     // Nothing to press where a mark was; the list under the post stays
     await page.mouse.click(x, y)
     await expect(panel(page)).toBeHidden()
     await expect(page.locator('#reactions details summary')).toHaveText(
-      '10 passages picked out',
+      '10 reader annotations',
     )
 
     // The reading settings say so, and turn them back on
     await page.getByRole('button', { name: 'Reading settings' }).click()
     const menu = page.locator('#reading-settings')
-    const off = menu.getByRole('radio', { name: 'Off', exact: true })
-    const on = menu.getByRole('radio', { name: 'On', exact: true })
-    await expect(off).toBeChecked()
+    const hidden = menu.getByRole('radio', { name: 'Hidden', exact: true })
+    const shown = menu.getByRole('radio', { name: 'Shown', exact: true })
+    await expect(hidden).toBeChecked()
     await menu
       .locator('label')
-      .filter({ has: page.getByRole('radio', { name: 'On', exact: true }) })
+      .filter({ has: page.getByRole('radio', { name: 'Shown', exact: true }) })
       .click()
-    await expect(on).toBeChecked()
+    await expect(shown).toBeChecked()
     await expect.poll(() => markedWords(page)).toHaveLength(6)
     await expect(page.locator('html')).not.toHaveAttribute(
-      'data-reading-highlights',
+      'data-reading-annotations',
     )
   })
 
@@ -268,7 +264,7 @@ test.describe('Marked passages', () => {
     await page.mouse.click(x, y)
 
     const help = panel(page).getByRole('button', {
-      name: 'About the highlights',
+      name: 'About annotations',
     })
     await help.click()
     await expect(help).toHaveAttribute('aria-expanded', 'true')
@@ -280,13 +276,13 @@ test.describe('Marked passages', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
   })
 
-  test('hidden highlights stay hidden on the next page', async ({ page }) => {
+  test('hidden annotations stay hidden on the next page', async ({ page }) => {
     await page.addInitScript(() =>
-      localStorage.setItem('reading-highlights', 'off'),
+      localStorage.setItem('reading-annotations', 'hidden'),
     )
     await page.goto(POST)
     await expect(page.locator('#reactions details summary')).toHaveText(
-      '10 passages picked out',
+      '10 reader annotations',
     )
     expect(await markedWords(page)).toEqual([])
   })

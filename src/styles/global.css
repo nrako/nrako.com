@@ -531,7 +531,7 @@
   color: var(--ink);
 }
 
-/* Says the highlights were hidden, and undoes it, for a few seconds */
+/* Says the annotations were hidden, and undoes it, for a few seconds */
 .passage-toast {
   position: fixed;
   bottom: calc(4rem + env(safe-area-inset-bottom));
@@ -675,7 +675,7 @@
   fieldset:has(
     [data-reading-font-sample],
     [data-reading-background-sample],
-    [data-reading-highlights-sample]
+    [data-reading-annotations-sample]
   ) {
   grid-column: 1 / -1;
 }
@@ -684,7 +684,7 @@
   :is(
     [data-reading-font-sample],
     [data-reading-background-sample],
-    [data-reading-highlights-sample]
+    [data-reading-annotations-sample]
   ) {
   flex: 1 1 0;
   text-align: center;

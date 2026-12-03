@@ -63,7 +63,7 @@ test.describe('Mentions', () => {
 
     // The passages are folded under the replies
     const mentions = reactions.locator('details')
-    await mentions.getByText('1 passage picked out').click()
+    await mentions.getByText('1 reader annotation').click()
     await expect(mentions.getByText('Followed words')).toBeVisible()
 
     // The passage leads to its words in the post

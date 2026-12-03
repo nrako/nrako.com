@@ -8,7 +8,7 @@ import {
   readingSettings,
   type ReadingBackground,
   type ReadingFont,
-  type ReadingHighlights,
+  type ReadingAnnotations,
   type ReadingSetting,
   type ReadingSize,
   type ReadingWeight,
@@ -62,13 +62,13 @@ const groups = [
     ] satisfies Choice<ReadingBackground>[],
   },
   {
-    setting: 'highlights',
-    legend: 'Highlights',
+    setting: 'annotations',
+    legend: 'Annotations',
     sample: 'label',
     choices: [
-      { value: 'on', label: 'On' },
-      { value: 'off', label: 'Off' },
-    ] satisfies Choice<ReadingHighlights>[],
+      { value: 'shown', label: 'Shown' },
+      { value: 'hidden', label: 'Hidden' },
+    ] satisfies Choice<ReadingAnnotations>[],
   },
 ] as const satisfies {
   setting: ReadingSetting
@@ -87,7 +87,7 @@ const defaults = Object.fromEntries(
 ) as ReadingValues
 
 // What is set now: a setting can also be changed outside the menu (the
-// highlights, from the panel of a passage)
+// annotations, from the panel of a passage)
 function readValues(): ReadingValues {
   return Object.fromEntries(
     Object.keys(readingSettings).map((setting) => [
@@ -149,7 +149,7 @@ export default function ReadingSettings() {
         aria-label="Reading settings"
         title={
           ready
-            ? 'Typeface, size, weight, background and highlights of the text'
+            ? 'Typeface, size, weight and background of the text, and its annotations'
             : 'Not available when JavaScript is disabled'
         }
         class="cursor-pointer disabled:cursor-default disabled:text-gray-500 [&:not(:disabled):hover]:text-red-600"

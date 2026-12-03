@@ -172,7 +172,7 @@ export function MentionPassages({ entries }: { entries: Entry[] }) {
     <details className="post-mention-passages">
       <summary className="cursor-pointer text-(--muted)">
         {formatCount(entries.length)}{' '}
-        {countNoun(entries.length, 'passage', 'passages')} picked out
+        {countNoun(entries.length, 'reader annotation', 'reader annotations')}
       </summary>
       <ul className="list-none p-0">
         {entries.map((entry) => (

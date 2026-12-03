@@ -118,12 +118,12 @@ function shared(ranges: Range[]): Range[] {
   return common.collapsed ? [] : [common]
 }
 
-/** How long the highlights just hidden can be shown again from the toast */
+/** How long the annotations just hidden can be shown again from the toast */
 const UNDO_DELAY = 6000
 
-/** Whether the reader keeps the highlights on (the "Tt" menu) */
-function highlightsOn(): boolean {
-  return readReadingSetting('highlights') === 'on'
+/** Whether the reader keeps the annotations shown (the "Tt" menu) */
+function annotationsShown(): boolean {
+  return readReadingSetting('annotations') === 'shown'
 }
 
 function contains(rect: DOMRect, x: number, y: number): boolean {
@@ -137,7 +137,7 @@ function contains(rect: DOMRect, x: number, y: number): boolean {
  * what they wrote, every record on those words listed together. A browser
  * without the API shows the list under the post alone, as does a keyboard
  * or a screen reader: a painted mark is no element to stop on. The reader
- * can turn the highlights off, from the panel or the "Tt" menu: nothing is
+ * can hide the annotations, from the panel or the "Tt" menu: nothing is
  * then painted, and a press opens nothing.
  */
 export default function PassageMarks({ entries }: { entries: Entry[] }) {
@@ -152,7 +152,7 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
   useEffect(() => () => clearTimeout(undoTimerRef.current), [])
 
   const hideAll = () => {
-    applyReadingSetting('highlights', 'off')
+    applyReadingSetting('annotations', 'hidden')
     panel.current?.hidePopover()
     setUndoable(true)
     clearTimeout(undoTimerRef.current)
@@ -162,7 +162,7 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
     )
   }
   const undo = () => {
-    applyReadingSetting('highlights', 'on')
+    applyReadingSetting('annotations', 'shown')
     setUndoable(false)
     clearTimeout(undoTimerRef.current)
   }
@@ -191,7 +191,7 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
      */
     const marksAt = (event: MouseEvent) => {
       const target = event.target
-      if (!highlightsOn() || !(target instanceof Element)) return undefined
+      if (!annotationsShown() || !(target instanceof Element)) return undefined
       // A link or a control within a mark does what it does
       if (!content.contains(target) || target.closest(CONTROLS)) return
       const { clientX: x, clientY: y } = event
@@ -212,9 +212,9 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
     hovered.priority = DEPTHS.length + 1
 
     const root = content as HTMLElement
-    // Painted while the highlights are on, at once as the setting changes
+    // Painted while the annotations are shown, at once as the setting changes
     const paint = () => {
-      if (highlightsOn()) {
+      if (annotationsShown()) {
         CSS.highlights.set(HIGHLIGHT, painted)
         DEPTHS.forEach((name, index) => CSS.highlights.set(name, deeper[index]))
         CSS.highlights.set(HOVERED, hovered)
@@ -229,7 +229,7 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
     paint()
     const setting = new MutationObserver(paint)
     setting.observe(document.documentElement, {
-      attributeFilter: [readingSettings.highlights.attribute],
+      attributeFilter: [readingSettings.annotations.attribute],
     })
     let frame = 0
     // The words pressed keep the accent while their panel is open; a record
@@ -312,7 +312,7 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
         ref={panel}
         popover="auto"
         className="passage-panel not-prose"
-        aria-label="Who picked out these words"
+        aria-label="Annotations of these words"
         onToggle={(event) => {
           if ((event as ToggleEvent).newState !== 'closed') return
           setOpen([])
@@ -350,11 +350,11 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
               onClick={hideAll}
             >
               <TbEyeOff />
-              Hide all highlights
+              Hide annotations
             </button>
             <button
               type="button"
-              aria-label="About the highlights"
+              aria-label="About annotations"
               aria-expanded={help}
               aria-controls="passage-panel-help"
               onClick={() => setHelp(!help)}
@@ -363,8 +363,9 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
             </button>
           </div>
           <p id="passage-panel-help" hidden={!help}>
-            Highlights are the words of the post that readers picked out. You
-            can show or hide them in the reading settings at the top of the page{' '}
+            Annotations are the words of the post that readers picked out, and
+            what they wrote of them. You can show or hide them in the reading
+            settings at the top of the page{' '}
             <button
               type="button"
               className="passage-panel-settings"
@@ -391,7 +392,7 @@ export default function PassageMarks({ entries }: { entries: Entry[] }) {
       <output className="passage-toast">
         {undoable && (
           <>
-            Highlights hidden
+            Annotations hidden
             <button type="button" onClick={undo}>
               Undo
             </button>

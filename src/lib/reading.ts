@@ -1,8 +1,8 @@
 // The reader's settings for the text: its typeface, its size, its weight,
-// its background and whether the passages picked out are highlighted in it.
+// its background and whether the annotations of readers are shown in it.
 // Each is an attribute on <html> (`data-reading-font`, `data-reading-size`,
 // `data-reading-weight`, `data-reading-background`,
-// `data-reading-highlights`), absent for the default, and
+// `data-reading-annotations`), absent for the default, and
 // is kept in localStorage under the same name. `Layout.astro` sets them
 // before the page is drawn; `global.css` draws them.
 
@@ -34,11 +34,11 @@ export const readingSettings = {
     values: ['contrast', 'soft'],
     default: 'contrast',
   },
-  highlights: {
-    attribute: 'data-reading-highlights',
-    storageKey: 'reading-highlights',
-    values: ['on', 'off'],
-    default: 'on',
+  annotations: {
+    attribute: 'data-reading-annotations',
+    storageKey: 'reading-annotations',
+    values: ['shown', 'hidden'],
+    default: 'shown',
   },
 } as const
 
@@ -48,8 +48,8 @@ export type ReadingSize = (typeof readingSettings.size.values)[number]
 export type ReadingWeight = (typeof readingSettings.weight.values)[number]
 export type ReadingBackground =
   (typeof readingSettings.background.values)[number]
-export type ReadingHighlights =
-  (typeof readingSettings.highlights.values)[number]
+export type ReadingAnnotations =
+  (typeof readingSettings.annotations.values)[number]
 
 export function readReadingSetting(setting: ReadingSetting): string {
   const { attribute, default: fallback } = readingSettings[setting]
