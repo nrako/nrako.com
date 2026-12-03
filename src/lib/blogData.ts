@@ -222,6 +222,10 @@ async function loadPost(file: PostFile, options: BlogOptions): Promise<Post> {
       saveCopy: options.writeCopies
         ? (path, text) => writeCopy(options.contentDir, file, path, text)
         : undefined,
+      // A build to deploy fails on a post that wants a copy and has none.
+      // Not a version's page: the copies are those the post has now, and a
+      // copy an earlier version wanted may be gone with its directive
+      requireCopies: options.versioning?.published === true,
     })
 
   const metadata: Post = {

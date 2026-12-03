@@ -1310,3 +1310,26 @@ test('a copy is not written of a post the network does not show, nor over one th
 
   assert.deepEqual(saved, [])
 })
+
+test('a build to deploy fails on a post that wants a copy and has none', async () => {
+  const { fetchJson } = networks({ [xAsked]: ok(xPost()) })
+  await assert.rejects(
+    processor(kept(shown(xPage)), {
+      ...options,
+      fetchJson,
+      loadCopy: () => undefined,
+      requireCopies: true,
+    }),
+    new RegExp(
+      `The post at "${xPage}" is to be copied and has no copy \\(copies/x/1700000000000000000\\.json\\): .*; commit and push it to deploy`,
+    ),
+  )
+  // With its copy, or without :copy:, it does not
+  await processor(kept(shown(xPage)), {
+    ...options,
+    fetchJson,
+    loadCopy: () => blueskyCopy,
+    requireCopies: true,
+  })
+  await processor(shown(xPage), { ...options, fetchJson, requireCopies: true })
+})

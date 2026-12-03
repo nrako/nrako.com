@@ -82,6 +82,8 @@ export type ParseOptions = Pick<
   loadCopy?: LoadCopy
   /** Writes the copy a post of Bluesky or of X wants and does not have */
   saveCopy?: SaveCopy
+  /** Fails on a post of Bluesky or of X that wants a copy and has none */
+  requireCopies?: boolean
 }
 
 /**
@@ -270,6 +272,7 @@ async function parse(text: string, options: ParseOptions) {
     fetchJson: options.fetchJson,
     loadCopy: options.loadCopy,
     saveCopy: options.saveCopy,
+    requireCopies: options.requireCopies,
   })
   const citationRenderers = await loadBibliography(
     bibliography,

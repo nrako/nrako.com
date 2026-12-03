@@ -742,6 +742,11 @@ export interface Sources {
    * has just answered: the dev server's, never a build's
    */
   saveCopy?: SaveCopy
+  /**
+   * Whether a post that wants a copy and has none fails: a build to deploy,
+   * which would publish the post without what keeps it
+   */
+  requireCopies?: boolean
 }
 
 /**
@@ -1266,13 +1271,14 @@ function reason(error: unknown): string {
  * A directive that keeps a copy and has none gets a warning, unless the
  * copy can be written here (`saveCopy`, in dev), from what the network has
  * just answered: the post then gets a warning that it is to be committed.
+ * A build to deploy (`requireCopies`) fails on it instead.
  *
  * None of these fails: a build does not depend on another site.
  */
 export async function resolveNetworkPosts(
   tree: GenericNode,
   messages: Messages,
-  { fetchJson, loadCopy, saveCopy }: Sources = {},
+  { fetchJson, loadCopy, saveCopy, requireCopies }: Sources = {},
 ) {
   const awaited: GenericNode[] = []
   visit(tree, 'networkPost', (node: GenericNode) => {
@@ -1320,9 +1326,12 @@ export async function resolveNetworkPosts(
           `The post at "${address}" is copied (${path}): commit the copy with the post`,
         )
       } else {
-        warn(
-          `The post at "${address}" is to be copied and has no copy (${path}): \`pnpm run network-posts:copy\` makes it while ${network} has the post`,
-        )
+        const missing = `The post at "${address}" is to be copied and has no copy (${path}): \`pnpm run network-posts:copy\` makes it while ${network} has the post`
+        // A deploy would publish the post without what keeps it
+        if (requireCopies) {
+          throw new Error(`${missing}; commit and push it to deploy`)
+        }
+        warn(missing)
       }
     }
     if (kept !== undefined) {
