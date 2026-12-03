@@ -2,6 +2,10 @@
 title: Fixture post
 description: A test fixture that stands in for a post.
 date: 2026-01-20
+authors:
+  - name: Ada Example
+    email: ada@example.com
+    corresponding: true
 bibliography: fixture-post.bib
 site:
   documentUri: at://did:plc:vtkhwe3kf5awbwey2ryipjoy/site.standard.document/3aaaaaaaaaaaa

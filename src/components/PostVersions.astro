@@ -40,8 +40,13 @@ const entries = versionEntries(versions, shortSha)
     {dateLineText(line, options.language)}
   </button>
 
-  <div popover id={VERSION_LIST_ID} class="post-versions-list">
-    <h3>Version history</h3>
+  <dialog
+    popover
+    id={VERSION_LIST_ID}
+    class="post-versions-list"
+    aria-labelledby="versions-heading"
+  >
+    <h3 id="versions-heading">Version history</h3>
     <ol>
       {entries.map((entry) => <li
         aria-current={entry.shown ? 'true' : undefined}
@@ -78,5 +83,5 @@ const entries = versionEntries(versions, shortSha)
         </p>
       </li>)}
     </ol>
-  </div>
+  </dialog>
 </section>

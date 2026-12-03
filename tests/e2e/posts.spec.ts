@@ -137,6 +137,20 @@ test.describe('Individual post', () => {
     await expect(page.getByText(/min read|Less than a minute/)).toBeVisible()
   })
 
+  test("an author's name opens a dialog of their details", async ({ page }) => {
+    await expect(page.locator('.post-content')).toBeVisible()
+    const button = page.locator('.post-authors button[popovertarget]').first()
+    test.skip((await button.count()) === 0, 'the post names no author')
+
+    const name = (await button.textContent()) ?? ''
+    const details = page.getByRole('dialog', { name })
+    await expect(details).toBeHidden()
+    await button.click()
+    await expect(details).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(details).toBeHidden()
+  })
+
   test("declares itself canonical, on the site's origin", async ({ page }) => {
     const path = new URL(page.url()).pathname
 
@@ -223,7 +237,7 @@ test.describe('Post versions', () => {
         : /^Last edited \w+ \d{1,2}, \d{4}(, draft)?, version history$/,
     )
 
-    const list = page.locator('#versions-popover')
+    const list = page.getByRole('dialog', { name: 'Version history' })
     await expect(list).toBeHidden()
     await button.click()
     await expect(list).toBeVisible()

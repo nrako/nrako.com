@@ -86,7 +86,11 @@ export default function Author({
               </a>
             )}
           </address>
-          <div popover="auto" id={`author-popover-${author.id}`}>
+          <dialog
+            popover="auto"
+            id={`author-popover-${author.id}`}
+            aria-label={author.name}
+          >
             <h3>{author.name}</h3>
             <dl>
               {author.email && author.corresponding && (
@@ -156,7 +160,7 @@ export default function Author({
                 ))}
               </>
             )}
-          </div>
+          </dialog>
         </>
       )}
     </article>
