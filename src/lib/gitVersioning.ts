@@ -6,6 +6,7 @@ import { promisify } from 'node:util'
 import type { BlogOptions, Post } from './blogData.ts'
 import { calculateReadingTime } from './blogData.ts'
 import { versionPath } from './permalinks.ts'
+import { inPostDirectory, postDirectory, postPaths } from './postFiles.ts'
 import processor, { withoutSiteKeys } from './processor.ts'
 import { fetchPage } from './quotes.ts'
 
@@ -18,6 +19,11 @@ export interface CommitInfo {
   author: string
   /** Whether git checked the commit's signature as good (`%G?` is `G`) */
   verified: boolean
+  /**
+   * The post's file at that commit, from the posts' directory: `<slug>.md`,
+   * or `<slug>/index.md` once the post is a folder
+   */
+  path: string
 }
 
 /**
@@ -125,54 +131,76 @@ const NO_FILE = /^0+$/
 
 /**
  * The versions of a post, newest first: the commits of `options.ref` that
- * change what its file says.
+ * change what its file says, a file of its own or the `index.md` of its
+ * folder (`postPaths`), whichever the commit has.
  *
  * A commit that deletes the file is left out: it has no version to show. A
  * post deleted and later added again keeps the versions it had before. Left
  * out too is a commit that only changes the site's own keys of the
- * frontmatter (`SITE_KEYS`): the version before it keeps its permalink.
+ * frontmatter (`SITE_KEYS`), and one that only moves the post from its file
+ * to a folder or back: the version before it keeps its permalink.
  *
  * Each commit is compared with its parents, whose files `git log` names along
  * with its own: on a branch merged since, the commit before in the list is not
  * the one that was edited. A merge is a version when the post says what it
  * says in none of its parents, which is what `-c` is for: without it, git
- * lists no merge.
+ * lists no merge. A move is read as the deletion of one path and the addition
+ * of the other (`--no-renames`): the text before is that of the path deleted.
  */
 export async function getCommitHistory(
   slug: string,
   options: VersioningOptions,
 ): Promise<CommitInfo[]> {
   const tip = await historyTip(options)
+  const paths = postPaths(slug).map((path) => postPath(path, options))
   const log = await git(options, [
     'log',
     '-z',
     '-c',
     '--raw',
     '--no-abbrev',
+    '--no-renames',
     '--format=%H%x1f%cI%x1f%aN%x1f%G?%x1f%B',
     tip,
     '--',
-    postPath(`${slug}.md`, options),
+    ...paths,
   ])
 
-  // Each commit is its record, its change and the path of the file, which is
-  // the same for all. The change is a colon by parent, then the modes, the
-  // objects and the status: `:mode mode object object status` with one parent
+  // Each commit is its record, then a change and a path for each of the
+  // post's paths it changes. A change is a colon by parent, then the modes,
+  // the objects and the status: `:mode mode object object status` with one
+  // parent
   const fields = log.split('\0').filter((field) => field.trim() !== '')
-  const commits = []
-  for (let index = 0; index + 2 < fields.length; index += 3) {
-    const [sha = '', date = '', author = '', signature = '', ...message] =
-      fields[index].split('\x1f')
-    const change = fields[index + 1].trim()
-    if (!change.startsWith(':')) {
+  const records: { record: string; changes: Change[] }[] = []
+  for (let index = 0; index < fields.length; index++) {
+    const field = fields[index].trim()
+    if (!field.startsWith(':')) {
+      records.push({ record: fields[index].trimStart(), changes: [] })
+      continue
+    }
+    const current = records[records.length - 1]
+    const path = fields[++index]
+    if (!current || path === undefined) {
       throw new Error(`Could not read the history of post "${slug}" from git`)
     }
-    const parentCount = change.lastIndexOf(':') + 1
-    const objects = change
-      .split(' ')
-      .slice(parentCount + 1, 2 * (parentCount + 1))
-    const own = objects[parentCount]
-    const parents = objects.slice(0, parentCount)
+    current.changes.push(readChange(field, path))
+  }
+
+  const commits = []
+  for (const { record, changes } of records) {
+    const [sha = '', date = '', author = '', signature = '', ...message] =
+      record.split('\x1f')
+    // The post after the commit: the path it has, the folder first
+    const kept = paths
+      .map((path) => changes.find((change) => change.path === path))
+      .find((change) => change !== undefined && !NO_FILE.test(change.own))
+    if (!kept) continue
+    // The post before it, in each parent: at whichever path it had there
+    const parents = kept.parents.map((_, parent) =>
+      changes
+        .map((change) => change.parents[parent])
+        .filter((object) => object !== undefined && !NO_FILE.test(object)),
+    )
     const commit: CommitInfo = {
       sha,
       shortSha: sha.substring(0, 7),
@@ -180,17 +208,16 @@ export async function getCommitHistory(
       date,
       author,
       verified: signature === 'G',
+      path: posix.relative(options.postsPath, kept.path),
     }
-    if (!NO_FILE.test(own)) commits.push({ commit, own, parents })
+    commits.push({ commit, own: kept.own, parents: parents.flat() })
   }
 
   const versions = await Promise.all(
     commits.map(async ({ commit, own, parents }) => {
       const text = withoutSiteKeys(await readBlob(own, options))
       const before = await Promise.all(
-        parents
-          .filter((parent) => !NO_FILE.test(parent))
-          .map((parent) => readBlob(parent, options)),
+        parents.map((parent) => readBlob(parent, options)),
       )
       const saidBefore = before.some(
         (parent) => withoutSiteKeys(parent) === text,
@@ -199,6 +226,25 @@ export async function getCommitHistory(
     }),
   )
   return versions.filter((version) => version !== undefined)
+}
+
+/** What a commit does to one path: its object before, by parent, and after */
+interface Change {
+  path: string
+  parents: string[]
+  own: string
+}
+
+function readChange(change: string, path: string): Change {
+  const parentCount = change.lastIndexOf(':') + 1
+  const objects = change
+    .split(' ')
+    .slice(parentCount + 1, 2 * (parentCount + 1))
+  return {
+    path,
+    parents: objects.slice(0, parentCount),
+    own: objects[parentCount],
+  }
 }
 
 /**
@@ -289,7 +335,7 @@ export async function isDraftVersion(
   options: VersioningOptions,
 ): Promise<boolean> {
   const latestContent = await readFileAtVersion(
-    `${slug}.md`,
+    latestCommit.path,
     latestCommit.sha,
     options,
   )
@@ -334,8 +380,18 @@ async function loadPostAtVersion(
   options: BlogOptions,
   versioning: VersioningOptions,
 ): Promise<Post | null> {
-  const content = await readFileAtVersion(`${slug}.md`, sha, versioning)
-  if (content === undefined) return null
+  // The post as it was at that commit: a file of its own, or a folder
+  let path: string | undefined
+  let content: string | undefined
+  for (const candidate of postPaths(slug)) {
+    content = await readFileAtVersion(candidate, sha, versioning)
+    if (content !== undefined) {
+      path = candidate
+      break
+    }
+  }
+  if (content === undefined || path === undefined) return null
+  const directory = postDirectory(path)
 
   // The files the post refers to are read at the same version as the post
   const { frontmatter, html, messages, snippets, tableOfContents } =
@@ -343,8 +399,12 @@ async function loadPostAtVersion(
       ...options,
       // The pages of its snippets are those of this version
       address: versionPath(slug, sha),
-      loadFile(path) {
-        return readFileAtVersion(path, sha, versioning)
+      loadFile(own) {
+        return readFileAtVersion(
+          inPostDirectory({ directory }, own),
+          sha,
+          versioning,
+        )
       },
       // What a quote quotes is read from its page as it is now, at any
       // version of the post

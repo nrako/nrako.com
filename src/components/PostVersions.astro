@@ -70,7 +70,10 @@ const entries = versionEntries(versions, shortSha)
         <p class="post-versions-message">
           <span>{entry.version.message.split('\n')[0]}</span>
           {entry.kind !== 'draft' && (
-            <VersionReferences slug={slug} sha={entry.version.sha} />
+            <VersionReferences
+              path={entry.version.path}
+              sha={entry.version.sha}
+            />
           )}
         </p>
       </li>)}

@@ -220,26 +220,34 @@ const templates = {
 }
 
 test('a version refers to its commit and file by the full SHA', () => {
-  assert.deepEqual(versionReferences(slug, sha, templates), {
+  assert.deepEqual(versionReferences(`${slug}.md`, sha, templates), {
     commit: `https://example.com/repo/commit/${sha}`,
     source: `https://example.com/repo/blob/${sha}/posts/a-post.md`,
   })
 })
 
+test("a version refers to the post's file where it was at its commit", () => {
+  assert.equal(
+    versionReferences(`${slug}/index.md`, sha, templates).source,
+    `https://example.com/repo/blob/${sha}/posts/a-post/index.md`,
+  )
+})
+
 test('a version has no reference for a template that is absent', () => {
   const { commitUrl, sourceUrl, postsPath } = templates
-  assert.deepEqual(versionReferences(slug, sha, { postsPath }), {})
-  assert.deepEqual(versionReferences(slug, sha, { postsPath, commitUrl }), {
+  const file = `${slug}.md`
+  assert.deepEqual(versionReferences(file, sha, { postsPath }), {})
+  assert.deepEqual(versionReferences(file, sha, { postsPath, commitUrl }), {
     commit: `https://example.com/repo/commit/${sha}`,
   })
-  assert.deepEqual(versionReferences(slug, sha, { postsPath, sourceUrl }), {
+  assert.deepEqual(versionReferences(file, sha, { postsPath, sourceUrl }), {
     source: `https://example.com/repo/blob/${sha}/posts/a-post.md`,
   })
 })
 
 test("a post's name is escaped in the address of its source", () => {
   assert.equal(
-    versionReferences('a #$& post', sha, templates).source,
+    versionReferences('a #$& post.md', sha, templates).source,
     `https://example.com/repo/blob/${sha}/posts/a%20%23%24%26%20post.md`,
   )
 })

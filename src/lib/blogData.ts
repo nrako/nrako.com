@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { extname, join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import process from 'node:process'
 
 import { parseHTML } from 'linkedom'
@@ -12,6 +12,12 @@ import {
   getCommitHistory,
   isDraftVersion,
 } from './gitVersioning.ts'
+import {
+  findPostFile,
+  inPostDirectory,
+  listPostFiles,
+  type PostFile,
+} from './postFiles.ts'
 import type { Messages, PostFrontmatter } from './processor.ts'
 import processor from './processor.ts'
 import { fetchPage } from './quotes.ts'
@@ -125,21 +131,9 @@ export async function getPosts(
   // A build to deploy fails on a post that is not committed and pushed
   if (options.versioning) await assertPublished(options.versioning)
 
-  // Git does not track empty directories: with nothing published, the
-  // content directory does not exist in a fresh clone.
-  if (!existsSync(options.contentDir)) return []
-
-  const files = readdirSync(options.contentDir, { withFileTypes: true })
-  const promises = []
-
-  for (const fileOrFolder of files) {
-    if (fileOrFolder.isDirectory()) continue
-    if (extname(fileOrFolder.name) !== '.md') continue
-    const slug = fileOrFolder.name.replace('.md', '')
-    promises.push(getPost(slug, options))
-  }
-
-  const posts = (await Promise.all(promises)) as Post[]
+  const posts = await Promise.all(
+    listPostFiles(options.contentDir).map((file) => loadPost(file, options)),
+  )
   posts.sort(
     (a, b) =>
       Date.parse(b.frontmatter.date ?? '') -
@@ -160,24 +154,29 @@ export async function getListedPosts(
 }
 
 /**
- * Get a single post by slug. Reads the filesystem, so it only runs in Node
- * (build and dev), never in workerd.
+ * Get a single post by slug, a file of its own or a folder (`postFiles.ts`).
+ * Reads the filesystem, so it only runs in Node (build and dev), never in
+ * workerd.
  */
 export async function getPost(
   slug: string,
   options: BlogOptions = defaultOptions,
 ): Promise<Post | null> {
-  const filePath = join(options.contentDir, `${slug}.md`)
-  if (!existsSync(filePath)) return null
+  const file = findPostFile(options.contentDir, slug)
+  return file ? loadPost(file, options) : null
+}
 
-  const text = readFileSync(filePath, 'utf-8')
+async function loadPost(file: PostFile, options: BlogOptions): Promise<Post> {
+  const { slug } = file
+  const text = readFileSync(join(options.contentDir, file.path), 'utf-8')
   const { frontmatter, html, messages, snippets, tableOfContents } =
     await processor(text, {
       ...options,
       address: `/posts/${slug}`,
+      // The post's own files are beside it: in its folder, if it is one
       loadFile(path) {
-        const file = join(options.contentDir, path)
-        return existsSync(file) ? readFileSync(file, 'utf-8') : undefined
+        const own = join(options.contentDir, inPostDirectory(file, path))
+        return existsSync(own) ? readFileSync(own, 'utf-8') : undefined
       },
       // What a quote quotes is read from its page
       fetchPage,
@@ -213,6 +212,7 @@ export async function getPost(
         date: new Date().toISOString(),
         author: '',
         verified: false,
+        path: file.path,
       })
     }
   }

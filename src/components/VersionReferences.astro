@@ -3,16 +3,17 @@ import { defaultOptions as options } from '@/lib/blogData'
 import { versionReferences } from '@/lib/permalinks'
 
 interface Props {
-  slug: string
+  /** The post's file at that version, from the posts' directory */
+  path: string
   /** The full SHA of a committed version */
   sha: string
 }
 
-const { slug, sha } = Astro.props
+const { path, sha } = Astro.props
 
 // Where a reader checks the version, outside of the site
 const { commit, source } = options.versioning
-  ? versionReferences(slug, sha, options.versioning)
+  ? versionReferences(path, sha, options.versioning)
   : {}
 ---
 

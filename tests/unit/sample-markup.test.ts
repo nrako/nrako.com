@@ -4,7 +4,7 @@ import { before, test } from 'node:test'
 import type { Messages } from '../../src/lib/processor.ts'
 import { renderSample } from '../renderSample.ts'
 
-// samples/posts/what-a-post-can-set.md shows every piece of markup the site
+// samples/posts/what-a-post-can-set/index.md shows every piece of markup the site
 // renders. These tests hold it to that: each piece it uses comes out as the
 // element it should, and nothing in it is left unrendered.
 

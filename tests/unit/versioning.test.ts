@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { after, test } from 'node:test'
 
@@ -81,7 +81,10 @@ function repository() {
     for (const [path, content] of Object.entries(files)) {
       const file = join(cwd, 'posts', path)
       if (content === null) rmSync(file)
-      else writeFileSync(file, content)
+      else {
+        mkdirSync(dirname(file), { recursive: true })
+        writeFileSync(file, content)
+      }
     }
     git('add', '--all', 'posts')
     git('commit', '--quiet', '--allow-empty', '--message', message)
@@ -799,4 +802,107 @@ test("the site's keys are taken out of a frontmatter, and nothing else", () => {
   ]) {
     assert.equal(without(same), left(same))
   }
+})
+
+test('a post moved into a folder keeps its versions, and the move is none', async () => {
+  const repo = repository()
+  const first = repo.commit('feat: a post', {
+    'a-post.md': post('First'),
+    'a-post.bib': bibliography('A first title'),
+  })
+  const moved = repo.commit('refactor: a post of its own folder', {
+    'a-post.md': null,
+    'a-post.bib': null,
+    'a-post/index.md': post('First'),
+    'a-post/a-post.bib': bibliography('A first title'),
+  })
+  const edited = repo.commit('fix: a word', {
+    'a-post/index.md': post('Second'),
+  })
+  repo.push()
+
+  const history = await getCommitHistory('a-post', repo.options)
+  assert.deepEqual(
+    history.map(({ sha, path }) => ({ sha, path })),
+    [
+      { sha: edited, path: 'a-post/index.md' },
+      { sha: first, path: 'a-post.md' },
+    ],
+  )
+  assert.ok(!history.some((version) => version.sha === moved))
+
+  // Each version is read where the post was, with its bibliography beside it
+  const before = await getPostAtVersion(
+    'a-post',
+    first.slice(0, 7),
+    repo.blogOptions,
+  )
+  const after = await getPostAtVersion(
+    'a-post',
+    edited.slice(0, 7),
+    repo.blogOptions,
+  )
+  assert.ok(before?.content.includes('<p>First</p>'))
+  assert.ok(before?.content.includes('A first title'))
+  assert.ok(after?.content.includes('<p>Second</p>'))
+  assert.ok(after?.content.includes('A first title'))
+})
+
+test('a post moved into a folder and edited in the same commit is a version', async () => {
+  const repo = repository()
+  repo.commit('feat: a post', {
+    'a-post.md': post('First'),
+    'a-post.bib': bibliography('A title'),
+  })
+  const moved = repo.commit('feat: a post of its own folder, edited', {
+    'a-post.md': null,
+    'a-post.bib': null,
+    'a-post/index.md': post('Second'),
+    'a-post/a-post.bib': bibliography('A title'),
+  })
+  repo.push()
+
+  const [latest] = await getCommitHistory('a-post', repo.options)
+  assert.equal(latest.sha, moved)
+  assert.equal(latest.path, 'a-post/index.md')
+})
+
+test('the posts of a directory are its files and its folders that have an index', async () => {
+  const repo = repository()
+  repo.commit('feat: posts', {
+    'a-post.md': post('A file'),
+    'a-post.bib': bibliography('A title'),
+    'a-folder/index.md': post('A folder', '').replace('a-post.bib', 'refs.bib'),
+    'a-folder/refs.bib': bibliography('A title of its own'),
+    'not-a-post/notes.txt': 'No index here.',
+  })
+  repo.push()
+
+  const posts = await getPosts({
+    ...repo.blogOptions,
+    contentDir: join(repo.cwd, 'posts'),
+  })
+  assert.deepEqual(posts.map((post) => post.slug).sort(), [
+    'a-folder',
+    'a-post',
+  ])
+  const folder = posts.find((post) => post.slug === 'a-folder')
+  assert.ok(folder?.content.includes('A title of its own'))
+  assert.equal(folder?.versions?.[0]?.path, 'a-folder/index.md')
+})
+
+test('a post that is both a file and a folder fails the build', async () => {
+  const repo = repository()
+  repo.commit('feat: a post twice', {
+    'a-post.md': post('A file'),
+    'a-post/index.md': post('A folder'),
+    'a-post.bib': bibliography('A title'),
+    'a-post/a-post.bib': bibliography('A title'),
+  })
+  repo.push()
+
+  await assert.rejects(
+    getPosts({ ...repo.blogOptions, contentDir: join(repo.cwd, 'posts') }),
+    /Post "a-post" is both a-post\/index\.md and a-post\.md: keep one|Post "a-post" is both a-post\.md and a-post\/index\.md: keep one/,
+  )
 })

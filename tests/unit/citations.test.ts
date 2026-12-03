@@ -171,11 +171,11 @@ test('a bibliography that cannot be read fails the post', async () => {
   )
   await assert.rejects(
     processor(post('x', '../refs.bib'), options),
-    /must be a path inside the posts directory/,
+    /must be a path inside the post's directory/,
   )
   await assert.rejects(
     processor(post('x', '/refs.bib'), options),
-    /must be a path inside the posts directory/,
+    /must be a path inside the post's directory/,
   )
   await assert.rejects(
     processor(post('x'), { ...options, loadFile: () => '@book{broken, a = {' }),

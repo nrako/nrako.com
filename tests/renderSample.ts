@@ -1,18 +1,23 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import {
+  findPostFile,
+  inPostDirectory,
+  listPostFiles,
+} from '../src/lib/postFiles.ts'
 import processor from '../src/lib/processor.ts'
 
 const directory = join(import.meta.dirname, '../samples/posts')
 
 /** The slugs of the sample posts */
-export const samples = readdirSync(directory)
-  .filter((file) => file.endsWith('.md'))
-  .map((file) => file.replace('.md', ''))
+export const samples = listPostFiles(directory).map((post) => post.slug)
 
 /** Renders a sample post, as its page has it */
 export async function renderSample(slug: string) {
-  return processor(readFileSync(join(directory, `${slug}.md`), 'utf-8'), {
+  const post = findPostFile(directory, slug)
+  if (!post) throw new Error(`There is no sample "${slug}"`)
+  return processor(readFileSync(join(directory, post.path), 'utf-8'), {
     highlighter: { themes: { light: 'github-light', dark: 'github-dark' } },
     address: `/posts/${slug}`,
     // The pages the samples quote, as they were when they were written
@@ -25,7 +30,7 @@ export async function renderSample(slug: string) {
         'utf-8',
       ),
     loadFile(path) {
-      const file = join(directory, path)
+      const file = join(directory, inPostDirectory(post, path))
       return existsSync(file) ? readFileSync(file, 'utf-8') : undefined
     },
   })

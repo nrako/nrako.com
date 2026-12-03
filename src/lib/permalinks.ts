@@ -34,15 +34,16 @@ export interface VersionReferences {
 
 /**
  * The public references of a post's version, from the templates of the
- * options. They name the commit by its full SHA: a short one can become
- * ambiguous as the repository grows.
+ * options: `file` is the post's file at that commit, from the posts'
+ * directory (`CommitInfo.path`). They name the commit by its full SHA: a
+ * short one can become ambiguous as the repository grows.
  */
 export function versionReferences(
-  slug: string,
+  file: string,
   sha: string,
   options: Pick<VersioningOptions, 'postsPath' | 'commitUrl' | 'sourceUrl'>,
 ): VersionReferences {
-  const path = `${options.postsPath}/${slug}.md`
+  const path = `${options.postsPath}/${file}`
     .split('/')
     .map((segment) => encodeURIComponent(segment))
     .join('/')

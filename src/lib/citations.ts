@@ -29,8 +29,10 @@ export interface Reference {
 
 /**
  * Loads the BibTeX files a post lists under `bibliography` in its
- * frontmatter. A file that is missing, outside the posts directory or not
- * BibTeX is an error: every citation of the post depends on it.
+ * frontmatter, by their path from the post's directory: its folder, or the
+ * posts' directory for a post that is a file. A file that is missing,
+ * outside that directory or not BibTeX is an error: every citation of the
+ * post depends on it.
  */
 export async function loadBibliography(
   paths: string[],
@@ -45,7 +47,7 @@ export async function loadBibliography(
     }
     if (path.startsWith('/') || path.split(/[\\/]/).includes('..')) {
       throw new Error(
-        `Bibliography "${path}" must be a path inside the posts directory`,
+        `Bibliography "${path}" must be a path inside the post's directory`,
       )
     }
 
