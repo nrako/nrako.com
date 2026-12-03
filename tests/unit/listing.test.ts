@@ -66,6 +66,7 @@ test('an unlisted post is a post, and is not a listed one', async () => {
   assert.deepEqual(slugs(await getPosts(fixtures)), [
     'fixture-unlisted-post',
     'fixture-post',
+    'fixture-annotations-post',
     'fixture-short-post',
     'fixture-reactions-post',
   ])

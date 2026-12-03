@@ -1,4 +1,5 @@
 import type { MentionsAnswer } from '../../src/lib/mentions'
+import annotations from '../fixtures/mentions/fixture-annotations-post.json' with { type: 'json' }
 import fixture from '../fixtures/mentions/fixture-post.json' with { type: 'json' }
 import { expect, skipWithoutFixturePosts, test, type Page } from './fixtures'
 
@@ -285,5 +286,41 @@ test.describe('Marked passages', () => {
       '10 reader annotations',
     )
     expect(await markedWords(page)).toEqual([])
+  })
+})
+
+test.describe('The annotations post', () => {
+  const slug = 'fixture-annotations-post'
+
+  test.beforeEach(async ({ page }) => {
+    skipWithoutFixturePosts()
+    await page.route(`**/api/mentions/${slug}`, (route) =>
+      route.fulfill({ json: annotations as MentionsAnswer }),
+    )
+  })
+
+  test('paints every case as its text says', async ({ page }) => {
+    await page.goto(`/posts/${slug}`)
+    await expect(page.locator('#reactions details summary')).toHaveText(
+      '18 reader annotations',
+    )
+    // Listed and not marked: a followed reader's, words edited out, words
+    // found first in the title
+    await expect.poll(() => markedWords(page)).toHaveLength(15)
+    // Two: the same words twice, the rings of the depth, the overlaps of the
+    // chain; three or more: the heart of the depth, five as three
+    expect(await painted(page, 'passage-marks-2')).toEqual([
+      'Two readers picked out exactly these words',
+      'picked out ',
+      ', down to the word',
+      'overlaps by a few',
+      'so the depth',
+    ])
+    expect(await painted(page, 'passage-marks-3')).toEqual([
+      'ever fewer ',
+      'words of ',
+      'this',
+      ' sentence',
+    ])
   })
 })
