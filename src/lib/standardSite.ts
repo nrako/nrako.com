@@ -83,6 +83,56 @@ export function documentUri(
   return uri
 }
 
+/** A tag of the AT Tags community standard: `<meta name content>` */
+export interface AtTag {
+  name: 'at:canonical' | 'at:alternate' | 'at:author' | 'at:me'
+  content: string
+}
+
+/** The account the publication is of, as an address: `at://<its DID>` */
+export function accountUri(publicationUri: string): string {
+  return `at://${parseRecordUri(publicationUri).did}`
+}
+
+/**
+ * What every page says of the site in AT Tags
+ * (https://tangled.org/chrisshank.me/at-tags): the account it is of.
+ */
+export function siteAtTags(publicationUri: string): AtTag[] {
+  return [{ name: 'at:me', content: accountUri(publicationUri) }]
+}
+
+/**
+ * What a post's page says of itself in AT Tags: who wrote it, and, for a post
+ * that has its document (`documentUri`), the records the page shows: the
+ * document, without which there is no page, then those it would stand
+ * without, its publication and its Bluesky post (`site.bskyUri`).
+ */
+export function postAtTags(
+  post: Pick<Post, 'slug' | 'frontmatter'>,
+  publicationUri: string,
+): AtTag[] {
+  const tags: AtTag[] = []
+  const document = documentUri(post, publicationUri)
+  if (document) {
+    tags.push(
+      { name: 'at:canonical', content: document },
+      { name: 'at:alternate', content: publicationUri },
+    )
+    const bskyUri: unknown = post.frontmatter.site?.bskyUri
+    if (bskyUri !== undefined) {
+      if (typeof bskyUri !== 'string' || !bskyUri.startsWith('at://')) {
+        throw new Error(
+          `"site.bskyUri" of post "${post.slug}" is not the address of a record: ${JSON.stringify(bskyUri)}`,
+        )
+      }
+      tags.push({ name: 'at:alternate', content: bskyUri })
+    }
+  }
+  tags.push({ name: 'at:author', content: accountUri(publicationUri) })
+  return tags
+}
+
 /**
  * A post's text with the address of its document added to its frontmatter:
  * lines are added and no other is changed, so that a post that is out gets no

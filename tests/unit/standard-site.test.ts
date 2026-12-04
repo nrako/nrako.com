@@ -6,11 +6,14 @@ import { defaultOptions } from '../../src/lib/blogData.ts'
 import processor, { withoutSiteKeys } from '../../src/lib/processor.ts'
 import { SITE_URL } from '../../src/lib/site.ts'
 import {
+  accountUri,
   addDocumentUri,
   documentUri,
   newDocumentUri,
   newRecordKey,
   parseRecordUri,
+  postAtTags,
+  siteAtTags,
 } from '../../src/lib/standardSite.ts'
 
 const { publicationUri } = defaultOptions
@@ -78,6 +81,54 @@ test('an address that is no document of the account fails', () => {
     assert.throws(
       () => documentUri(post({ documentUri: wrong }), publicationUri),
       /"site.documentUri" of post "a-post" is/,
+    )
+  }
+})
+
+test('every page names the account of the site, by its DID alone', () => {
+  assert.equal(accountUri(publicationUri), `at://${did}`)
+  assert.deepEqual(siteAtTags(publicationUri), [
+    { name: 'at:me', content: `at://${did}` },
+  ])
+})
+
+test('a post that has its document names it, then the records it stands without', () => {
+  const bskyUri = `at://${did}/app.bsky.feed.post/3aaaaaaaaaaab`
+  const author = { name: 'at:author', content: `at://${did}` }
+
+  assert.deepEqual(postAtTags(post({ documentUri: uri }), publicationUri), [
+    { name: 'at:canonical', content: uri },
+    { name: 'at:alternate', content: publicationUri },
+    author,
+  ])
+  assert.deepEqual(
+    postAtTags(post({ documentUri: uri, bskyUri }), publicationUri),
+    [
+      { name: 'at:canonical', content: uri },
+      { name: 'at:alternate', content: publicationUri },
+      { name: 'at:alternate', content: bskyUri },
+      author,
+    ],
+  )
+})
+
+test('a post without a document names its author and no record', () => {
+  const bskyUri = `at://${did}/app.bsky.feed.post/3aaaaaaaaaaab`
+  const author = [{ name: 'at:author', content: `at://${did}` }]
+
+  assert.deepEqual(postAtTags(post(), publicationUri), author)
+  assert.deepEqual(postAtTags(post({ bskyUri }), publicationUri), author)
+  assert.deepEqual(
+    postAtTags(post({ documentUri: uri, bskyUri }, false), publicationUri),
+    author,
+  )
+})
+
+test('a Bluesky post that is no address fails', () => {
+  for (const bskyUri of [3, 'https://bsky.app/profile/a/post/b']) {
+    assert.throws(
+      () => postAtTags(post({ documentUri: uri, bskyUri }), publicationUri),
+      /"site.bskyUri" of post "a-post" is not the address of a record/,
     )
   }
 })

@@ -1,7 +1,9 @@
 import { defaultOptions } from '../../src/lib/blogData'
+import { accountUri } from '../../src/lib/standardSite'
 import { expect, test, skipWithoutFixturePosts } from './fixtures'
 
 const { publicationUri } = defaultOptions
+const account = accountUri(publicationUri)
 
 test('the endpoint answers with the address of the publication', async ({
   request,
@@ -25,6 +27,11 @@ for (const path of ['/', '/posts', '/not-a-page']) {
       `<link rel="site.standard.publication" href="${publicationUri}">`,
     )
     expect(html).not.toContain('site.standard.document')
+    // The same in AT Tags: the account, and no record
+    expect(html).toContain(`<meta name="at:me" content="${account}">`)
+    expect(html).not.toContain('at:canonical')
+    expect(html).not.toContain('at:alternate')
+    expect(html).not.toContain('at:author')
   })
 }
 
@@ -42,6 +49,24 @@ test.describe('Documents', () => {
     ).toHaveAttribute('href', publicationUri)
   })
 
+  test('the page of a listed post says the same in AT Tags', async ({
+    page,
+  }) => {
+    await page.goto('/posts/fixture-post')
+
+    const contents = (name: string) =>
+      page
+        .locator(`head meta[name="${name}"]`)
+        .evaluateAll((tags) => tags.map((tag) => tag.getAttribute('content')))
+
+    expect(await contents('at:canonical')).toEqual([
+      expect.stringMatching(/\/site\.standard\.document\/3aaaaaaaaaaaa$/),
+    ])
+    expect(await contents('at:alternate')).toEqual([publicationUri])
+    expect(await contents('at:author')).toEqual([account])
+    expect(await contents('at:me')).toEqual([account])
+  })
+
   for (const path of [
     '/posts/fixture-unlisted-post',
     '/posts/fixture-unlisted-post/snippets/ex-unlisted',
@@ -51,7 +76,11 @@ test.describe('Documents', () => {
       const response = await request.get(path)
 
       expect(response.status()).toBe(200)
-      expect(await response.text()).not.toContain('site.standard.document')
+      const html = await response.text()
+      expect(html).not.toContain('site.standard.document')
+      expect(html).not.toContain('at:canonical')
+      expect(html).not.toContain('at:alternate')
+      expect(html).toContain(`<meta name="at:me" content="${account}">`)
     })
   }
 

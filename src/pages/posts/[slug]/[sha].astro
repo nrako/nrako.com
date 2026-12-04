@@ -1,6 +1,7 @@
 ---
 import katexStyles from 'katex/dist/katex.min.css?url'
 import Layout from '@/layouts/Layout.astro'
+import AtTags from '@/components/AtTags.astro'
 import DialogMessages from '@/components/DialogMessages.astro'
 import PostHeader from '@/components/PostHeader.astro'
 import TableOfContents from '@/components/TableOfContents.astro'
@@ -15,6 +16,7 @@ import { mentionsSubject } from '@/lib/mentionsSubject'
 import { postArticle } from '@/lib/openGraph'
 import { latestVersion, postLinks, postPath, versionPath } from '@/lib/permalinks'
 import { SITE_URL } from '@/lib/site'
+import { accountUri } from '@/lib/standardSite'
 import { versionRedirects } from '@/lib/versionRedirects'
 
 interface Props {
@@ -97,6 +99,11 @@ if (displayMessages) {
   }}
 >
   <PostLinks links={links} slot="head" />
+  {/* A version has no record: it only says who wrote it */}
+  <AtTags
+    tags={[{ name: 'at:author', content: accountUri(options.publicationUri) }]}
+    slot="head"
+  />
   {/* Searches lead to the post: a version is reached by its permalink */}
   <meta name="robots" content="noindex" slot="head" />
   {

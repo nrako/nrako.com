@@ -1,4 +1,5 @@
 ---
+import AtTags from '@/components/AtTags.astro'
 import SiteHeader from '@/components/SiteHeader.astro'
 import SiteFooter from '@/components/SiteFooter.astro'
 import { beacon } from '@/lib/analytics'
@@ -7,6 +8,7 @@ import { FEEDS } from '@/lib/feeds'
 import { openGraphProperties, type OpenGraph } from '@/lib/openGraph'
 import { readingSettings } from '@/lib/reading'
 import { SITE_DESCRIPTION } from '@/lib/site'
+import { siteAtTags } from '@/lib/standardSite'
 import '@/styles/global.css'
 import '@fontsource-variable/fustat/wght.css'
 import '@fontsource-variable/source-sans-3/wght.css'
@@ -72,6 +74,8 @@ const reports = beacon()
     <link rel="icon" href="/favicon.ico" />
     {/* The publication the page is of (`lib/standardSite.ts`) */}
     <link rel="site.standard.publication" href={options.publicationUri} />
+    {/* The same in AT Tags, whose addresses a `<link>` cannot hold */}
+    <AtTags tags={siteAtTags(options.publicationUri)} />
     {/* Where a feed reader given the page's address finds the feeds */}
     {Object.values(FEEDS).map((feed) => (
       <link

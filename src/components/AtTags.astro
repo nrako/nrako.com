@@ -1,0 +1,15 @@
+---
+import type { AtTag } from '@/lib/standardSite'
+
+// The records and the accounts a page names, as tags of the AT Tags community
+// standard (`lib/standardSite.ts`). A name said twice is a list.
+interface Props {
+  tags: AtTag[]
+}
+
+const { tags } = Astro.props
+---
+
+{tags.map((tag) => (
+  <meta name={tag.name} content={tag.content} />
+))}

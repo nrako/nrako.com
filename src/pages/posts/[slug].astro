@@ -1,6 +1,7 @@
 ---
 import katexStyles from 'katex/dist/katex.min.css?url'
 import Layout from '@/layouts/Layout.astro'
+import AtTags from '@/components/AtTags.astro'
 import DialogMessages from '@/components/DialogMessages.astro'
 import PostHeader from '@/components/PostHeader.astro'
 import TableOfContents from '@/components/TableOfContents.astro'
@@ -11,7 +12,7 @@ import { postTitle } from '@/lib/feeds'
 import { mentionsSubject } from '@/lib/mentionsSubject'
 import { postArticle } from '@/lib/openGraph'
 import { postLinks } from '@/lib/permalinks'
-import { documentUri } from '@/lib/standardSite'
+import { documentUri, postAtTags } from '@/lib/standardSite'
 
 export async function getStaticPaths() {
   const posts = await getPosts(options)
@@ -57,6 +58,7 @@ if (displayMessages) {
   {standardDocument && (
     <link rel="site.standard.document" href={standardDocument} slot="head" />
   )}
+  <AtTags tags={postAtTags(post, options.publicationUri)} slot="head" />
   {
     /* Served from the site, and only to a post that has math to set */
     post.content.includes('class="katex') && (
