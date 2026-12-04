@@ -10,6 +10,7 @@ import {
   NOT_PUBLIC,
   readMentions,
   searchDomain,
+  textParts,
   tidTime,
   type Author,
   type Fetch,
@@ -619,7 +620,10 @@ test('a block and a label of Bluesky’s moderation leave a mention out', () => 
 
 test('a label its author set caps a mention at its link until it is liked', () => {
   const labelled = recordOf(FRIEND, KEY, [{ src: FRIEND, val: 'sexual' }])
-  assert.equal(levelOf(labelled, undefined, knowing()).level, 'link')
+  assert.deepEqual(levelOf(labelled, undefined, knowing()), {
+    level: 'link',
+    labelled: ['sexual'],
+  })
   assert.equal(
     levelOf(labelled, undefined, knowing({ liked: new Set([labelled.uri]) }))
       .level,
@@ -660,6 +664,15 @@ test('a verified account, a domain of its own or three months show who', () => {
     identity({ did: STRANGER, createdAt: '2026-09-05T12:00:00Z' }),
     'link',
   )
+  // A link says when its account is new, and not when its age is unknown
+  const stranger = recordOf(STRANGER)
+  assert.deepEqual(levelOf(stranger, fresh, knowing()), {
+    level: 'link',
+    recent: true,
+  })
+  assert.deepEqual(levelOf(stranger, { did: STRANGER }, knowing()), {
+    level: 'link',
+  })
 })
 
 test('a handle is a domain of its own when its server gives out none like it', async () => {
@@ -694,6 +707,9 @@ test('what the page lists of a mention depends on its level', async () => {
             post(STRANGER, 'withquery', `${PAGE}?x=1#:~:text=queried`),
             {
               ...post(OLD, KEY, PAGE),
+              likeCount: 4,
+              replyCount: 0,
+              quoteCount: 2,
               author: {
                 did: OLD,
                 handle: 'old.bsky.social',
@@ -707,6 +723,14 @@ test('what the page lists of a mention depends on its level', async () => {
                 did: HIDDEN,
                 handle: 'hidden.example',
                 labels: [{ src: HIDDEN, val: NOT_PUBLIC }],
+              },
+            },
+            {
+              ...post('did:plc:newcomer', KEY, PAGE),
+              author: {
+                did: 'did:plc:newcomer',
+                handle: 'newcomer.bsky.social',
+                createdAt: '2026-11-20T00:00:00Z',
               },
             },
             {
@@ -734,7 +758,7 @@ test('what the page lists of a mention depends on its level', async () => {
   const at = (uri: string) => read.listed.find((entry) => entry.uri === uri)
 
   // Left out, and not counted: moderation's label, a block
-  assert.equal(read.mentions, 4)
+  assert.equal(read.mentions, 5)
   assert.equal(at(`at://did:plc:spam/app.bsky.feed.post/${KEY}`), undefined)
   assert.equal(at(`at://did:plc:blocked/at.margin.note/${KEY}`), undefined)
 
@@ -749,12 +773,29 @@ test('what the page lists of a mention depends on its level', async () => {
   assert.equal(shown(strangerPost)?.marked, undefined)
   assert.equal(shown(liked)?.marked, true)
   assert.equal(shown(liked)?.address, PAGE)
+  // Its links are followed only on the record liked, not on its other one
+  assert.equal(at(liked)?.vouched, true)
+  assert.equal(other?.vouched, undefined)
+  // The page says which records the site's account likes
+  assert.equal(at(liked)?.liked, true)
+  assert.equal(other?.liked, undefined)
 
   // Three months old: who, never what
   const old = at(`at://${OLD}/app.bsky.feed.post/${KEY}`)
   assert.equal(old?.level, 'identity')
   assert.equal(old?.displayName, 'Old')
   assert.equal(old?.text, undefined)
+  // What Bluesky counted of it, but zero
+  assert.deepEqual(old?.counts, { likes: 4, quotes: 2 })
+
+  // A new account: a link, said to be new, with the first letters of its
+  // handle and nothing more of it
+  const newcomer = at(`at://did:plc:newcomer/app.bsky.feed.post/${KEY}`)
+  assert.equal(newcomer?.level, 'link')
+  assert.equal(newcomer?.recent, true)
+  assert.equal(newcomer?.handleStart, 'new')
+  assert.equal(newcomer?.author, undefined)
+  assert.equal(newcomer?.handle, undefined)
 
   // Not public, liked: a link, said to be one, and an anonymous passage
   const hidden = at(hiddenPost)
@@ -768,6 +809,7 @@ test('what the page lists of a mention depends on its level', async () => {
       createdAt: undefined,
       level: 'link',
       notPublic: true,
+      liked: true,
     },
   )
   const hiddenShown = shown(hiddenPost)
@@ -821,4 +863,99 @@ test('the search is one request, and a full page asks the older ones by date', a
   assert.equal(older.get('domain'), 'example.com')
   assert.equal(older.get('until'), '2026-12-02T00:00:00Z')
   assert.match(warnings.join(), /100 posts link example.com/)
+})
+
+test('the text of a Bluesky post keeps its links whole, by their facets', () => {
+  // "é" is two bytes: the facets count bytes, not characters
+  const text = 'Lu é nrako.com/posts/hello-... et example.org'
+  const bytes = (part: string) => new TextEncoder().encode(part).length
+  const start = bytes('Lu é ')
+  const end = start + bytes('nrako.com/posts/hello-...')
+  const link = (byteStart: number, byteEnd: number, uri: string) => ({
+    index: { byteStart, byteEnd },
+    features: [{ $type: 'app.bsky.richtext.facet#link', uri }],
+  })
+  assert.deepEqual(
+    textParts(
+      text,
+      [
+        link(end + bytes(' et '), bytes(text), 'https://example.org/'),
+        link(start, end, 'https://www.nrako.com/posts/hello-again-open-web'),
+      ],
+      'nrako.com',
+    ),
+    [
+      { text: 'Lu é ' },
+      {
+        text: 'nrako.com/posts/hello-...',
+        link: 'https://www.nrako.com/posts/hello-again-open-web',
+        site: true,
+      },
+      { text: ' et ' },
+      { text: 'example.org', link: 'https://example.org/' },
+    ],
+  )
+  // No link, or none that is the web's: the text alone
+  assert.equal(textParts('Words', undefined, 'nrako.com'), undefined)
+  assert.equal(
+    textParts('Words', [link(0, 5, 'at://did:plc:x/a.b/c')], 'nrako.com'),
+    undefined,
+  )
+})
+
+test('a note of margin.at says what margin.at counted of it, from Constellation', async () => {
+  const siteNote = `at://${SITE}/at.margin.note/${KEY}`
+  const read = await readMentions(
+    services(
+      routes({
+        [`${C}/links/all?${q({ target: siteNote })}`]: {
+          links: {
+            'at.margin.like': {
+              '.subject.uri': { records: 2, distinct_dids: 2 },
+            },
+            'at.margin.reply': {
+              '.parent.uri': { records: 1, distinct_dids: 1 },
+              '.root.uri': { records: 3, distinct_dids: 2 },
+            },
+          },
+        },
+        [`${C}/links/all?${q({ target: strangerNote })}`]: { links: {} },
+      }),
+    ).fetch,
+    subject,
+    { now: NOW },
+  )
+  const at = (uri: string) => read.listed.find((entry) => entry.uri === uri)
+  // Its likes and its direct replies
+  assert.deepEqual(at(siteNote)?.counts, { likes: 2, replies: 1 })
+  // Read, and none: zeros, not unknown
+  assert.deepEqual(at(strangerNote)?.counts, {})
+})
+
+test('a note of margin.at of the whole page is listed, and is no passage', async () => {
+  const siteNote = `at://${SITE}/at.margin.note/${KEY}`
+  const read = await readMentions(
+    services(
+      routes({
+        [`${PDS}/xrpc/com.atproto.repo.getRecord?${q({ repo: SITE, collection: 'at.margin.note', rkey: KEY })}`]:
+          {
+            value: {
+              target: { source: PAGE },
+              motivation: 'bookmarking',
+              createdAt: '2026-12-01T23:00:00Z',
+            },
+          },
+      }),
+    ).fetch,
+    subject,
+    { now: NOW },
+  )
+  const listed = read.listed.find(({ uri }) => uri === siteNote)
+  assert.equal(listed?.level, 'whole')
+  assert.equal(listed?.motivation, 'bookmarking')
+  assert.equal(listed?.passages, undefined)
+  assert.equal(
+    read.shown.some(({ uri }) => uri === siteNote),
+    false,
+  )
 })

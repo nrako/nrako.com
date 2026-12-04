@@ -320,7 +320,7 @@ test.describe('Marked passages', () => {
     await expect(
       list
         .locator('.passage-about')
-        .getByRole('link', { name: 'All 15 mentions' }),
+        .getByRole('link', { name: 'All 17 mentions' }),
     ).toHaveAttribute('href', `${POST}/mentions`)
   })
 

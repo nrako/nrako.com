@@ -128,36 +128,94 @@ test.describe('The mentions page', () => {
     )
     const items = page.locator('.mentions-list > li')
     await expect(items).toHaveCount(listing.listed.length)
-    await expect(page.getByText('15 mentions')).toBeVisible()
+    await expect(page.getByText('17 mentions')).toBeVisible()
 
+    // The line of who wrote a mention, where and when
+    const byline = (mention: ReturnType<typeof items.filter>) =>
+      mention.locator('> div').first()
     const item = (uri: string) =>
       items.filter({
         has: page.locator(`a[href$="${uri.split('/').at(-1)}"]`),
       })
 
     // Whole: who, and what they wrote
-    const followed = items.filter({ hasText: 'Words of friend on followed' })
+    const followed = items.filter({ hasText: 'Math in a blog post' })
     await expect(followed).toContainText('friend')
     // Identity: who, never what
     const known = item('at://did:plc:known/app.bsky.feed.post/3n3nfd3rkfv2a')
     await expect(known).toContainText('Known Reader')
-    await expect(known.locator('p')).toHaveCount(0)
+    await expect(known.locator('p:not(.mention-counts)')).toHaveCount(0)
+    // What Bluesky counted of a post, but zero, each said by its noun
+    await expect(known.locator('.mention-counts')).toHaveText(
+      /2 replies.*1 repost.*14 likes.*1 quote/,
+    )
+    // A post counted nothing: the bar all the same, its zeros said
+    await expect(
+      item('at://did:plc:private/app.bsky.feed.post/3n3nfd3rkfv2c').locator(
+        '.mention-counts',
+      ),
+    ).toHaveText(/no replies.*no reposts.*no likes/)
     // A link: the app and the date alone
     const unknown = item(
       'at://did:plc:unknown/app.bsky.feed.post/3n3nfd3rkfv2b',
     )
-    await expect(unknown).toHaveText(/^Bluesky·\s*December 2, 2026$/)
+    await expect(byline(unknown)).toHaveText(
+      'unk…·Quarantined: a new account·Bluesky·December 2, 2026',
+    )
     await expect(unknown.locator('img')).toHaveCount(0)
+    // Labelled by its author: what the label says, as Bluesky names it
+    await expect(
+      byline(item('at://did:plc:unknown/app.bsky.feed.post/3n3nfd3rkfv2f')),
+    ).toHaveText(
+      'unk…·Sexually Suggestive, Non-sexual Nudity, labelled by its author·Bluesky·December 2, 2026',
+    )
+    // An account whose age is not known: not said to be new
+    await expect(
+      byline(item('at://did:plc:unverified/app.bsky.feed.post/3n3nfd3rkfv2g')),
+    ).toHaveText(
+      'unv…·Quarantined: an unknown account·Bluesky·December 2, 2026',
+    )
     // Not public: said so, and nothing of who
     await expect(
-      item('at://did:plc:private/app.bsky.feed.post/3n3nfd3rkfv2c'),
-    ).toContainText('An account that is not public')
+      byline(item('at://did:plc:private/app.bsky.feed.post/3n3nfd3rkfv2c')),
+    ).toHaveText('An account that is not public·Bluesky·December 2, 2026')
     // An app the site has no address for: named, without a link
     const bookmark = items.filter({ hasText: 'com.example.bookmark' })
     await expect(bookmark.getByRole('link')).toHaveCount(0)
     await expect(
       items.filter({ hasText: 'Semble' }).getByRole('link'),
     ).toHaveCount(0)
+
+    // A link of what was written: whole, to the site where it leads there,
+    // and to another site only for a mention the site vouches for
+    await expect(
+      followed.getByRole('link', { name: 'example.com/friend' }),
+    ).toHaveAttribute('href', 'https://example.com/friend')
+    await expect(
+      followed.getByRole('link', { name: 'nrako.com/posts/fixture-post' }),
+    ).toHaveAttribute('href', '/posts/fixture-post#math')
+    const liked = items.filter({ hasText: 'the bit that convinced me' })
+    // A mention the site's account likes says so, as under the post
+    await expect(liked.locator('.passage-liked')).toContainText('Liked by site')
+    await expect(followed.locator('.passage-liked')).toHaveCount(0)
+    await expect(liked).toContainText('example.com/stranger')
+    await expect(
+      liked.getByRole('link', { name: 'example.com/stranger' }),
+    ).toHaveCount(0)
+
+    // A note of margin.at for the whole page, a bookmark, has no passage
+    const saved = items.filter({ hasText: 'To read again.' })
+    await expect(saved.getByText('Bookmarked')).toBeVisible()
+    await expect(saved.locator('blockquote')).toHaveCount(0)
+    // A Bluesky post: its text, then the passage its link names, as Bluesky
+    // shows its card; a note: its passage, then its text
+    const across = items.filter({ hasText: 'side by side' })
+    await expect(across.locator('p + blockquote')).toHaveCount(1)
+    await expect(saved.locator('.mention-counts')).toHaveText(/4 likes/)
+    // A note of margin.at with no words of its author's is a highlight
+    await expect(
+      items.filter({ hasText: 'Fixture post' }).getByText('Highlighted'),
+    ).toBeVisible()
 
     // Every link to what others wrote is theirs, not the site's
     const links = page.locator('.mentions-list a[target="_blank"]')

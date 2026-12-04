@@ -2,21 +2,99 @@ import { useEffect, useState } from 'preact/hooks'
 
 import { formatDay } from '@/lib/days'
 import { countNoun, formatCount } from '@/lib/intl'
-import { type Entry, type MentionsAnswer, type Profile } from '@/lib/mentions'
-import { hasPassage } from '@/lib/passageText'
+import {
+  type Entry,
+  type MentionsAnswer,
+  type Profile,
+  type TextPart,
+} from '@/lib/mentions'
+import { passageWordsIn, readText } from '@/lib/passageText'
 import { SITE_NAME } from '@/lib/site'
 import { textFragment, type TextDirective } from '@/lib/textDirectives'
 
 import TbHeart from '../icons/TbHeart.tsx'
 import Avatar from './avatar.tsx'
 
-/** The words a passage names: those between its start and end are unknown */
-function passageWords({ start, end }: TextDirective): string {
-  return end ? `${start} … ${end}` : start
+/**
+ * The words a passage names: whole when the post's text has them, else its
+ * start and its end, the words between them being unknown
+ */
+export function passageWords(passage: TextDirective, text?: string): string {
+  const whole = text === undefined ? undefined : passageWordsIn(text, passage)
+  if (whole) return whole
+  return passage.end ? `${passage.start} … ${passage.end}` : passage.start
+}
+
+/** A link of a record's text, as it reads: no scheme, no fragment */
+function linkText(link: string, site = false): string {
+  const { hostname, pathname, search } = new URL(link)
+  const path = pathname === '/' ? '' : pathname
+  return `${hostname.replace(/^www\./, '')}${path}${site ? '' : search}`
+}
+
+/** A link of the text: whole, and followed when the site may vouch for it */
+function TextLink({ part, vouched }: { part: TextPart; vouched?: boolean }) {
+  if (!part.link) return part.text
+  if (part.site) {
+    // The site's own page: the address on this origin, its fragment kept
+    const { pathname, search, hash } = new URL(part.link)
+    return (
+      <a href={`${pathname}${search}${hash}`} className="break-all underline">
+        {linkText(part.link, true)}
+      </a>
+    )
+  }
+  return vouched ? (
+    <a
+      href={part.link}
+      target="_blank"
+      rel="nofollow ugc noopener noreferrer"
+      className="break-all underline"
+    >
+      {linkText(part.link)}
+    </a>
+  ) : (
+    // Someone else's link, which the site does not stand by: text alone
+    <span className="break-all">{linkText(part.link)}</span>
+  )
+}
+
+/** Each part with where it starts in the text: its key */
+function withOffsets(parts: TextPart[]) {
+  let offset = 0
+  return parts.map((part) => {
+    const at = { part, offset }
+    offset += part.text.length
+    return at
+  })
+}
+
+/** What the author of a record wrote, its links whole */
+export function RecordText({
+  text,
+  parts,
+  vouched,
+  className = '',
+}: {
+  text?: string
+  parts?: TextPart[]
+  vouched?: boolean
+  className?: string
+}) {
+  if (!text) return null
+  return (
+    <p className={`my-3 wrap-break-word whitespace-pre-line ${className}`}>
+      {parts
+        ? withOffsets(parts).map(({ part, offset }) => (
+            <TextLink key={offset} part={part} vouched={vouched} />
+          ))
+        : text}
+    </p>
+  )
 }
 
 /** The site's account, small, with the heart of its like */
-function LikedBy({ site }: { site?: Profile }) {
+export function LikedBy({ site }: { site?: Profile }) {
   const name = site?.displayName || site?.handle || SITE_NAME
   return (
     <span className="passage-liked flex-none" title={`Liked by ${name}`}>
@@ -89,11 +167,13 @@ export function Byline({ entry, site }: { entry: Entry; site?: Profile }) {
 
 /** What the author of a passage wrote with it */
 export function EntryText({ entry }: { entry: Entry }) {
-  if (!entry.text) return null
   return (
-    <p className="my-3 wrap-break-word text-gray-600 dark:text-gray-300">
-      {entry.text}
-    </p>
+    <RecordText
+      text={entry.text}
+      parts={entry.parts}
+      vouched={entry.vouched}
+      className="text-gray-600 dark:text-gray-300"
+    />
   )
 }
 
@@ -112,12 +192,15 @@ function passageLink(entry: Entry, passage: TextDirective): string {
 function Passage({
   entry,
   site,
-  missing,
+  postText,
 }: {
   entry: Entry
   site?: Profile
-  missing: (passage: TextDirective) => boolean
+  /** The post's text, once read */
+  postText?: string
 }) {
+  const missing = (passage: TextDirective) =>
+    postText !== undefined && !passageWordsIn(postText, passage)
   return (
     <li className="my-6">
       <Byline entry={entry} site={site} />
@@ -132,7 +215,7 @@ function Passage({
             href={passageLink(entry, passage)}
             className={`underline decoration-dotted${missing(passage) ? ' text-(--muted)' : ''}`}
           >
-            {passageWords(passage)}
+            {passageWords(passage, postText)}
           </a>
           {missing(passage) && (
             <span className="passage-missing">No longer in the post</span>
@@ -157,26 +240,20 @@ function markedLine(marked: number, listed: number): string {
 }
 
 /**
- * Whether the post's title and text no longer have a passage's words,
- * once the page is read: its list and the reactions are not the post
+ * The post's title and text as a browser searches them, once the page is
+ * read: its list and the reactions are not the post
  */
-function useMissing(entries: Entry[]): (passage: TextDirective) => boolean {
-  const [missing, setMissing] = useState<Set<string>>(new Set())
+function usePostText(): string | undefined {
+  const [text, setText] = useState<string>()
   useEffect(() => {
     const post = [
       ...document.querySelectorAll('.post > header h1, .post-content'),
     ]
-    if (post.length === 0) return
-    setMissing(
-      new Set(
-        entries
-          .flatMap((entry) => entry.passages)
-          .filter((passage) => !hasPassage(post, passage))
-          .map((passage) => JSON.stringify(passage)),
-      ),
-    )
-  }, [entries])
-  return (passage) => missing.has(JSON.stringify(passage))
+    if (post.length > 0) {
+      setText(post.map((root) => readText(root).text).join('\n'))
+    }
+  }, [])
+  return text
 }
 
 /**
@@ -266,7 +343,7 @@ export function MentionPassages({
   /** The mentions listed; none: unread */
   mentions?: number
 }) {
-  const missing = useMissing(entries)
+  const postText = usePostText()
   if (entries.length === 0) return null
   return (
     <details className="post-mention-passages">
@@ -293,7 +370,7 @@ export function MentionPassages({
             key={entry.uri}
             entry={entry}
             site={site}
-            missing={missing}
+            postText={postText}
           />
         ))}
       </ul>
