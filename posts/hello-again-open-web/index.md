@@ -59,7 +59,7 @@ this site adds.
 
 What follows is some of what this site renders using MyST, in this post
 itself, whose source is
-[a Markdown file](https://github.com/nrako/nrako.com/blob/main/posts/hello-again-open-web.md?plain=1).
+[a Markdown file](https://github.com/nrako/nrako.com/blob/main/posts/hello-again-open-web/index.md?plain=1).
 
 ### Citations
 
