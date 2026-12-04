@@ -42,8 +42,8 @@ function sources({
       return Response.json({
         links: mentions
           ? {
-              'app.bsky.feed.post': {
-                '.embed.external.uri': { records: mentions },
+              'at.margin.note': {
+                '.target.source': { records: mentions },
               },
             }
           : {},
@@ -53,7 +53,7 @@ function sources({
       return Response.json({
         records: Array.from({ length: mentions }, (_, index) => ({
           did: 'did:plc:someone',
-          collection: 'app.bsky.feed.post',
+          collection: 'at.margin.note',
           rkey: `3n3nfd3rkfv${index}a`,
         })),
       })
@@ -240,9 +240,66 @@ test('with no answer kept yet, a failing source serves what could be read', asyn
   const response = await ask('/api/mentions/a-post')
   assert.equal(response.headers.get('x-mentions'), 'partial')
   const answer = (await response.json()) as MentionsAnswer
-  assert.equal(answer.mentions, undefined)
+  // Bluesky's search answered: what it found is counted, and the list says
+  // it may miss some
+  assert.equal(answer.mentions, 0)
+  assert.equal(answer.incomplete, true)
   assert.deepEqual(answer.shown, [])
   assert.equal((deps.store as ReturnType<typeof memoryStore>).writes, 0)
+})
+
+test('no answer is for a search engine', async () => {
+  const { ask } = worker(sources().fetch)
+  for (const path of ['/api/mentions/a-post', '/api/mentions/no-such-post']) {
+    assert.equal((await ask(path)).headers.get('x-robots-tag'), 'noindex')
+  }
+  // Nor is one served from the cache
+  const cached = worker(sources().fetch)
+  await cached.ask('/api/mentions/a-post')
+  assert.equal(
+    (await cached.ask('/api/mentions/a-post')).headers.get('x-robots-tag'),
+    'noindex',
+  )
+})
+
+test('the handles a server gives out are asked once', async () => {
+  const store = memoryStore()
+  const OTHER = 'did:plc:someone'
+  const asked: string[] = []
+  const fetch = async (address: string) => {
+    asked.push(address)
+    const { pathname } = new URL(address)
+    if (pathname.endsWith('describeServer')) {
+      return Response.json({ availableUserDomains: ['.pds.example'] })
+    }
+    if (pathname.endsWith('searchPosts')) {
+      return Response.json({
+        posts: [
+          {
+            uri: `at://${OTHER}/app.bsky.feed.post/3n3nfd3rkfv2v`,
+            author: { did: OTHER, handle: 'someone.example' },
+            record: { embed: { external: { uri: PAGE } } },
+          },
+        ],
+      })
+    }
+    return sources().fetch(address)
+  }
+  const refresh = async () => {
+    const response = await worker(fetch, { store }).ask('/api/mentions/a-post')
+    return (await response.json()) as MentionsAnswer
+  }
+  const first = await refresh()
+  // A handle that is a domain of its own: who wrote it shows
+  assert.equal(first.listed[0]?.level, 'identity')
+  assert.equal(first.listed[0]?.handle, 'someone.example')
+  assert.deepEqual(JSON.parse(store.kept.get(`domains:${PDS}`) ?? ''), [
+    '.pds.example',
+  ])
+  assert.equal(store.expirations.get(`domains:${PDS}`), SERVER_TTL)
+  asked.length = 0
+  await refresh()
+  assert.ok(!asked.some((address) => address.includes('describeServer')))
 })
 
 test('a refresh that would pass the request budget fails, and says so', async () => {

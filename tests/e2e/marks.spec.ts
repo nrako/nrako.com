@@ -318,8 +318,10 @@ test.describe('Marked passages', () => {
       '6 of them, those nrako liked, are marked in the text.',
     )
     await expect(
-      list.locator('.passage-about').getByRole('link', { name: 'See all' }),
-    ).toHaveAttribute('href', /skyreader/)
+      list
+        .locator('.passage-about')
+        .getByRole('link', { name: 'All 15 mentions' }),
+    ).toHaveAttribute('href', `${POST}/mentions`)
   })
 
   test('the annotations can be hidden, all of them, and shown again', async ({
@@ -489,7 +491,7 @@ test.describe('The annotations post', () => {
     // found first in the title
     await expect.poll(() => markedWords(page)).toHaveLength(15)
     await expect(page.locator('.passage-about')).toContainText(
-      '15 of them, those nrako liked, are marked in the text. All 1.2K mentions can be seen under See all.',
+      '15 of them, those nrako liked, are marked in the text. All 18 mentions are listed on a page of their own.',
     )
     // Two: the same words twice, the rings of the depth, the overlaps of the
     // chain; three or more: the heart of the depth, five as three

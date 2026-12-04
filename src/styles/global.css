@@ -2920,3 +2920,24 @@ a:hover {
   -webkit-line-clamp: 4;
   line-clamp: 4;
 }
+
+/* The page of a post's mentions: one per line, a rule between them */
+.mentions-list {
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mentions-list > .mention {
+  padding: 1rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+/* That the list may be incomplete or could not be read: the site's words */
+.mentions-status {
+  display: block;
+  margin: 1rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 2px solid var(--accent);
+  color: var(--muted);
+}

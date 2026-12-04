@@ -40,15 +40,24 @@ export function Byline({ entry, site }: { entry: Entry; site?: Profile }) {
     // One line while there is room: on a phone the source and the date go
     // to the next, and the name is cut only when it is longer than a line
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-(--muted)">
-      <Avatar src={entry.avatar} name={name} />
-      <a
-        href={`https://bsky.app/profile/${entry.author}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="max-w-full min-w-0 truncate font-medium text-current hover:underline"
-      >
-        {name}
-      </a>
+      {entry.notPublic ? (
+        // Its author asks not to be shown to signed-out readers
+        <span className="max-w-full min-w-0">
+          An account that is not public
+        </span>
+      ) : (
+        <>
+          <Avatar src={entry.avatar} name={name} />
+          <a
+            href={`https://bsky.app/profile/${entry.author}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="max-w-full min-w-0 truncate font-medium text-current hover:underline"
+          >
+            {name}
+          </a>
+        </>
+      )}
       <span className="flex-none" aria-hidden="true">
         ·
       </span>
@@ -195,7 +204,7 @@ export function useMentions(url: string): MentionsAnswer | undefined {
   return mentions
 }
 
-/** The counts of what points at the post, each leading to all of it */
+/** The counts of what points at the post, each leading to the site's list */
 export function MentionCounts({
   mentions,
   seeAll,
@@ -219,13 +228,7 @@ export function MentionCounts({
   ].filter((count) => count !== false)
 
   return counts.map(({ count, noun }) => (
-    <a
-      key={noun}
-      href={seeAll}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="hover:underline"
-    >
+    <a key={noun} href={seeAll} className="hover:underline">
       <span className="text-xl font-medium text-gray-600 dark:text-gray-300">
         {formatCount(count)}
       </span>{' '}
@@ -260,7 +263,7 @@ export function MentionPassages({
   seeAll: string
   /** How many of them have words marked in the text */
   marked: number
-  /** Every record that points at the post; none: unread */
+  /** The mentions listed; none: unread */
   mentions?: number
 }) {
   const missing = useMissing(entries)
@@ -273,22 +276,16 @@ export function MentionPassages({
       </summary>
       <p className="passage-about">
         Mentions that pick out words of this post, chosen by {SITE_NAME}, who
-        follows their author or liked them. {markedLine(marked, entries.length)}{' '}
-        {mentions === undefined
-          ? 'Every mention can be seen'
-          : mentions === 1
-            ? 'The mention can be seen'
-            : `All ${formatCount(mentions)} mentions can be seen`}{' '}
-        under{' '}
-        <a
-          href={seeAll}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline"
-        >
-          See all
-        </a>
-        .
+        follows their author or liked them or another of theirs.{' '}
+        {markedLine(marked, entries.length)}{' '}
+        <a href={seeAll} className="underline">
+          {mentions === undefined
+            ? 'Every mention'
+            : mentions === 1
+              ? 'The mention'
+              : `All ${formatCount(mentions)} mentions`}
+        </a>{' '}
+        {mentions === 1 ? 'is' : 'are'} listed on a page of their own.
       </p>
       <ul className="list-none p-0">
         {entries.map((entry) => (

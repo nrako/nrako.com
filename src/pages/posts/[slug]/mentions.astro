@@ -1,0 +1,53 @@
+---
+import Layout from '@/layouts/Layout.astro'
+import MentionsList from '@/components/preact/mentions-list'
+import { defaultOptions as options, getPosts } from '@/lib/blogData'
+import { postTitle } from '@/lib/feeds'
+import { mentionsPagePath, mentionsPath } from '@/lib/mentions'
+import { postPath } from '@/lib/permalinks'
+import { SITE_NAME } from '@/lib/site'
+
+interface Props {
+  title: string
+}
+
+// One page per post, its versions' mentions included: the list is the
+// post's, and is read when the page is shown
+export async function getStaticPaths() {
+  const posts = await getPosts(options)
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+    props: { title: postTitle(post) },
+  }))
+}
+
+const { slug } = Astro.params
+const { title } = Astro.props
+const post = postPath(slug)
+---
+
+<Layout
+  title={`Mentions of ${title} - ${options.title}`}
+  description={`What links to “${title}” from the AT Protocol`}
+  share={{ title: `Mentions of ${title}`, url: mentionsPagePath(slug) }}
+>
+  {/* What others wrote, read when the page is shown: not for a search
+      engine, which the post's page is for */}
+  <meta name="robots" content="noindex" slot="head" />
+  <div class="mx-auto prose max-w-(--column)">
+    <h1>Mentions</h1>
+    <p>
+      The records of the AT Protocol that link to
+      <a href={post}>{title}</a>, to one of its versions or to its own record,
+      each with a link to where it is read and answered. How much of one
+      shows here depends on what {SITE_NAME} knows of its author: what they
+      wrote, for an account it follows or a mention it liked; who they are,
+      for a verified account, one whose handle is its own domain or one at
+      least three months old; the link alone otherwise. What {SITE_NAME}
+      blocks, and what Bluesky's moderation labelled, is left out.
+    </p>
+    <div class="not-prose">
+      <MentionsList client:load url={mentionsPath(slug)} post={post} />
+    </div>
+  </div>
+</Layout>
