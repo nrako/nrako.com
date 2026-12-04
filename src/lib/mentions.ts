@@ -130,6 +130,13 @@ export interface Entry {
   address?: string
   /** What its author wrote, when it has been read */
   text?: string
+  /** That text with its links, when it has any */
+  parts?: TextPart[]
+  /**
+   * The site's own, a followed account's or a liked record: the links of
+   * its text may be followed from the site
+   */
+  vouched?: true
   /** Where it is read, off the site */
   url: string
   /**
@@ -144,6 +151,59 @@ export interface Entry {
    * what they wrote are left out, the passage and the link stay
    */
   notPublic?: true
+  /**
+   * What a margin.at note is for, as the W3C annotation model names it:
+   * `highlighting`, `bookmarking`, `commenting`…
+   */
+  motivation?: string
+}
+
+/**
+ * A piece of a record's text: its words, or a link, whole, where the text
+ * may show it shortened. `site` for a link to the site itself.
+ */
+export interface TextPart {
+  text: string
+  link?: string
+  site?: true
+}
+
+/**
+ * A Bluesky post's text cut at its links (its facets, by UTF-8 bytes), each
+ * link whole; undefined for a text without links
+ */
+export function textParts(
+  text: string,
+  facets: BlueskyPost['record']['facets'],
+  siteHost: string,
+): TextPart[] | undefined {
+  const links = (facets ?? [])
+    .flatMap(({ index, features }) => {
+      const uri = features?.find(
+        (feature) => feature.$type === 'app.bsky.richtext.facet#link',
+      )?.uri
+      return index && uri && /^https?:\/\//.test(uri) ? [{ ...index, uri }] : []
+    })
+    .sort((a, b) => a.byteStart - b.byteStart)
+  if (links.length === 0) return undefined
+  const bytes = new TextEncoder().encode(text)
+  const decode = (from: number, to: number) =>
+    new TextDecoder().decode(bytes.slice(from, to))
+  const parts: TextPart[] = []
+  let at = 0
+  for (const { byteStart, byteEnd, uri } of links) {
+    if (byteStart < at || byteEnd > bytes.length) continue
+    if (byteStart > at) parts.push({ text: decode(at, byteStart) })
+    const site = new URL(uri).hostname.replace(/^www\./, '') === siteHost
+    parts.push({
+      text: decode(byteStart, byteEnd),
+      link: uri,
+      ...(site && { site }),
+    })
+    at = byteEnd
+  }
+  if (at < bytes.length) parts.push({ text: decode(at, bytes.length) })
+  return parts
 }
 
 /** A label, as Bluesky's views carry them */
@@ -185,6 +245,28 @@ export interface Listed {
   level: Exclude<Level, 'out'>
   /** Its author asks not to be shown to signed-out readers */
   notPublic?: true
+  /** Its author's account is younger than `IDENTITY_MONTHS` */
+  recent?: true
+  /** The site's account likes it: someone else's record */
+  liked?: true
+  /**
+   * What a margin.at note is for, as the W3C annotation model names it:
+   * `highlighting`, `bookmarking`, `commenting`…
+   */
+  motivation?: string
+  /**
+   * What was counted of it, but zero: what draws attention. A Bluesky
+   * post's, from the search; a margin.at note's, from Constellation, and
+   * none when it was not read
+   */
+  counts?: Counts
+  /**
+   * The first three letters of its author's handle, for a link: the
+   * mentions of one account read as one without naming it
+   */
+  handleStart?: string
+  /** The labels its author gave it (`porn`, `sexual`…): a link until liked */
+  labelled?: string[]
   /** Who wrote it: from the `identity` level */
   author?: string
   handle?: string
@@ -192,6 +274,8 @@ export interface Listed {
   avatar?: string
   /** What its author wrote: the `whole` level */
   text?: string
+  parts?: TextPart[]
+  vouched?: true
   passages?: TextDirective[]
   address?: string
 }
@@ -328,6 +412,23 @@ export function tidTime(rkey: string): number | undefined {
 
 type Links = Record<string, Record<string, { records: number }>>
 
+/** The margin.at notes whose likes and replies a refresh counts */
+export const NOTE_COUNTS = 10
+
+/**
+ * What margin.at counts of a note, from what links to it: its likes
+ * (`at.margin.like`, by `subject`) and its replies (`at.margin.reply`, by
+ * `parent`), as margin.at's lexicons define them. Empty when there is none.
+ */
+function marginCounts(links: Links): Counts {
+  const likes = links['at.margin.like']?.['.subject.uri']?.records ?? 0
+  const replies = links['at.margin.reply']?.['.parent.uri']?.records ?? 0
+  return {
+    ...(likes > 0 && { likes }),
+    ...(replies > 0 && { replies }),
+  }
+}
+
 /**
  * The records of the collections that count that point at the targets, by their `at://` address: each counted once, whatever the paths
  * it links from (a Bluesky post links from its text and its card) and the
@@ -378,17 +479,24 @@ export async function linkingRecords(
   return answered ? records : undefined
 }
 
-interface BlueskyPost {
+export interface BlueskyPost {
   uri: string
   author: Author & { did: string; handle: string }
   /** Labels of the post: its author's and moderation's */
   labels?: Label[]
   indexedAt?: string
+  likeCount?: number
+  replyCount?: number
+  repostCount?: number
+  quoteCount?: number
   record: {
     text?: string
     createdAt?: string
     reply?: { root?: { uri: string }; parent?: { uri: string } }
-    facets?: { features?: { $type?: string; uri?: string }[] }[]
+    facets?: {
+      index?: { byteStart: number; byteEnd: number }
+      features?: { $type?: string; uri?: string }[]
+    }[]
     embed?: { external?: { uri?: string } }
   }
 }
@@ -505,7 +613,31 @@ export async function searchDomain(
 }
 
 /** A Bluesky post that links the post, and what it says of its author */
+/** What Bluesky counted of a post when it was read, but zero */
+export interface Counts {
+  likes?: number
+  replies?: number
+  reposts?: number
+  quotes?: number
+}
+
+/** A post's counts, those that are not zero; none when all are */
+function countsOf(post: BlueskyPost): Counts | undefined {
+  const counts: Counts = Object.fromEntries(
+    (
+      [
+        ['likes', post.likeCount],
+        ['replies', post.replyCount],
+        ['reposts', post.repostCount],
+        ['quotes', post.quoteCount],
+      ] as const
+    ).filter(([, count]) => typeof count === 'number' && count > 0),
+  )
+  return Object.keys(counts).length > 0 ? counts : undefined
+}
+
 interface FoundPost {
+  counts?: Counts
   entry: Entry
   author: Author
   labels?: Label[]
@@ -538,10 +670,16 @@ export function blueskyMentions(
         passages: linkedPassages(links, addresses),
         address: linkedAddress(links, addresses),
         text: post.record.text,
+        parts: textParts(
+          post.record.text ?? '',
+          post.record.facets,
+          new URL(subject.page).hostname.replace(/^www\./, ''),
+        ),
         url: `https://bsky.app/profile/${post.author.did}/post/${rkey}`,
       },
       author: post.author,
       labels: post.labels,
+      counts: countsOf(post),
       inReactions: Boolean(
         subject.announcementUri &&
         (reply?.root?.uri === subject.announcementUri ||
@@ -597,10 +735,15 @@ interface MarginNote {
     }
   }
   body?: { value?: string }
+  /** What the note is for, as the W3C annotation model names it */
+  motivation?: string
   createdAt?: string
 }
 
-/** A margin.at note read from its author's server; none if it picks nothing */
+/**
+ * A margin.at note read from its author's server: its passage, or none for
+ * a note of the whole page (a bookmark)
+ */
 export async function readMarginNote(
   read: Read,
   uri: string,
@@ -616,26 +759,28 @@ export async function readMarginNote(
       rkey,
     }),
   )
-  const selector = record?.value.target?.selector
-  if (selector?.type !== 'TextQuoteSelector' || !selector.exact) {
-    return undefined
-  }
+  if (!record) return undefined
+  const selector = record.value.target?.selector
   // A note quotes the passage whole: its first words and its last would
   // name it as well, but not as it reads
   return {
     uri,
     source: 'margin.at',
     author: did,
-    createdAt: record?.value.createdAt,
-    passages: [
-      {
-        prefix: selector.prefix && lastWords(selector.prefix),
-        start: selector.exact,
-        suffix: selector.suffix && firstWords(selector.suffix),
-      },
-    ],
-    address: record?.value.target?.source?.split('#')[0],
-    text: record?.value.body?.value,
+    createdAt: record.value.createdAt,
+    passages:
+      selector?.type === 'TextQuoteSelector' && selector.exact
+        ? [
+            {
+              prefix: selector.prefix && lastWords(selector.prefix),
+              start: selector.exact,
+              suffix: selector.suffix && firstWords(selector.suffix),
+            },
+          ]
+        : [],
+    ...(record.value.motivation && { motivation: record.value.motivation }),
+    address: record.value.target?.source?.split('#')[0],
+    text: record.value.body?.value,
     url: `https://margin.at/at/${did}/${rkey}`,
   }
 }
@@ -769,7 +914,7 @@ export function levelOf(
   record: { uri: string; author: string; labels?: Label[] },
   author: Author | undefined,
   { siteDid, trust, ownDomains, now }: LevelContext,
-): { level: Level; notPublic?: true } {
+): { level: Level; notPublic?: true; labelled?: string[]; recent?: true } {
   const did = record.author
   if (trust.blocks.has(did)) return { level: 'out' }
   if (moderated(record.labels) || moderated(author?.labels)) {
@@ -777,10 +922,12 @@ export function levelOf(
   }
   if (isNotPublic(author)) return { level: 'link', notPublic: true }
   const liked = trust.liked.has(record.uri)
-  const selfLabelled = (record.labels ?? []).some(
-    ({ src, val, neg }) => src === did && !neg && !val.startsWith('!'),
-  )
-  if (selfLabelled && !liked) return { level: 'link' }
+  const selfLabels = (record.labels ?? [])
+    .filter(({ src, val, neg }) => src === did && !neg && !val.startsWith('!'))
+    .map(({ val }) => val)
+  if (selfLabels.length > 0 && !liked) {
+    return { level: 'link', labelled: [...new Set(selfLabels)] }
+  }
   const likedAuthor = [...trust.liked].some(
     (uri) => parseAtUri(uri).did === did,
   )
@@ -790,7 +937,9 @@ export function levelOf(
   if (verified(author) || ownDomains.has(did) || oldEnough(author, now)) {
     return { level: 'identity' }
   }
-  return { level: 'link' }
+  // Younger than `IDENTITY_MONTHS`, as far as Bluesky's index tells
+  const known = author?.createdAt && !Number.isNaN(Date.parse(author.createdAt))
+  return known ? { level: 'link', recent: true } : { level: 'link' }
 }
 
 /**
@@ -935,6 +1084,13 @@ function profileOf(author?: Author): Profile {
   }
 }
 
+/** The first letters of a handle, when it has a valid one */
+function handleStartOf(handle?: string): { handleStart?: string } {
+  return handle && handle !== 'handle.invalid'
+    ? { handleStart: handle.slice(0, 3) }
+    : {}
+}
+
 /** A mention found, before its level is known */
 interface Found {
   uri: string
@@ -946,6 +1102,9 @@ interface Found {
   post?: Entry
   /** What it picks out of the post, once read */
   entry?: Entry
+  /** A margin.at note of the whole page, once read: no passage */
+  note?: Entry
+  counts?: Counts
 }
 
 /**
@@ -1046,8 +1205,9 @@ export async function readMentions(
   ])
 
   const found: Found[] = [
-    ...bluesky.map(({ entry, author, labels, inReactions }) => ({
+    ...bluesky.map(({ entry, author, labels, counts, inReactions }) => ({
       uri: entry.uri,
+      counts,
       author: entry.author,
       labels,
       profile: author,
@@ -1096,7 +1256,10 @@ export async function readMentions(
       levelOf(record, record.profile, context),
     ]),
   )
-  const levelAt = (uri: string) => levels.get(uri) ?? { level: 'out' }
+  const levelAt = (
+    uri: string,
+  ): { level: Level; notPublic?: true; labelled?: string[]; recent?: true } =>
+    levels.get(uri) ?? { level: 'out' }
   const visible = (uri: string) => {
     const { level, notPublic } = levelAt(uri)
     // A liked passage of an author who is not public is shown, without them
@@ -1115,7 +1278,9 @@ export async function readMentions(
   for (const note of readNotes) {
     Object.assign(note, profileOf(who.get(note.author)))
     const record = found.find(({ uri }) => uri === note.uri)
-    if (record) record.entry = note
+    // A note of the whole page is listed, and is no passage
+    if (record && note.passages.length > 0) record.entry = note
+    else if (record) record.note = note
   }
 
   const troubled = new Set(
@@ -1125,6 +1290,9 @@ export async function readMentions(
     if (troubled.has(new URL(server).origin)) servers?.forget(did)
   }
 
+  // What the site's account itself stands by: its own, a follow, a like
+  const vouches = ({ uri, author }: { uri: string; author: string }) =>
+    author === siteDid || follows.has(author) || liked.has(uri)
   const entries = found.flatMap(({ entry }) => (entry ? [entry] : []))
   const shown = entries
     .filter(({ uri }) => visible(uri))
@@ -1143,6 +1311,7 @@ export async function readMentions(
         : // Made by this reading, which shows it
           entry
       if (isMarked(entry, siteDid, trust)) shownEntry.marked = true
+      if (!shownEntry.notPublic && vouches(entry)) shownEntry.vouched = true
       if (entry.author !== siteDid && liked.has(entry.uri)) {
         shownEntry.liked = true
       }
@@ -1155,7 +1324,8 @@ export async function readMentions(
       (uri) =>
         !visible(uri) &&
         levelAt(uri).level !== 'out' &&
-        !readNotes.some((note) => note.uri === uri),
+        // A note of the whole page waits as one not read: it has no words
+        !readNotes.some((note) => note.uri === uri && note.passages.length > 0),
     )
     .map((uri): Entry => {
       const { did, rkey } = parseAtUri(uri)
@@ -1170,11 +1340,11 @@ export async function readMentions(
 
   const listed = found
     .flatMap((record): Listed[] => {
-      const { level, notPublic } = levelAt(record.uri)
+      const { level, notPublic, labelled, recent } = levelAt(record.uri)
       if (level === 'out') return []
       const { collection, rkey } = parseAtUri(record.uri)
       const made = tidTime(rkey)
-      const entry = record.entry ?? record.post
+      const entry = record.entry ?? record.post ?? record.note
       const createdAt =
         entry?.createdAt ??
         (made === undefined ? undefined : new Date(made).toISOString())
@@ -1187,6 +1357,15 @@ export async function readMentions(
           ...(createdAt && { createdAt }),
           level,
           ...(notPublic && { notPublic }),
+          ...(labelled && { labelled }),
+          ...(recent && { recent }),
+          ...(record.counts && { counts: record.counts }),
+          ...(record.author !== siteDid &&
+            liked.has(record.uri) && { liked: true }),
+          ...(level === 'link' &&
+            !notPublic && {
+              ...handleStartOf(profile?.handle),
+            }),
           ...(level !== 'link' && {
             author: record.author,
             ...profileOf(profile),
@@ -1194,6 +1373,9 @@ export async function readMentions(
           ...(level === 'whole' &&
             entry && {
               text: entry.text,
+              ...(entry.parts && { parts: entry.parts }),
+              ...(vouches(record) && { vouched: true }),
+              ...(entry.motivation && { motivation: entry.motivation }),
               ...(entry.passages.length > 0 && {
                 passages: entry.passages,
                 address: entry.address,
@@ -1204,12 +1386,27 @@ export async function readMentions(
     })
     .sort(newestFirst)
 
+  // What margin.at counted of its notes, from Constellation: one request a
+  // note, the newest first, `NOTE_COUNTS` at most. A note not read has none,
+  // not zeros.
+  await Promise.all(
+    listed
+      .filter(({ kind }) => kind === 'at.margin.note')
+      .slice(0, NOTE_COUNTS)
+      .map(async (mention) => {
+        const all = await read<{ links: Links }>(
+          url(CONSTELLATION, '/links/all', { target: mention.uri }),
+        )
+        if (all) mention.counts = marginCounts(all.links)
+      }),
+  )
+
   return {
     mentions: posts || onTargets || onDocument ? listed.length : undefined,
     recommendations: recommending?.size,
     listed,
     shown,
-    ...(shown.some((entry) => entry.liked) && {
+    ...(likes && {
       site: profileOf(who.get(siteDid)),
     }),
     waiting: [

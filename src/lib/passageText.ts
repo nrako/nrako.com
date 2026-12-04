@@ -31,8 +31,15 @@ function notRendered(element: Element): boolean {
   return getComputedStyle(element).display === 'none'
 }
 
-/** Reads the text of a node and everything in it */
-export function readText(root: Node): DocumentText {
+/**
+ * Reads the text of a node and everything in it. `styles: false` for a
+ * document that is not shown (one parsed from a page's HTML), which has no
+ * styles to read: what its markup hides is left out, as the server does.
+ */
+export function readText(
+  root: Node,
+  { styles = true }: { styles?: boolean } = {},
+): DocumentText {
   const lines: { text: string; at: (Position | undefined)[] }[] = []
   let raw: { character: string; at?: Position }[] = []
 
@@ -66,7 +73,13 @@ export function readText(root: Node): DocumentText {
       const text = node as Text
       // Text that takes room and is not drawn is not searched
       const parent = text.parentElement
-      if (parent && getComputedStyle(parent).visibility === 'hidden') return
+      if (
+        styles &&
+        parent &&
+        getComputedStyle(parent).visibility === 'hidden'
+      ) {
+        return
+      }
       for (let index = 0; index < text.data.length; index++) {
         raw.push({ character: text.data[index], at: [text, index] })
       }
@@ -75,7 +88,7 @@ export function readText(root: Node): DocumentText {
     if (node.nodeType !== Node.ELEMENT_NODE) return
     const element = node as Element
     const tag = element.localName
-    if (UNSEARCHED.has(tag) || notRendered(element)) return
+    if (UNSEARCHED.has(tag) || (styles && notRendered(element))) return
     // A line break is a space; it has no character of its own to mark
     if (tag === 'br') raw.push({ character: ' ' })
 
@@ -133,4 +146,16 @@ export function passageRange(
 export function hasPassage(roots: Node[], directive: TextDirective): boolean {
   const text = roots.map((root) => readText(root).text).join('\n')
   return !rangesOf(text, directive).next().done
+}
+
+/**
+ * The words a text directive names in a text, whole, as a browser would
+ * highlight them; undefined when the text does not have them
+ */
+export function passageWordsIn(
+  text: string,
+  directive: TextDirective,
+): string | undefined {
+  const { value } = rangesOf(text, directive).next()
+  return value && text.slice(value.from, value.to)
 }

@@ -9,6 +9,7 @@ import {
   type Page,
   type TextDirective,
 } from '../../src/lib/passages.ts'
+import { passageWordsIn } from '../../src/lib/passageText.ts'
 
 const address = 'https://example.com/posts/a-page/1a2b3c4'
 
@@ -295,4 +296,18 @@ test('nothing is highlighted as a whole when one passage is not found', () => {
     shown([{ start: 'a heading' }, { start: 'not there' }]),
     undefined,
   )
+})
+
+test('a passage of a start and an end reads as its words whole', () => {
+  const text =
+    'The best format will be ours.\nThe best space will always be safe and open. Own it.'
+  assert.equal(
+    passageWordsIn(text, {
+      prefix: 'be ours.',
+      start: 'The best space',
+      end: 'safe and open.',
+    }),
+    'The best space will always be safe and open.',
+  )
+  assert.equal(passageWordsIn(text, { start: 'words it lacks' }), undefined)
 })

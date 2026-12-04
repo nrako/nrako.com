@@ -35,16 +35,12 @@ const post = postPath(slug)
       engine, which the post's page is for */}
   <meta name="robots" content="noindex" slot="head" />
   <div class="mx-auto prose max-w-(--column)">
-    <h1>Mentions</h1>
-    <p>
-      The records of the AT Protocol that link to
-      <a href={post}>{title}</a>, to one of its versions or to its own record,
-      each with a link to where it is read and answered. How much of one
-      shows here depends on what {SITE_NAME} knows of its author: what they
-      wrote, for an account it follows or a mention it liked; who they are,
-      for a verified account, one whose handle is its own domain or one at
-      least three months old; the link alone otherwise. What {SITE_NAME}
-      blocks, and what Bluesky's moderation labelled, is left out.
+    <h1>Mentions of <a href={post}>{title}</a></h1>
+    <p class="mentions-about">
+      What links to the post on the AT Protocol. {SITE_NAME} shows what was
+      written for an account it follows or a mention it liked, and who wrote
+      it for a verified account, a handle on its own domain or one three
+      months old.
     </p>
     <div class="not-prose">
       <MentionsList client:load url={mentionsPath(slug)} post={post} />

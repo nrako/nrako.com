@@ -1,5 +1,5 @@
 {
-  "mentions": 15,
+  "mentions": 17,
   "listed": [
     {
       "uri": "at://did:plc:known/app.bsky.feed.post/3n3nfd3rkfv2a",
@@ -10,7 +10,13 @@
       "level": "identity",
       "author": "did:plc:known",
       "handle": "known.example",
-      "displayName": "Known Reader"
+      "displayName": "Known Reader",
+      "counts": {
+        "replies": 2,
+        "reposts": 1,
+        "likes": 14,
+        "quotes": 1
+      }
     },
     {
       "uri": "at://did:plc:unknown/app.bsky.feed.post/3n3nfd3rkfv2b",
@@ -18,7 +24,12 @@
       "app": "Bluesky",
       "url": "https://bsky.app/profile/did:plc:unknown/post/3n3nfd3rkfv2b",
       "createdAt": "2026-12-02T08:00:00Z",
-      "level": "link"
+      "level": "link",
+      "recent": true,
+      "handleStart": "unk",
+      "counts": {
+        "likes": 1
+      }
     },
     {
       "uri": "at://did:plc:private/app.bsky.feed.post/3n3nfd3rkfv2c",
@@ -27,20 +38,49 @@
       "url": "https://bsky.app/profile/did:plc:private/post/3n3nfd3rkfv2c",
       "createdAt": "2026-12-02T07:00:00Z",
       "level": "link",
-      "notPublic": true
+      "notPublic": true,
+      "counts": {}
+    },
+    {
+      "uri": "at://did:plc:unverified/app.bsky.feed.post/3n3nfd3rkfv2g",
+      "kind": "app.bsky.feed.post",
+      "app": "Bluesky",
+      "url": "https://bsky.app/profile/did:plc:unverified/post/3n3nfd3rkfv2g",
+      "createdAt": "2026-12-02T06:45:00Z",
+      "level": "link",
+      "handleStart": "unv",
+      "counts": {
+        "replies": 1,
+        "likes": 3
+      }
+    },
+    {
+      "uri": "at://did:plc:unknown/app.bsky.feed.post/3n3nfd3rkfv2f",
+      "kind": "app.bsky.feed.post",
+      "app": "Bluesky",
+      "url": "https://bsky.app/profile/did:plc:unknown/post/3n3nfd3rkfv2f",
+      "createdAt": "2026-12-02T06:30:00Z",
+      "level": "link",
+      "labelled": ["sexual", "nudity"],
+      "handleStart": "unk",
+      "counts": {}
     },
     {
       "uri": "at://did:plc:unknown/com.example.bookmark/3n3nfd3rkfv2d",
       "kind": "com.example.bookmark",
       "createdAt": "2026-12-02T06:00:00Z",
-      "level": "link"
+      "level": "link",
+      "recent": true,
+      "handleStart": "unk"
     },
     {
       "uri": "at://did:plc:unknown/network.cosmik.card/3n3nfd3rkfv2e",
       "kind": "network.cosmik.card",
       "app": "Semble",
       "createdAt": "2026-12-02T05:00:00Z",
-      "level": "link"
+      "level": "link",
+      "recent": true,
+      "handleStart": "unk"
     },
     {
       "uri": "at://did:plc:site/at.margin.note/own",
@@ -52,13 +92,17 @@
       "author": "did:plc:site",
       "handle": "site.example",
       "displayName": "site",
-      "text": "Words of site on own",
+      "text": "Worth keeping in mind for the next post.",
       "passages": [
         {
           "start": "shows its date and its reading time"
         }
       ],
-      "address": "https://nrako.com/posts/fixture-post"
+      "address": "https://nrako.com/posts/fixture-post",
+      "motivation": "commenting",
+      "counts": {
+        "likes": 2
+      }
     },
     {
       "uri": "at://did:plc:stranger/at.margin.note/liked",
@@ -70,27 +114,57 @@
       "author": "did:plc:stranger",
       "handle": "stranger.example",
       "displayName": "stranger",
-      "text": "Words of stranger on liked",
+      "text": "This is the bit that convinced me, more on example.com/stranger",
       "passages": [
         {
           "start": "its reading time"
         }
-      ]
+      ],
+      "parts": [
+        {
+          "text": "This is the bit that convinced me, more on "
+        },
+        {
+          "text": "example.com/stranger",
+          "link": "https://example.com/stranger"
+        }
+      ],
+      "liked": true,
+      "motivation": "commenting",
+      "counts": {
+        "replies": 2,
+        "likes": 5
+      }
     },
     {
-      "uri": "at://did:plc:reader/at.margin.note/across",
-      "kind": "at.margin.note",
-      "app": "margin.at",
-      "url": "https://margin.at/at/did:plc:reader/across",
+      "uri": "at://did:plc:reader/app.bsky.feed.post/across",
+      "kind": "app.bsky.feed.post",
+      "app": "Bluesky",
+      "url": "https://bsky.app/profile/did:plc:reader/post/across",
       "createdAt": "2026-12-01T10:00:00Z",
       "level": "whole",
       "author": "did:plc:reader",
       "handle": "reader.example",
       "displayName": "reader",
-      "text": "Words of reader on across",
+      "text": "The date and the reading time, side by side, as it should be nrako.com/posts/fixture-p...",
       "passages": [
         {
           "start": "date and its reading"
+        }
+      ],
+      "counts": {
+        "replies": 1,
+        "reposts": 3,
+        "likes": 21
+      },
+      "parts": [
+        {
+          "text": "The date and the reading time, side by side, as it should be "
+        },
+        {
+          "text": "nrako.com/posts/fixture-p...",
+          "link": "https://nrako.com/posts/fixture-post#:~:text=date%20and%20its%20reading",
+          "site": true
         }
       ]
     },
@@ -104,12 +178,34 @@
       "author": "did:plc:friend",
       "handle": "friend.example",
       "displayName": "friend",
-      "text": "Words of friend on followed",
+      "text": "Math in a blog post, without a plugin. See example.com/friend and nrako.com/posts/fixture-p...",
       "passages": [
         {
           "start": "A post can set math"
         }
-      ]
+      ],
+      "vouched": true,
+      "parts": [
+        {
+          "text": "Math in a blog post, without a plugin. See "
+        },
+        {
+          "text": "example.com/friend",
+          "link": "https://example.com/friend"
+        },
+        {
+          "text": " and "
+        },
+        {
+          "text": "nrako.com/posts/fixture-p...",
+          "link": "https://nrako.com/posts/fixture-post#math",
+          "site": true
+        }
+      ],
+      "motivation": "commenting",
+      "counts": {
+        "likes": 1
+      }
     },
     {
       "uri": "at://did:plc:site/at.margin.note/edited",
@@ -121,13 +217,15 @@
       "author": "did:plc:site",
       "handle": "site.example",
       "displayName": "site",
-      "text": "Words of site on edited",
+      "text": "Rewritten since: the post says it otherwise now.",
       "passages": [
         {
           "start": "words the post no longer has"
         }
       ],
-      "address": "https://nrako.com/posts/fixture-post/0123456789abcdef0123456789abcdef01234567"
+      "address": "https://nrako.com/posts/fixture-post/0123456789abcdef0123456789abcdef01234567",
+      "motivation": "commenting",
+      "counts": {}
     },
     {
       "uri": "at://did:plc:site/at.margin.note/title",
@@ -139,12 +237,15 @@
       "author": "did:plc:site",
       "handle": "site.example",
       "displayName": "site",
-      "text": "Words of site on title",
       "passages": [
         {
           "start": "Fixture post"
         }
-      ]
+      ],
+      "motivation": "highlighting",
+      "counts": {
+        "likes": 1
+      }
     },
     {
       "uri": "at://did:plc:site/at.margin.note/link",
@@ -156,13 +257,15 @@
       "author": "did:plc:site",
       "handle": "site.example",
       "displayName": "site",
-      "text": "Words of site on link",
+      "text": "The example the post refers to.",
       "passages": [
         {
           "prefix": "Outside",
           "start": "Example 1"
         }
-      ]
+      ],
+      "motivation": "commenting",
+      "counts": {}
     },
     {
       "uri": "at://did:plc:site/at.margin.note/demo",
@@ -174,13 +277,11 @@
       "author": "did:plc:site",
       "handle": "site.example",
       "displayName": "site",
-      "text": "Words of site on demo",
-      "passages": [
-        {
-          "start": "Press",
-          "suffix": "0"
-        }
-      ]
+      "text": "To read again.",
+      "motivation": "bookmarking",
+      "counts": {
+        "likes": 4
+      }
     },
     {
       "uri": "at://did:plc:site/at.margin.note/cites",
@@ -192,12 +293,14 @@
       "author": "did:plc:site",
       "handle": "site.example",
       "displayName": "site",
-      "text": "Words of site on cites",
+      "text": "The bibliography is worth a look too.",
       "passages": [
         {
           "start": "cites the works of its bibliography"
         }
-      ]
+      ],
+      "motivation": "commenting",
+      "counts": {}
     },
     {
       "uri": "at://did:plc:reader/at.margin.note/same",
@@ -209,12 +312,16 @@
       "author": "did:plc:reader",
       "handle": "reader.example",
       "displayName": "reader",
-      "text": "Words of reader on same",
+      "text": "Same words, other thoughts.",
       "passages": [
         {
           "start": "cites the works of its bibliography"
         }
-      ]
+      ],
+      "motivation": "commenting",
+      "counts": {
+        "replies": 1
+      }
     }
   ],
   "shown": [
