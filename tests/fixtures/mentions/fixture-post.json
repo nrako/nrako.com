@@ -1,5 +1,222 @@
 {
-  "mentions": 10,
+  "mentions": 15,
+  "listed": [
+    {
+      "uri": "at://did:plc:known/app.bsky.feed.post/3n3nfd3rkfv2a",
+      "kind": "app.bsky.feed.post",
+      "app": "Bluesky",
+      "url": "https://bsky.app/profile/did:plc:known/post/3n3nfd3rkfv2a",
+      "createdAt": "2026-12-02T09:00:00Z",
+      "level": "identity",
+      "author": "did:plc:known",
+      "handle": "known.example",
+      "displayName": "Known Reader"
+    },
+    {
+      "uri": "at://did:plc:unknown/app.bsky.feed.post/3n3nfd3rkfv2b",
+      "kind": "app.bsky.feed.post",
+      "app": "Bluesky",
+      "url": "https://bsky.app/profile/did:plc:unknown/post/3n3nfd3rkfv2b",
+      "createdAt": "2026-12-02T08:00:00Z",
+      "level": "link"
+    },
+    {
+      "uri": "at://did:plc:private/app.bsky.feed.post/3n3nfd3rkfv2c",
+      "kind": "app.bsky.feed.post",
+      "app": "Bluesky",
+      "url": "https://bsky.app/profile/did:plc:private/post/3n3nfd3rkfv2c",
+      "createdAt": "2026-12-02T07:00:00Z",
+      "level": "link",
+      "notPublic": true
+    },
+    {
+      "uri": "at://did:plc:unknown/com.example.bookmark/3n3nfd3rkfv2d",
+      "kind": "com.example.bookmark",
+      "createdAt": "2026-12-02T06:00:00Z",
+      "level": "link"
+    },
+    {
+      "uri": "at://did:plc:unknown/network.cosmik.card/3n3nfd3rkfv2e",
+      "kind": "network.cosmik.card",
+      "app": "Semble",
+      "createdAt": "2026-12-02T05:00:00Z",
+      "level": "link"
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/own",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:site/own",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "level": "whole",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "text": "Words of site on own",
+      "passages": [
+        {
+          "start": "shows its date and its reading time"
+        }
+      ],
+      "address": "https://nrako.com/posts/fixture-post"
+    },
+    {
+      "uri": "at://did:plc:stranger/at.margin.note/liked",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:stranger/liked",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "level": "whole",
+      "author": "did:plc:stranger",
+      "handle": "stranger.example",
+      "displayName": "stranger",
+      "text": "Words of stranger on liked",
+      "passages": [
+        {
+          "start": "its reading time"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:reader/at.margin.note/across",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:reader/across",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "level": "whole",
+      "author": "did:plc:reader",
+      "handle": "reader.example",
+      "displayName": "reader",
+      "text": "Words of reader on across",
+      "passages": [
+        {
+          "start": "date and its reading"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:friend/at.margin.note/followed",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:friend/followed",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "level": "whole",
+      "author": "did:plc:friend",
+      "handle": "friend.example",
+      "displayName": "friend",
+      "text": "Words of friend on followed",
+      "passages": [
+        {
+          "start": "A post can set math"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/edited",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:site/edited",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "level": "whole",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "text": "Words of site on edited",
+      "passages": [
+        {
+          "start": "words the post no longer has"
+        }
+      ],
+      "address": "https://nrako.com/posts/fixture-post/0123456789abcdef0123456789abcdef01234567"
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/title",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:site/title",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "level": "whole",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "text": "Words of site on title",
+      "passages": [
+        {
+          "start": "Fixture post"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/link",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:site/link",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "level": "whole",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "text": "Words of site on link",
+      "passages": [
+        {
+          "prefix": "Outside",
+          "start": "Example 1"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/demo",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:site/demo",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "level": "whole",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "text": "Words of site on demo",
+      "passages": [
+        {
+          "start": "Press",
+          "suffix": "0"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/cites",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:site/cites",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "level": "whole",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "text": "Words of site on cites",
+      "passages": [
+        {
+          "start": "cites the works of its bibliography"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:reader/at.margin.note/same",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:reader/same",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "level": "whole",
+      "author": "did:plc:reader",
+      "handle": "reader.example",
+      "displayName": "reader",
+      "text": "Words of reader on same",
+      "passages": [
+        {
+          "start": "cites the works of its bibliography"
+        }
+      ]
+    }
+  ],
   "shown": [
     {
       "uri": "at://did:plc:site/at.margin.note/own",

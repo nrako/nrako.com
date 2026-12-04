@@ -22,6 +22,7 @@ import {
   mentionsSubjectPath,
   readMentions,
   type Fetch,
+  type KnownDomains,
   type KnownServers,
   type MentionsAnswer,
   type MentionsSubject,
@@ -46,7 +47,8 @@ export const SERVER_TTL = 30 * 24 * 60 * 60
  * The servers of accounts, kept in KV for `SERVER_TTL` by the refresh that
  * found them: a refresh then skips the PLC directory, which answers one
  * account per request. Only the accounts whose records are read are looked
- * up: the site's, and the authors of the trusted notes. One that refuses or
+ * up (the site's, the authors of the notes shown) and those whose handle may
+ * be a domain of their own. One that refuses or
  * fails is forgotten, and looked up again at the next refresh.
  */
 function knownServers({
@@ -59,6 +61,29 @@ function knownServers({
     set: (did, server) =>
       waitUntil(store.put(key(did), server, { expirationTtl: SERVER_TTL })),
     forget: (did) => waitUntil(store.delete(key(did))),
+  }
+}
+
+/**
+ * The handles each server gives out, kept in KV for `SERVER_TTL` by the
+ * refresh that asked: whether an author's handle is a domain of their own
+ */
+function knownDomains({
+  store,
+  waitUntil,
+}: Pick<Deps, 'store' | 'waitUntil'>): KnownDomains {
+  const key = (server: string) => `domains:${server}`
+  return {
+    get: async (server) => {
+      const kept = await store.get(key(server))
+      return kept ? (JSON.parse(kept) as string[]) : undefined
+    },
+    set: (server, suffixes) =>
+      waitUntil(
+        store.put(key(server), JSON.stringify(suffixes), {
+          expirationTtl: SERVER_TTL,
+        }),
+      ),
   }
 }
 
@@ -102,7 +127,10 @@ export interface Deps {
 const SLUG = /^[a-z0-9][a-z0-9-]*$/
 
 function notFound() {
-  return new Response('Not found', { status: 404 })
+  return new Response('Not found', {
+    status: 404,
+    headers: { 'x-robots-tag': 'noindex' },
+  })
 }
 
 function json(body: string, state: State, maxAge: number) {
@@ -111,6 +139,8 @@ function json(body: string, state: State, maxAge: number) {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': `public, max-age=${maxAge}`,
       'x-mentions': state,
+      // What others wrote, for the site's pages: not for a search engine
+      'x-robots-tag': 'noindex',
     },
   })
 }
@@ -191,8 +221,11 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     ? await readMentions(fetch, subject, {
         timeout: deps.timeout,
         servers: knownServers(deps),
+        domains: knownDomains(deps),
+        now: deps.now(),
+        warn: deps.warn,
       })
-    : { shown: [], waiting: [], unread: [subjectPath] }
+    : { listed: [], shown: [], waiting: [], unread: [subjectPath] }
   const answer = mentionsAnswer(read, deps.now())
   const body = JSON.stringify(answer)
 

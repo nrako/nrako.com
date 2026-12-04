@@ -1,5 +1,314 @@
 {
-  "mentions": 1234,
+  "mentions": 18,
+  "listed": [
+    {
+      "uri": "at://did:plc:ada/at.margin.note/one",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:ada/one",
+      "createdAt": "2026-12-01T22:00:00Z",
+      "level": "whole",
+      "author": "did:plc:ada",
+      "handle": "ada.example",
+      "displayName": "Ada",
+      "text": "One annotation: depth 1.",
+      "passages": [
+        {
+          "start": "A single reader picked out this whole sentence, and nothing else around it"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:ben/at.margin.note/same-margin",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:ben/same-margin",
+      "createdAt": "2026-12-01T21:00:00Z",
+      "level": "whole",
+      "author": "did:plc:ben",
+      "handle": "ben.example",
+      "displayName": "Ben",
+      "text": "The same words twice: depth 2, from end to end.",
+      "passages": [
+        {
+          "start": "Two readers picked out exactly these words"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:ben/app.bsky.feed.post/same-bluesky",
+      "kind": "app.bsky.feed.post",
+      "app": "Bluesky",
+      "url": "https://bsky.app/profile/ben.example/post/same-bluesky",
+      "createdAt": "2026-12-01T20:00:00Z",
+      "level": "whole",
+      "author": "did:plc:ben",
+      "handle": "ben.example",
+      "displayName": "Ben",
+      "text": "The same words, from Bluesky.",
+      "passages": [
+        {
+          "start": "Two readers picked out exactly these words"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/depth-1",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:site/depth-1",
+      "createdAt": "2026-12-01T19:00:00Z",
+      "level": "whole",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "text": "Depth 1 of 5: the whole sentence.",
+      "passages": [
+        {
+          "start": "Five readers picked out ever fewer words of this sentence, down to the word at its heart"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:cleo/at.margin.note/depth-2",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:cleo/depth-2",
+      "createdAt": "2026-12-01T18:00:00Z",
+      "level": "whole",
+      "author": "did:plc:cleo",
+      "handle": "cleo.example",
+      "displayName": "Cleo",
+      "text": "Depth 2 of 5.",
+      "passages": [
+        {
+          "start": "picked out ever fewer words of this sentence, down to the word"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:dan/at.margin.note/depth-3",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:dan/depth-3",
+      "createdAt": "2026-12-01T17:00:00Z",
+      "level": "whole",
+      "author": "did:plc:dan",
+      "handle": "dan.example",
+      "displayName": "Dan",
+      "text": "Depth 3 of 5.",
+      "passages": [
+        {
+          "start": "ever fewer words of this sentence"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:eve/at.margin.note/depth-4",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:eve/depth-4",
+      "createdAt": "2026-12-01T16:00:00Z",
+      "level": "whole",
+      "author": "did:plc:eve",
+      "handle": "eve.example",
+      "displayName": "Eve",
+      "text": "Depth 4 of 5: painted as 3.",
+      "passages": [
+        {
+          "start": "words of this sentence"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:fay/at.margin.note/depth-5",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:fay/depth-5",
+      "createdAt": "2026-12-01T15:00:00Z",
+      "level": "whole",
+      "author": "did:plc:fay",
+      "handle": "fay.example",
+      "displayName": "Fay",
+      "text": "Depth 5 of 5: painted as 3.",
+      "passages": [
+        {
+          "start": "this",
+          "prefix": "words of",
+          "suffix": "sentence, down"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:ada/at.margin.note/chain-1",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:ada/chain-1",
+      "createdAt": "2026-12-01T14:00:00Z",
+      "level": "whole",
+      "author": "did:plc:ada",
+      "handle": "ada.example",
+      "displayName": "Ada",
+      "text": "First of a chain.",
+      "passages": [
+        {
+          "start": "A chain of passages overlaps by a few"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:ben/at.margin.note/chain-2",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:ben/chain-2",
+      "createdAt": "2026-12-01T13:00:00Z",
+      "level": "whole",
+      "author": "did:plc:ben",
+      "handle": "ben.example",
+      "displayName": "Ben",
+      "text": "Second of a chain: overlaps both others.",
+      "passages": [
+        {
+          "start": "overlaps by a few words each, so the depth"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:cleo/at.margin.note/chain-3",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:cleo/chain-3",
+      "createdAt": "2026-12-01T12:00:00Z",
+      "level": "whole",
+      "author": "did:plc:cleo",
+      "handle": "cleo.example",
+      "displayName": "Cleo",
+      "text": "Third of a chain.",
+      "passages": [
+        {
+          "start": "so the depth rises and falls along the line"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:dan/at.margin.note/touch-1",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:dan/touch-1",
+      "createdAt": "2026-12-01T11:00:00Z",
+      "level": "whole",
+      "author": "did:plc:dan",
+      "handle": "dan.example",
+      "displayName": "Dan",
+      "text": "Touching passages: the first.",
+      "passages": [
+        {
+          "start": "Two passages that touch"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:eve/at.margin.note/touch-2",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:eve/touch-2",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "level": "whole",
+      "author": "did:plc:eve",
+      "handle": "eve.example",
+      "displayName": "Eve",
+      "text": "Touching passages: the second.",
+      "passages": [
+        {
+          "start": "end to end are painted side by side"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:fay/at.margin.note/across",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:fay/across",
+      "createdAt": "2026-12-01T09:00:00Z",
+      "level": "whole",
+      "author": "did:plc:fay",
+      "handle": "fay.example",
+      "displayName": "Fay",
+      "text": "Across emphasis, a link, code and a line break.",
+      "passages": [
+        {
+          "start": "One annotation runs across emphasis",
+          "end": "two lines at least"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/link",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:site/link",
+      "createdAt": "2026-12-01T08:00:00Z",
+      "level": "whole",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "text": "Wholly within a link: reached from this list.",
+      "passages": [
+        {
+          "start": "this link and only these"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:gus/at.margin.note/followed",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:gus/followed",
+      "createdAt": "2026-12-01T07:00:00Z",
+      "level": "whole",
+      "author": "did:plc:gus",
+      "handle": "gus.example",
+      "displayName": "Gus",
+      "passages": [
+        {
+          "start": "A followed reader picked out this sentence"
+        }
+      ]
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/edited",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:site/edited",
+      "createdAt": "2026-12-01T06:00:00Z",
+      "level": "whole",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "passages": [
+        {
+          "start": "words the post no longer has"
+        }
+      ],
+      "address": "https://nrako.com/posts/fixture-annotations-post/0123456789abcdef0123456789abcdef01234567"
+    },
+    {
+      "uri": "at://did:plc:site/at.margin.note/title",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:site/title",
+      "createdAt": "2026-12-01T05:00:00Z",
+      "level": "whole",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "passages": [
+        {
+          "start": "Fixture annotations post"
+        }
+      ]
+    }
+  ],
   "shown": [
     {
       "uri": "at://did:plc:ada/at.margin.note/one",
