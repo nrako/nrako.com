@@ -524,6 +524,20 @@
   color: var(--accent);
 }
 
+/* A record whose author wrote nothing, in place of its text */
+.passage-panel-highlighted {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0 0.625rem;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+  /* The muted colour, a shade nearer the ink: 4.5:1 or more on the tint */
+  color: color-mix(in oklab, var(--muted), var(--ink) 25%);
+  font-size: 0.875em;
+}
+
 /* The site's own controls: under a rule, smaller and quieter than the
    records */
 .passage-panel-footer {

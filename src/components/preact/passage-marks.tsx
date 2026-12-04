@@ -4,6 +4,8 @@ import TbArrowBackUp from '@/components/icons/TbArrowBackUp'
 import TbEye from '@/components/icons/TbEye'
 import TbEyeOff from '@/components/icons/TbEyeOff'
 import TbHelpCircle from '@/components/icons/TbHelpCircle'
+import TbHighlight from '@/components/icons/TbHighlight'
+import TbMessage from '@/components/icons/TbMessage'
 import TbShare2 from '@/components/icons/TbShare2'
 import TbX from '@/components/icons/TbX'
 import TextSize from '@/components/icons/TextSize'
@@ -494,12 +496,30 @@ export default function PassageMarks({
               onFocusOut={() => showRecordRef.current?.()}
             >
               <Byline entry={entry} site={site} />
-              <EntryText entry={entry} />
-              {/* What can be done with the record, where it is read */}
+              {entry.text ? (
+                <EntryText entry={entry} />
+              ) : (
+                // Its author wrote nothing: the words picked out are all
+                <p className="passage-panel-highlighted">
+                  <TbHighlight />
+                  Highlighted
+                </p>
+              )}
+              {/* What can be done with the record, where it is read: on
+                  margin.at, writing makes a highlight an annotation */}
               <div className="passage-panel-actions">
                 <a href={entry.url} target="_blank" rel="noopener noreferrer">
-                  <TbArrowBackUp />
-                  Reply
+                  {entry.source === 'margin.at' ? (
+                    <>
+                      <TbMessage />
+                      Annotate
+                    </>
+                  ) : (
+                    <>
+                      <TbArrowBackUp />
+                      Reply
+                    </>
+                  )}
                 </a>
                 <button type="button" onClick={() => void share(entry)}>
                   <TbShare2 />

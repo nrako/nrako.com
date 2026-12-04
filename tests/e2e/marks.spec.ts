@@ -241,7 +241,8 @@ test.describe('Marked passages', () => {
     const { x, y } = await middleOf(page, 'its reading time')
     await page.mouse.click(x, y)
     const own = panel(page).locator('li', { hasText: 'Words of site on own' })
-    await expect(own.getByRole('link', { name: 'Reply' })).toHaveAttribute(
+    // A note of margin.at is annotated there, a post of Bluesky replied to
+    await expect(own.getByRole('link', { name: 'Annotate' })).toHaveAttribute(
       'href',
       `https://margin.at/at/${SITE}/own`,
     )
@@ -252,6 +253,34 @@ test.describe('Marked passages', () => {
       )
       .toBe(`https://margin.at/at/${SITE}/own`)
     await expect(page.locator('.passage-toast')).toHaveText('Link copied')
+  })
+
+  test('a record whose author wrote nothing says it is a highlight', async ({
+    page,
+  }) => {
+    const json = structuredClone(answer)
+    const highlight = json.shown.find(
+      (entry) => entry.text === 'Words of site on own',
+    )
+    if (highlight) delete highlight.text
+    await page.route(`**/api/mentions/${SLUG}`, (route) =>
+      route.fulfill({ json }),
+    )
+    await page.goto(POST)
+    await expect.poll(() => markedWords(page)).toHaveLength(6)
+
+    const { x, y } = await middleOf(page, 'its reading time')
+    await page.mouse.click(x, y)
+    const own = panel(page).locator('li', {
+      has: page.locator(`a[href="https://margin.at/at/${SITE}/own"]`),
+    })
+    await expect(own.locator('.passage-panel-highlighted')).toHaveText(
+      'Highlighted',
+    )
+    // The others keep their words
+    await expect(panel(page).locator('.passage-panel-highlighted')).toHaveCount(
+      1,
+    )
   })
 
   test('the list says which words the post no longer has, and leads to where they were picked out', async ({
