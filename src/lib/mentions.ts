@@ -433,6 +433,12 @@ export function tidTime(rkey: string): number | undefined {
 
 type Links = Record<string, Record<string, { records: number }>>
 
+/**
+ * The margin.at notes a refresh reads from their authors' servers, those of
+ * known accounts after those shown whole, which are all read
+ */
+export const NOTES_READ = 15
+
 /** The margin.at notes whose likes and replies a refresh counts */
 export const NOTE_COUNTS = 10
 
@@ -1297,14 +1303,20 @@ export async function readMentions(
   const notes = others.filter(
     (uri) => parseAtUri(uri).collection === MARGIN_NOTE,
   )
-  const notesToRead = notes.filter((uri) => {
-    const { level, labelled } = levelAt(uri)
-    return (
-      visible(uri) ||
-      (level === 'identity' && !labelled) ||
-      (readWaiting && level !== 'out')
-    )
-  })
+  // Those shown whole are all read. Of a known account's, the newest (by
+  // their keys, which are dates) while fewer than `NOTES_READ` are read:
+  // one request a note. The others are listed without what they say.
+  const wholeNotes = notes.filter(
+    (uri) => visible(uri) || (readWaiting && levelAt(uri).level !== 'out'),
+  )
+  const knownNotes = notes
+    .filter((uri) => {
+      const { level, labelled } = levelAt(uri)
+      return !wholeNotes.includes(uri) && level === 'identity' && !labelled
+    })
+    .sort((a, b) => (parseAtUri(a).rkey < parseAtUri(b).rkey ? 1 : -1))
+    .slice(0, Math.max(0, NOTES_READ - wholeNotes.length))
+  const notesToRead = [...wholeNotes, ...knownNotes]
   const readNotes = (
     await Promise.all(notesToRead.map((uri) => readMarginNote(read, uri, find)))
   ).filter((entry): entry is Entry => entry !== undefined)
