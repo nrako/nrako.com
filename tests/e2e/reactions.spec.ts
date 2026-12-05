@@ -7,7 +7,7 @@ const NAME = 'A name that runs longer than a phone has room for'
 // Neither a handle nor an address has a place to break: no space, no hyphen
 const HANDLE = 'ahandlethatrunslongerthanaphonehasroomfor.example.bsky.social'
 const WORD = `https://example.com/${'alongpath'.repeat(12)}`
-// The client checks what Bluesky answers: a `cid` has to parse as one
+// A `cid` as Bluesky writes one
 const CID = 'bafyreidfayvfuwqa7qlnopdjiqrxzs6blmoeu4rujcjtnci5beludirz2a'
 
 // A reply as Bluesky gives it, with the replies to it
