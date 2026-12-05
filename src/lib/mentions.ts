@@ -189,6 +189,22 @@ export function textParts(
   return parts
 }
 
+/** How much of a link's host shows when the site does not vouch for it */
+const HOST_START = 9
+
+/**
+ * The parts without their links to other sites: of each, the start of its
+ * host as text (`www.examp…`), so that an address the site does not stand
+ * by is neither followed nor read whole
+ */
+export function withoutLinks(parts: TextPart[]): TextPart[] {
+  return parts.map((part) =>
+    part.link && !part.site
+      ? { text: `${new URL(part.link).hostname.slice(0, HOST_START)}…` }
+      : part,
+  )
+}
+
 /** A label, as Bluesky's views carry them */
 export interface Label {
   src: string
@@ -248,17 +264,21 @@ export interface Listed {
    * mentions of one account read as one without naming it
    */
   handleStart?: string
-  /** The labels its author gave it (`porn`, `sexual`…): a link until liked */
+  /** The labels its author gave it (`porn`, `sexual`…): not read until liked */
   labelled?: string[]
   /** Who wrote it: from the `identity` level */
   author?: string
   handle?: string
   displayName?: string
   avatar?: string
-  /** What its author wrote: the `whole` level */
+  /**
+   * What its author wrote, from the `identity` level, but under a label.
+   * Its links to other sites are whole only when the site's account stands
+   * by the record (its own, a followed account's, a liked one): else the
+   * start of their host, as text
+   */
   text?: string
   parts?: TextPart[]
-  vouched?: true
   /** The words of the post it picks out, as a text fragment names them */
   passages?: TextDirective[]
   /**
@@ -761,7 +781,8 @@ export async function readMarginNote(
       rkey,
     }),
   )
-  if (!record) return undefined
+  // An answer without a record, as a server may give for one it deleted
+  if (!record?.value) return undefined
   const selector = record.value.target?.selector
   // A note quotes the passage whole: its first words and its last would
   // name it as well, but not as it reads
@@ -1276,9 +1297,14 @@ export async function readMentions(
   const notes = others.filter(
     (uri) => parseAtUri(uri).collection === MARGIN_NOTE,
   )
-  const notesToRead = notes.filter(
-    (uri) => visible(uri) || (readWaiting && levelAt(uri).level !== 'out'),
-  )
+  const notesToRead = notes.filter((uri) => {
+    const { level, labelled } = levelAt(uri)
+    return (
+      visible(uri) ||
+      (level === 'identity' && !labelled) ||
+      (readWaiting && level !== 'out')
+    )
+  })
   const readNotes = (
     await Promise.all(notesToRead.map((uri) => readMarginNote(read, uri, find)))
   ).filter((entry): entry is Entry => entry !== undefined)
@@ -1293,6 +1319,13 @@ export async function readMentions(
   )
   for (const [did, server] of remembered) {
     if (troubled.has(new URL(server).origin)) servers?.forget(did)
+  }
+
+  // What a record says, its links to other sites cut unless vouched for
+  const writtenBy = (entry: Entry, vouched: boolean) => {
+    if (!entry.parts) return { text: entry.text }
+    const parts = vouched ? entry.parts : withoutLinks(entry.parts)
+    return { text: parts.map(({ text }) => text).join(''), parts }
   }
 
   // What the site's account itself stands by: its own, a follow, a like
@@ -1339,6 +1372,8 @@ export async function readMentions(
         entry?.createdAt ??
         (made === undefined ? undefined : new Date(made).toISOString())
       const { profile } = record
+      // What was written shows once its author does, but under a label
+      const written = level === 'whole' || (level === 'identity' && !labelled)
       return [
         {
           uri: record.uri,
@@ -1360,15 +1395,13 @@ export async function readMentions(
             author: record.author,
             ...profileOf(profile),
           }),
-          ...(level === 'whole' &&
+          ...(written &&
             entry && {
-              text: entry.text,
-              ...(entry.parts && { parts: entry.parts }),
-              ...(vouches(record) && { vouched: true }),
+              ...writtenBy(entry, vouches(record)),
               ...(entry.motivation && { motivation: entry.motivation }),
             }),
           // A liked passage of an author who is not public shows without them
-          ...((level === 'whole' || annotation) && passages),
+          ...((written || annotation) && passages),
           ...(annotation && { annotation: true }),
           ...(annotation &&
             isMarked(record, siteDid, trust) && { marked: true }),

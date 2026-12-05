@@ -37,14 +37,12 @@ export type Who =
   | { named: true; did: string; name: string; avatar?: string }
   | {
       named: false
-      /** Why they are not named, in a word or two */
-      line: string
+      /** Why they are not named, in a word or two, when the line says it */
+      line?: string
       /** The same at length, under the pointer */
       title?: string
       /** The first letters of their handle */
       start?: string
-      /** Quarantined, rather than hidden: an hourglass, not a shut eye */
-      waiting?: boolean
     }
 
 export interface RecordData {
@@ -68,6 +66,8 @@ export interface RecordData {
   counts?: Counts
   /** Why what was written is not shown: the labels its author set */
   sensitive?: string
+  /** Why neither it nor its author is shown: an account not known yet */
+  quarantined?: string
 }
 
 /** An author who shows their posts to signed-in accounts only */
@@ -106,18 +106,9 @@ export function mentionRecord(mention: Listed): RecordData {
   const who: Who = hidden
     ? {
         named: false,
-        // A word or two: the rest is under the pointer
-        ...(mention.notPublic
-          ? NOT_PUBLIC
-          : {
-              line: 'Quarantined',
-              title: mention.recent
-                ? 'A new account: not named, nor what it wrote shown'
-                : 'An unknown account: not named, nor what it wrote shown',
-            }),
+        ...(mention.notPublic && NOT_PUBLIC),
         // The first letters of a handle: one account's mentions read as one
         start: mention.handleStart,
-        waiting: !mention.notPublic,
       }
     : {
         named: true,
@@ -133,10 +124,18 @@ export function mentionRecord(mention: Listed): RecordData {
     who,
     text: mention.text,
     parts: mention.parts,
-    vouched: mention.vouched,
+    // The answer has the links the site stands by, and no other
+    vouched: true,
     liked: mention.liked,
     motivation: mention.motivation,
     counts: mention.counts,
+    // Of an account the site does not know: neither named nor read, yet
+    ...(hidden &&
+      !mention.notPublic && {
+        quarantined: mention.recent
+          ? 'From a new account. Hidden for now.'
+          : 'From an unknown account. Hidden for now.',
+      }),
     // A label is of what was written, which then does not show: said in
     // its place. An answer kept from before the labels were named says `true`
     ...(mention.labelled && {
@@ -236,14 +235,11 @@ export function LikedBy({ site }: { site?: Profile }) {
   )
 }
 
-/**
- * A round place where an avatar would be: who wrote it is not shown,
- * hidden (an eye shut) or quarantined (an hourglass)
- */
-function NoAvatar({ waiting = false }: { waiting?: boolean }) {
+/** A round place where an avatar would be: who wrote it is not shown */
+function NoAvatar() {
   return (
     <span className="record-no-avatar" aria-hidden="true">
-      {waiting ? <TbHourglassEmpty /> : <TbEyeOff />}
+      <TbEyeOff />
     </span>
   )
 }
@@ -269,21 +265,21 @@ function Byline({ record, site }: { record: RecordData; site?: Profile }) {
         </>
       ) : (
         <>
-          <NoAvatar waiting={who.waiting} />
-          {who.start && (
-            <>
-              <span className="font-medium">{who.start}…</span>
-              <span aria-hidden="true">·</span>
-            </>
+          <NoAvatar />
+          {who.start && <span className="font-medium">{who.start}…</span>}
+          {who.start && who.line && <span aria-hidden="true">·</span>}
+          {who.line && (
+            <span className="max-w-full min-w-0" title={who.title}>
+              {who.line}
+            </span>
           )}
-          <span className="max-w-full min-w-0" title={who.title}>
-            {who.line}
-          </span>
         </>
       )}
-      <span className="flex-none" aria-hidden="true">
-        ·
-      </span>
+      {(who.named || who.start || who.line) && (
+        <span className="flex-none" aria-hidden="true">
+          ·
+        </span>
+      )}
       {record.url ? (
         <a
           href={record.url}
@@ -529,6 +525,17 @@ function Sensitive({ labels }: { labels?: string }) {
   )
 }
 
+/** In place of what a quarantined account wrote: a word, the rest under it */
+function Quarantined({ why }: { why?: string }) {
+  if (!why) return null
+  return (
+    <p className="record-quarantined" title={why}>
+      <TbHourglassEmpty />
+      Quarantined
+    </p>
+  )
+}
+
 export function RecordView({
   record,
   site,
@@ -575,6 +582,7 @@ export function RecordView({
       {bluesky ? (
         <>
           {text}
+          <Quarantined why={record.quarantined} />
           <Sensitive labels={record.sensitive} />
           {passages}
         </>
@@ -583,6 +591,7 @@ export function RecordView({
           {passages}
           <NoteKind kind={kind} />
           {text}
+          <Quarantined why={record.quarantined} />
           <Sensitive labels={record.sensitive} />
         </>
       )}

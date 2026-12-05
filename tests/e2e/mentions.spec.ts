@@ -143,10 +143,14 @@ test.describe('The mentions page', () => {
     // Whole: who, and what they wrote
     const followed = items.filter({ hasText: 'Math in a blog post' })
     await expect(followed).toContainText('friend')
-    // Identity: who, never what
+    // Identity: who and what they wrote, a link to another site as the
+    // start of its host, which leads nowhere
     const known = item('at://did:plc:known/app.bsky.feed.post/3n3nfd3rkfv2a')
     await expect(known).toContainText('Known Reader')
-    await expect(known.locator('p:not(.record-counts)')).toHaveCount(0)
+    await expect(known.locator('.record-text')).toHaveText(
+      'A post worth reading, with more at www.examp…',
+    )
+    await expect(known.locator('.record-text a')).toHaveCount(0)
     // What Bluesky counted of a post, each said by its noun, its quotes
     // with its reposts
     await expect(known.locator('.record-counts')).toHaveText(
@@ -158,17 +162,16 @@ test.describe('The mentions page', () => {
         '.record-counts',
       ),
     ).toHaveText(/no replies.*no reposts.*no likes/)
-    // A link: the app and the date alone
+    // A link: the start of a handle, the app and the date, and in place
+    // of what was written, that it is quarantined
     const unknown = item(
       'at://did:plc:unknown/app.bsky.feed.post/3n3nfd3rkfv2b',
     )
-    await expect(byline(unknown)).toHaveText(
-      'unk…·Quarantined·Bluesky·December 2, 2026',
-    )
+    await expect(byline(unknown)).toHaveText('unk…·Bluesky·December 2, 2026')
     // Why, at length, is under the pointer
-    await expect(unknown.getByText('Quarantined')).toHaveAttribute(
+    await expect(unknown.locator('.record-quarantined')).toHaveAttribute(
       'title',
-      /^A new account/,
+      /^From a new account/,
     )
     await expect(unknown.locator('img')).toHaveCount(0)
     // Labelled by its author: who wrote it as for any other of theirs, and
@@ -185,12 +188,10 @@ test.describe('The mentions page', () => {
     const unverified = item(
       'at://did:plc:unverified/app.bsky.feed.post/3n3nfd3rkfv2g',
     )
-    await expect(byline(unverified)).toHaveText(
-      'unv…·Quarantined·Bluesky·December 2, 2026',
-    )
-    await expect(unverified.getByText('Quarantined')).toHaveAttribute(
+    await expect(byline(unverified)).toHaveText('unv…·Bluesky·December 2, 2026')
+    await expect(unverified.locator('.record-quarantined')).toHaveAttribute(
       'title',
-      /^An unknown account/,
+      /^From an unknown account/,
     )
     // Labelled too: quarantined all the same, and what was written said to
     // be hidden
@@ -209,7 +210,7 @@ test.describe('The mentions page', () => {
     ).toHaveCount(0)
 
     // A link of what was written: whole, to the site where it leads there,
-    // and to another site only for a mention the site vouches for
+    // and to another site for a mention the site vouches for
     await expect(
       followed.getByRole('link', { name: 'example.com/friend' }),
     ).toHaveAttribute('href', 'https://example.com/friend')
@@ -230,10 +231,10 @@ test.describe('The mentions page', () => {
     // A mention the site's account likes says so, as under the post
     await expect(liked.locator('.passage-liked')).toContainText('Liked by site')
     await expect(followed.locator('.passage-liked')).toHaveCount(0)
-    await expect(liked).toContainText('example.com/stranger')
+    // Liked: the site stands by it, and its link to another site is whole
     await expect(
       liked.getByRole('link', { name: 'example.com/stranger' }),
-    ).toHaveCount(0)
+    ).toHaveAttribute('href', 'https://example.com/stranger')
 
     // A note of margin.at for the whole page, a bookmark, has no passage
     const saved = items.filter({ hasText: 'To read again.' })

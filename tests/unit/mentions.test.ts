@@ -12,6 +12,7 @@ import {
   readMentions,
   searchDomain,
   textParts,
+  withoutLinks,
   tidTime,
   type Author,
   type Fetch,
@@ -787,18 +788,15 @@ test('what the page lists of a mention depends on its level', async () => {
   assert.equal(shown(strangerPost)?.marked, undefined)
   assert.equal(shown(liked)?.marked, true)
   assert.equal(shown(liked)?.address, PAGE)
-  // Its links are followed only on the record liked, not on its other one
-  assert.equal(at(liked)?.vouched, true)
-  assert.equal(other?.vouched, undefined)
   // The page says which records the site's account likes
   assert.equal(at(liked)?.liked, true)
   assert.equal(other?.liked, undefined)
 
-  // Three months old: who, never what
+  // Three months old: who, and what they wrote
   const old = at(`at://${OLD}/app.bsky.feed.post/${KEY}`)
   assert.equal(old?.level, 'identity')
   assert.equal(old?.displayName, 'Old')
-  assert.equal(old?.text, undefined)
+  assert.equal(old?.text, 'Words of old')
   // What Bluesky counted of it, but zero
   assert.deepEqual(old?.counts, { likes: 4, quotes: 2 })
 
@@ -877,6 +875,35 @@ test('the search is one request, and a full page asks the older ones by date', a
   assert.equal(older.get('domain'), 'example.com')
   assert.equal(older.get('until'), '2026-12-02T00:00:00Z')
   assert.match(warnings.join(), /100 posts link example.com/)
+})
+
+test('a link to another site the site does not vouch for is the start of its host', () => {
+  assert.deepEqual(
+    withoutLinks([
+      { text: 'Read ' },
+      {
+        text: 'nrako.com/posts/hello',
+        link: 'https://nrako.com/posts/hello',
+        site: true,
+      },
+      { text: ' and ' },
+      { text: 'example.com/a...', link: 'https://www.example.com/a/path?q=1' },
+      { text: ', ' },
+      { text: 't.co/abc', link: 'https://t.co/abc' },
+    ]),
+    [
+      { text: 'Read ' },
+      {
+        text: 'nrako.com/posts/hello',
+        link: 'https://nrako.com/posts/hello',
+        site: true,
+      },
+      { text: ' and ' },
+      { text: 'www.examp…' },
+      { text: ', ' },
+      { text: 't.co…' },
+    ],
+  )
 })
 
 test('the text of a Bluesky post keeps its links whole, by their facets', () => {
