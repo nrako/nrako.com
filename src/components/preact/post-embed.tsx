@@ -11,7 +11,7 @@ import TbBrandBluesky from '@/components/icons/TbBrandBluesky'
 
 import Avatar from './avatar.tsx'
 import BskyAuthor from './bsky-author.tsx'
-import ReactionBar from './reaction-bar.tsx'
+import { RecordCounts } from './record-view.tsx'
 
 // Type guard to check if the record has a text property
 const hasText = (value: unknown): value is { text: string } =>
@@ -73,13 +73,18 @@ function EmbedBskyPost({ embed }: { embed: AppBskyEmbedRecord.View }) {
         'embed' in record.value && <EmbedContent postUri={record.uri} />}
 
       <div className="mt-2">
-        <ReactionBar
-          likes={record.likeCount ?? 0}
-          reposts={(record.repostCount ?? 0) + (record.quoteCount ?? 0)}
-          replies={record.replyCount ?? 0}
-          postUri={`https://bsky.app/profile/${record.author.handle}/post/${record.uri
+        <RecordCounts
+          counts={{
+            likes: record.likeCount,
+            reposts: record.repostCount,
+            quotes: record.quoteCount,
+            replies: record.replyCount,
+          }}
+          app="Bluesky"
+          url={`https://bsky.app/profile/${record.author.did}/post/${record.uri
             .split('/')
             .pop()}`}
+          reposts
         />
       </div>
     </div>

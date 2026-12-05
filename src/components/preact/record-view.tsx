@@ -316,7 +316,7 @@ const counted = (count: number, one: string, many: string) =>
  * apart; margin.at has no reposts. Each number says its noun aloud, and
  * leads to the record where it is read.
  */
-function RecordCounts({
+export function RecordCounts({
   counts,
   app,
   url,
