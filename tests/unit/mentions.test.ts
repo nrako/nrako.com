@@ -11,6 +11,7 @@ import {
   NOT_PUBLIC,
   readMentions,
   searchDomain,
+  NOTES_READ,
   textParts,
   withoutLinks,
   tidTime,
@@ -971,6 +972,59 @@ test('a note of margin.at says what margin.at counted of it, from Constellation'
   assert.deepEqual(at(siteNote)?.counts, { likes: 2, replies: 1 })
   // Read, and none: zeros, not unknown
   assert.deepEqual(at(strangerNote)?.counts, {})
+})
+
+test('the notes of known accounts are read up to a number, the newest first', async () => {
+  const OLD = 'did:plc:old'
+  // One more than a refresh reads, beside the site's own, which is read
+  const keys = Array.from(
+    { length: NOTES_READ },
+    (_, index) => `3n3nfd3rkf${String(index).padStart(2, '0')}a`,
+  )
+  const note = (key: string) => `at://${OLD}/at.margin.note/${key}`
+  const { fetch, asked } = services(
+    routes({
+      [`${C}/xrpc/blue.microcosm.links.getBacklinks?${q({ subject: PAGE, source: 'at.margin.note:target.source', limit: '100' })}`]:
+        {
+          records: [
+            rec(SITE, KEY, 'at.margin.note'),
+            ...keys.map((key) => rec(OLD, key, 'at.margin.note')),
+          ],
+        },
+      [`https://plc.directory/${OLD}`]: {
+        service: [{ id: '#atproto_pds', serviceEndpoint: PDS }],
+      },
+      [`${PDS}/xrpc/com.atproto.repo.getRecord`]: {
+        value: {
+          target: { source: PAGE },
+          body: { value: 'Words of a note' },
+          createdAt: '2026-12-01T22:00:00Z',
+        },
+      },
+      'https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles': {
+        profiles: [
+          { did: SITE, handle: 'site.example' },
+          {
+            did: OLD,
+            handle: 'old.example',
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        ],
+      },
+    }),
+  )
+  const read = await readMentions(fetch, subject, { now: NOW })
+  const at = (uri: string) => read.listed.find((entry) => entry.uri === uri)
+  const records = asked.filter((address) => address.includes('getRecord'))
+  assert.equal(records.length, NOTES_READ)
+  // The oldest is listed with who wrote it, without what it says
+  const [oldest, ...newer] = keys
+  assert.equal(at(note(oldest ?? ''))?.level, 'identity')
+  assert.equal(at(note(oldest ?? ''))?.handle, 'old.example')
+  assert.equal(at(note(oldest ?? ''))?.text, undefined)
+  for (const key of newer) {
+    assert.equal(at(note(key))?.text, 'Words of a note')
+  }
 })
 
 test('a note of margin.at of the whole page is listed, and is no passage', async () => {
