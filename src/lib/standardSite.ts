@@ -37,6 +37,16 @@ export function parseRecordUri(uri: string): {
 }
 
 /**
+ * Where a reader recommends a document: its page in Standard Reader, which
+ * writes the `site.standard.graph.recommend` record from the reader's own
+ * account. The site has no sign-in to write one with.
+ */
+export function recommendUrl(documentUri: string): string {
+  const { did, rkey } = parseRecordUri(documentUri)
+  return `https://standard-reader.app/a/${did}/${rkey}`
+}
+
+/**
  * A new record key: a TID, the microsecond it is made at and ten bits of
  * chance.
  */

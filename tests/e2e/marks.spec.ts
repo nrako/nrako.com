@@ -3,6 +3,9 @@ import annotations from '../fixtures/mentions/fixture-annotations-post.json' wit
 import fixture from '../fixtures/mentions/fixture-post.json' with { type: 'json' }
 import { expect, skipWithoutFixturePosts, test, type Page } from './fixtures'
 
+// The count of the annotations under the post, which opens their list
+const ANNOTATIONS = '#reactions button[aria-controls="reactions-annotations"]'
+
 const SLUG = 'fixture-post'
 const POST = `/posts/${SLUG}`
 const SITE = 'did:plc:site'
@@ -80,9 +83,7 @@ test.describe('Marked passages', () => {
         'cites the works of its bibliography',
       ])
     // Every passage shown is still listed under the post
-    await expect(page.locator('#reactions details summary')).toHaveText(
-      '10 reader annotations',
-    )
+    await expect(page.locator(ANNOTATIONS)).toHaveText('10 annotations')
     expect(errors).toEqual([])
   })
 
@@ -300,8 +301,8 @@ test.describe('Marked passages', () => {
     page,
   }) => {
     await page.goto(POST)
-    const list = page.locator('#reactions details')
-    await list.locator('summary').click()
+    const list = page.locator('#reactions .post-mention-passages')
+    await page.locator(ANNOTATIONS).click()
     const quote = (words: string) =>
       list.locator('blockquote', { hasText: words })
 
@@ -366,9 +367,7 @@ test.describe('Marked passages', () => {
     // Nothing to press where a mark was; the list under the post stays
     await page.mouse.click(x, y)
     await expect(panel(page)).toBeHidden()
-    await expect(page.locator('#reactions details summary')).toHaveText(
-      '10 reader annotations',
-    )
+    await expect(page.locator(ANNOTATIONS)).toHaveText('10 annotations')
 
     // The reading settings say so, and turn them back on
     await page.getByRole('button', { name: 'Reading settings' }).click()
@@ -478,9 +477,7 @@ test.describe('Marked passages', () => {
       localStorage.setItem('reading-annotations', 'hidden'),
     )
     await page.goto(POST)
-    await expect(page.locator('#reactions details summary')).toHaveText(
-      '10 reader annotations',
-    )
+    await expect(page.locator(ANNOTATIONS)).toHaveText('10 annotations')
     expect(await markedWords(page)).toEqual([])
   })
 })
@@ -497,9 +494,7 @@ test.describe('The annotations post', () => {
 
   test('paints every case as its text says', async ({ page }) => {
     await page.goto(`/posts/${slug}`)
-    await expect(page.locator('#reactions details summary')).toHaveText(
-      '18 reader annotations',
-    )
+    await expect(page.locator(ANNOTATIONS)).toHaveText('18 annotations')
     // Listed and not marked: a followed reader's, words edited out, words
     // found first in the title
     await expect.poll(() => markedWords(page)).toHaveLength(15)
