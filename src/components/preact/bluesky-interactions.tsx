@@ -91,20 +91,11 @@ export default function BlueSkyInteractions({
     const fetchData = async () => {
       setLoading(true)
       const response = await getPostInteractions(postUri)
-      if (response?.success) {
-        if (isThreadViewPost(response.data.thread)) {
-          setData(
-            withoutHidden(
-              response.data.thread,
-              hiddenReplies(response.data.threadgate),
-            ),
-          )
-        } else {
-          setData(null)
-        }
-      } else {
-        setData(null)
-      }
+      setData(
+        response && isThreadViewPost(response.thread)
+          ? withoutHidden(response.thread, hiddenReplies(response.threadgate))
+          : null,
+      )
       setLoading(false)
     }
 
