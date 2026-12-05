@@ -618,9 +618,15 @@ test('a block and a label of Bluesky’s moderation leave a mention out', () => 
   )
 })
 
-test('a label its author set caps a mention at its link until it is liked', () => {
+test('a label its author set hides what was written, not who, until it is liked', () => {
   const labelled = recordOf(FRIEND, KEY, [{ src: FRIEND, val: 'sexual' }])
   assert.deepEqual(levelOf(labelled, undefined, knowing()), {
+    level: 'identity',
+    labelled: ['sexual'],
+  })
+  // An account the site does not know stays a link, labelled too
+  const stranger = recordOf(STRANGER, KEY, [{ src: STRANGER, val: 'sexual' }])
+  assert.deepEqual(levelOf(stranger, undefined, knowing()), {
     level: 'link',
     labelled: ['sexual'],
   })

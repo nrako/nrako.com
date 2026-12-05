@@ -144,15 +144,16 @@ test.describe('The mentions page', () => {
     // Identity: who, never what
     const known = item('at://did:plc:known/app.bsky.feed.post/3n3nfd3rkfv2a')
     await expect(known).toContainText('Known Reader')
-    await expect(known.locator('p:not(.mention-counts)')).toHaveCount(0)
-    // What Bluesky counted of a post, but zero, each said by its noun
-    await expect(known.locator('.mention-counts')).toHaveText(
-      /2 replies.*1 repost.*14 likes.*1 quote/,
+    await expect(known.locator('p:not(.record-counts)')).toHaveCount(0)
+    // What Bluesky counted of a post, each said by its noun, its quotes
+    // with its reposts
+    await expect(known.locator('.record-counts')).toHaveText(
+      /2 replies.*1 repost, 1 quote.*14 likes/,
     )
-    // A post counted nothing: the bar all the same, its zeros said
+    // A post counted nothing: its counts all the same, its zeros said
     await expect(
       item('at://did:plc:private/app.bsky.feed.post/3n3nfd3rkfv2c').locator(
-        '.mention-counts',
+        '.record-counts',
       ),
     ).toHaveText(/no replies.*no reposts.*no likes/)
     // A link: the app and the date alone
@@ -160,25 +161,44 @@ test.describe('The mentions page', () => {
       'at://did:plc:unknown/app.bsky.feed.post/3n3nfd3rkfv2b',
     )
     await expect(byline(unknown)).toHaveText(
-      'unk…·Quarantined: a new account·Bluesky·December 2, 2026',
+      'unk…·Quarantined·Bluesky·December 2, 2026',
+    )
+    // Why, at length, is under the pointer
+    await expect(unknown.getByText('Quarantined')).toHaveAttribute(
+      'title',
+      /^A new account/,
     )
     await expect(unknown.locator('img')).toHaveCount(0)
-    // Labelled by its author: what the label says, as Bluesky names it
-    await expect(
-      byline(item('at://did:plc:unknown/app.bsky.feed.post/3n3nfd3rkfv2f')),
-    ).toHaveText(
-      'unk…·Sexually Suggestive, Non-sexual Nudity, labelled by its author·Bluesky·December 2, 2026',
+    // Labelled by its author: who wrote it as for any other of theirs, and
+    // in place of what was written, that it is not shown, the labels as
+    // Bluesky names them under the pointer
+    const labelled = item('at://did:plc:known/app.bsky.feed.post/3n3nfd3rkfv2f')
+    await expect(byline(labelled)).toContainText(
+      'Known Reader·Bluesky·December 2, 2026',
+    )
+    await expect(labelled.locator('.record-sensitive')).toHaveText(
+      'Sexually Suggestive, Non-sexual NudityLabeled by the author.',
     )
     // An account whose age is not known: not said to be new
-    await expect(
-      byline(item('at://did:plc:unverified/app.bsky.feed.post/3n3nfd3rkfv2g')),
-    ).toHaveText(
-      'unv…·Quarantined: an unknown account·Bluesky·December 2, 2026',
+    const unverified = item(
+      'at://did:plc:unverified/app.bsky.feed.post/3n3nfd3rkfv2g',
+    )
+    await expect(byline(unverified)).toHaveText(
+      'unv…·Quarantined·Bluesky·December 2, 2026',
+    )
+    await expect(unverified.getByText('Quarantined')).toHaveAttribute(
+      'title',
+      /^An unknown account/,
+    )
+    // Labelled too: quarantined all the same, and what was written said to
+    // be hidden
+    await expect(unverified.locator('.record-sensitive')).toHaveText(
+      'Adult ContentLabeled by the author.',
     )
     // Not public: said so, and nothing of who
     await expect(
       byline(item('at://did:plc:private/app.bsky.feed.post/3n3nfd3rkfv2c')),
-    ).toHaveText('An account that is not public·Bluesky·December 2, 2026')
+    ).toHaveText('Not public·Bluesky·December 2, 2026')
     // An app the site has no address for: named, without a link
     const bookmark = items.filter({ hasText: 'com.example.bookmark' })
     await expect(bookmark.getByRole('link')).toHaveCount(0)
@@ -192,8 +212,18 @@ test.describe('The mentions page', () => {
       followed.getByRole('link', { name: 'example.com/friend' }),
     ).toHaveAttribute('href', 'https://example.com/friend')
     await expect(
-      followed.getByRole('link', { name: 'nrako.com/posts/fixture-post' }),
+      followed.getByRole('link', { name: 'nrako.com/posts/fixture-post#math' }),
     ).toHaveAttribute('href', '/posts/fixture-post#math')
+    // A text fragment, whose words are quoted under the text, is only said
+    // to be there
+    await expect(
+      items
+        .filter({ hasText: 'side by side' })
+        .getByRole('link', { name: 'nrako.com/posts/fixture-post#…' }),
+    ).toHaveAttribute(
+      'href',
+      '/posts/fixture-post#:~:text=date%20and%20its%20reading',
+    )
     const liked = items.filter({ hasText: 'the bit that convinced me' })
     // A mention the site's account likes says so, as under the post
     await expect(liked.locator('.passage-liked')).toContainText('Liked by site')
@@ -211,7 +241,7 @@ test.describe('The mentions page', () => {
     // shows its card; a note: its passage, then its text
     const across = items.filter({ hasText: 'side by side' })
     await expect(across.locator('p + blockquote')).toHaveCount(1)
-    await expect(saved.locator('.mention-counts')).toHaveText(/4 likes/)
+    await expect(saved.locator('.record-counts')).toHaveText(/4 likes/)
     // A note of margin.at with no words of its author's is a highlight
     await expect(
       items.filter({ hasText: 'Fixture post' }).getByText('Highlighted'),

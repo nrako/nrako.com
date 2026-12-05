@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 
-import TbArrowBackUp from '@/components/icons/TbArrowBackUp'
 import TbEye from '@/components/icons/TbEye'
 import TbEyeOff from '@/components/icons/TbEyeOff'
 import TbHelpCircle from '@/components/icons/TbHelpCircle'
-import TbHighlight from '@/components/icons/TbHighlight'
-import TbMessage from '@/components/icons/TbMessage'
-import TbShare2 from '@/components/icons/TbShare2'
 import TbX from '@/components/icons/TbX'
 import TextSize from '@/components/icons/TextSize'
 import type { Entry, Profile } from '@/lib/mentions'
@@ -18,7 +14,7 @@ import {
   readReadingSetting,
 } from '@/lib/reading'
 
-import { Byline, EntryText } from './post-mentions.tsx'
+import { entryRecord, RecordView, type Shared } from './record-view.tsx'
 
 /** The name the marks are painted under (`::highlight(passage-marks)`) */
 const HIGHLIGHT = 'passage-marks'
@@ -146,33 +142,7 @@ const UNDO_DELAY = 6000
 const SHARED_DELAY = 3000
 
 /** What the toast at the foot of the window says, if anything */
-type Toast = 'hidden' | 'copied' | 'not-copied'
-
-/**
- * Shares the address of a record, off the site: by the system's sheet where
- * the browser has one, else copied. Says what became of it, and nothing
- * when the reader dismissed the sheet.
- */
-async function shareRecord(url: string): Promise<Toast | undefined> {
-  if (navigator.share) {
-    try {
-      await navigator.share({ url })
-      return undefined
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        return undefined
-      }
-      console.warn('Sharing failed, copying the link instead', error)
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(url)
-    return 'copied'
-  } catch (error) {
-    console.warn('Copying the link failed', error)
-    return 'not-copied'
-  }
-}
+type Toast = 'hidden' | Shared
 
 /** Whether the reader keeps the annotations shown (the "Tt" menu) */
 function annotationsShown(): boolean {
@@ -223,10 +193,6 @@ export default function PassageMarks({
     applyReadingSetting('annotations', 'hidden')
     panel.current?.hidePopover()
     showToast('hidden', UNDO_DELAY)
-  }
-  const share = async (entry: Entry) => {
-    const shared = await shareRecord(entry.url)
-    if (shared) showToast(shared, SHARED_DELAY)
   }
   // Opened from the margin while they are hidden: shown again from here
   const showAll = () => {
@@ -495,37 +461,13 @@ export default function PassageMarks({
               onFocusIn={() => showRecordRef.current?.(entry)}
               onFocusOut={() => showRecordRef.current?.()}
             >
-              <Byline entry={entry} site={site} />
-              {entry.text ? (
-                <EntryText entry={entry} />
-              ) : (
-                // Its author wrote nothing: the words picked out are all
-                <p className="passage-panel-highlighted">
-                  <TbHighlight />
-                  Highlighted
-                </p>
-              )}
-              {/* What can be done with the record, where it is read: on
-                  margin.at, writing makes a highlight an annotation */}
-              <div className="passage-panel-actions">
-                <a href={entry.url} target="_blank" rel="noopener noreferrer">
-                  {entry.source === 'margin.at' ? (
-                    <>
-                      <TbMessage />
-                      Annotate
-                    </>
-                  ) : (
-                    <>
-                      <TbArrowBackUp />
-                      Reply
-                    </>
-                  )}
-                </a>
-                <button type="button" onClick={() => void share(entry)}>
-                  <TbShare2 />
-                  Share
-                </button>
-              </div>
+              <RecordView
+                record={entryRecord(entry)}
+                site={site}
+                picksOut
+                actions
+                onShare={(shared) => showToast(shared, SHARED_DELAY)}
+              />
             </li>
           ))}
         </ul>

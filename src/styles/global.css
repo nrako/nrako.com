@@ -503,29 +503,105 @@
 
 /* What can be done with a record, where it is read: under its text,
    quieter than it */
-.passage-panel-actions {
+/* Under a record, on one line: what its app counted of it, then what can
+   be done with it, small and in the muted colour */
+.record-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: var(--size-meta);
+}
+
+.record-counts,
+.record-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
-  margin-top: -0.25rem;
-  color: var(--muted);
+  margin: 0;
 }
 
-.passage-panel-actions a,
-.passage-panel-actions button {
+.record-actions {
+  margin-left: auto;
+}
+
+.record-counts > *,
+.record-actions a,
+.record-actions button,
+.record-share {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.25rem;
+}
+
+.record-actions button,
+.record-share {
   cursor: pointer;
 }
 
-.passage-panel-actions a:hover,
-.passage-panel-actions button:hover {
+/* What became of a link shared, beside its icon and out of the flow: the
+   line does not move */
+.record-share {
+  position: relative;
+}
+
+.record-share > span:not(.sr-only) {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 0.375rem);
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+
+.record-foot svg {
+  width: 1em;
+  height: 1em;
+}
+
+.record-counts a:hover,
+.record-share:hover,
+.record-actions a:hover,
+.record-actions button:hover {
   color: var(--accent);
 }
 
-/* A record whose author wrote nothing, in place of its text */
-.passage-panel-highlighted {
+/* A record of the AT Protocol, wherever the site shows one
+   (`record-view.tsx`): who wrote it, where and when, on one line while
+   there is room */
+.record-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+  color: var(--muted);
+}
+
+/* What its author wrote, its lines kept */
+.record-text {
+  margin: 0.75rem 0;
+  overflow-wrap: break-word;
+  white-space: pre-line;
+}
+
+/* Where an avatar would be: who wrote it is not shown */
+.record-no-avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--muted) 22%, transparent);
+  color: var(--muted);
+}
+
+/* What a note of margin.at is when it is no annotation: a highlight, a
+   bookmark */
+.record-kind {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
@@ -536,6 +612,32 @@
   /* The muted colour, a shade nearer the ink: 4.5:1 or more on the tint */
   color: color-mix(in oklab, var(--muted), var(--ink) 25%);
   font-size: 0.875em;
+}
+
+/* What was written is not shown, its author having labelled it: the
+   labels in a box, as Bluesky sets them, and who set them under it */
+.record-sensitive {
+  margin: 0.5rem 0 0.75rem;
+  color: var(--muted);
+  font-size: var(--size-meta);
+}
+
+.record-sensitive > p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+  color: color-mix(in oklab, var(--muted), var(--ink) 25%);
+  font-weight: var(--weight-semibold);
+}
+
+.record-sensitive svg {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
 }
 
 /* The site's own controls: under a rule, smaller and quieter than the
@@ -2934,27 +3036,6 @@ a:hover {
 }
 
 /* That the list may be incomplete or could not be read: the site's words */
-.mentions-list .mention-counts {
-  display: flex;
-  margin: 0.75rem 0 0;
-  color: var(--muted);
-  font-size: 0.9375em;
-}
-
-/* Each count in a place of its own, as on Bluesky: they line up from one
-   mention to the next */
-.mentions-list .mention-counts > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-width: 6rem;
-}
-
-.mentions-list .mention-counts svg {
-  width: 1.25em;
-  height: 1.25em;
-}
-
 .mentions-status {
   display: block;
   margin: 1rem 0;

@@ -1,13 +1,40 @@
 import type { AppBskyFeedDefs } from '@atproto/api'
-import { AppBskyFeedPost } from '@atproto/api'
 
 import TbArrowUpRight from '@/components/icons/TbArrowUpRight'
 import TbBrandBluesky from '@/components/icons/TbBrandBluesky'
+import { countsOf, textParts, type BlueskyPost } from '@/lib/mentions'
 
-import Avatar from './avatar.tsx'
-import BskyAuthor from './bsky-author.tsx'
 import PostEmbed from './post-embed.tsx'
-import ReactionBar from './reaction-bar.tsx'
+import { RecordView, type RecordData } from './record-view.tsx'
+
+/** Where a Bluesky post is read */
+function postUrl(post: AppBskyFeedDefs.PostView): string {
+  return `https://bsky.app/profile/${post.author.did}/post/${post.uri.split('/').pop()}`
+}
+
+/**
+ * A reply as the shared view takes it: its author is named, as Bluesky
+ * shows them under the post, and its links to other sites are text
+ */
+function replyRecord(view: AppBskyFeedDefs.PostView): RecordData {
+  const post = view as unknown as BlueskyPost
+  const text = post.record.text ?? ''
+  return {
+    uri: post.uri,
+    app: 'Bluesky',
+    url: postUrl(view),
+    createdAt: post.record.createdAt ?? post.indexedAt,
+    who: {
+      named: true,
+      did: post.author.did,
+      name: post.author.displayName || post.author.handle,
+      avatar: post.author.avatar,
+    },
+    text,
+    parts: textParts(text, post.record.facets, location.host),
+    counts: countsOf(post),
+  }
+}
 
 export default function Reply({
   thread,
@@ -27,59 +54,22 @@ export default function Reply({
           new Date(b.post.indexedAt).getTime(),
       ) ?? []
 
-  const hasMoreReplies = (post.replyCount ?? 0) > (replies?.length ?? 0)
-  const showThread = replies.length > 0 || hasMoreReplies
+  const hasMoreReplies = (post.replyCount ?? 0) > replies.length
 
   return (
-    <div className="relative">
-      <div className="flex space-x-3">
-        <div className="relative w-8 flex-shrink-0">
-          <a
-            href={`https://bsky.app/profile/${post.author.handle}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Avatar src={post.author.avatar} name={post.author.displayName} />
-          </a>
-          {showThread && (
-            <div className="absolute top-8 -bottom-4 left-1/2 w-0.5 bg-gradient-to-b from-gray-200 to-transparent dark:from-gray-700" />
-          )}
-        </div>
-        <div className="min-w-0 flex-grow">
-          <BskyAuthor
-            author={post.author}
-            indexedAt={post.indexedAt}
-            postUri={`https://bsky.app/profile/${post.author.handle}/post/${post.uri
-              .split('/')
-              .pop()}`}
-          />
-          <p className="mt-1 wrap-break-word text-gray-600 dark:text-gray-300">
-            {AppBskyFeedPost.isRecord(post.record) ? post.record.text : ''}
-          </p>
-          {post.embed && <PostEmbed embed={post.embed} postUri={post.uri} />}
-          <div className="mt-2">
-            <ReactionBar
-              likes={post.likeCount ?? 0}
-              reposts={(post.repostCount ?? 0) + (post.quoteCount ?? 0)}
-              replies={post.replyCount ?? 0}
-              postUri={`https://bsky.app/profile/${post.author.handle}/post/${post.uri
-                .split('/')
-                .pop()}`}
-            />
-          </div>
-        </div>
-      </div>
+    <div>
+      <RecordView record={replyRecord(post)}>
+        {post.embed && <PostEmbed embed={post.embed} postUri={post.uri} />}
+      </RecordView>
 
-      {showThread && (
-        <div className="mt-4 ml-4 space-y-4 pl-[15px]">
+      {(replies.length > 0 || hasMoreReplies) && (
+        <div className="mt-4 ml-4 space-y-4 border-l-2 border-(--rule) pl-4">
           {replies.map((reply) => (
             <Reply key={reply.post.uri} thread={reply} />
           ))}
           {hasMoreReplies && (
             <a
-              href={`https://bsky.app/profile/${post.author.handle}/post/${post.uri
-                .split('/')
-                .pop()}`}
+              href={postUrl(post)}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-x-2 text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"

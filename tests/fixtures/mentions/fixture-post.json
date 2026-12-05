@@ -48,6 +48,7 @@
       "url": "https://bsky.app/profile/did:plc:unverified/post/3n3nfd3rkfv2g",
       "createdAt": "2026-12-02T06:45:00Z",
       "level": "link",
+      "labelled": ["porn"],
       "handleStart": "unv",
       "counts": {
         "replies": 1,
@@ -55,14 +56,16 @@
       }
     },
     {
-      "uri": "at://did:plc:unknown/app.bsky.feed.post/3n3nfd3rkfv2f",
+      "uri": "at://did:plc:known/app.bsky.feed.post/3n3nfd3rkfv2f",
       "kind": "app.bsky.feed.post",
       "app": "Bluesky",
-      "url": "https://bsky.app/profile/did:plc:unknown/post/3n3nfd3rkfv2f",
+      "url": "https://bsky.app/profile/did:plc:known/post/3n3nfd3rkfv2f",
       "createdAt": "2026-12-02T06:30:00Z",
-      "level": "link",
+      "level": "identity",
       "labelled": ["sexual", "nudity"],
-      "handleStart": "unk",
+      "author": "did:plc:known",
+      "handle": "known.example",
+      "displayName": "Known Reader",
       "counts": {}
     },
     {

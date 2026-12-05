@@ -1,19 +1,12 @@
 import { useEffect, useState } from 'preact/hooks'
 
-import { formatDay } from '@/lib/days'
 import { countNoun, formatCount } from '@/lib/intl'
-import {
-  type Entry,
-  type MentionsAnswer,
-  type Profile,
-  type TextPart,
-} from '@/lib/mentions'
+import { type Entry, type MentionsAnswer, type Profile } from '@/lib/mentions'
 import { passageWordsIn, readText } from '@/lib/passageText'
 import { SITE_NAME } from '@/lib/site'
 import { textFragment, type TextDirective } from '@/lib/textDirectives'
 
-import TbHeart from '../icons/TbHeart.tsx'
-import Avatar from './avatar.tsx'
+import { entryRecord, RecordView } from './record-view.tsx'
 
 /**
  * The words a passage names: whole when the post's text has them, else its
@@ -23,158 +16,6 @@ export function passageWords(passage: TextDirective, text?: string): string {
   const whole = text === undefined ? undefined : passageWordsIn(text, passage)
   if (whole) return whole
   return passage.end ? `${passage.start} … ${passage.end}` : passage.start
-}
-
-/** A link of a record's text, as it reads: no scheme, no fragment */
-function linkText(link: string, site = false): string {
-  const { hostname, pathname, search } = new URL(link)
-  const path = pathname === '/' ? '' : pathname
-  return `${hostname.replace(/^www\./, '')}${path}${site ? '' : search}`
-}
-
-/** A link of the text: whole, and followed when the site may vouch for it */
-function TextLink({ part, vouched }: { part: TextPart; vouched?: boolean }) {
-  if (!part.link) return part.text
-  if (part.site) {
-    // The site's own page: the address on this origin, its fragment kept
-    const { pathname, search, hash } = new URL(part.link)
-    return (
-      <a href={`${pathname}${search}${hash}`} className="break-all underline">
-        {linkText(part.link, true)}
-      </a>
-    )
-  }
-  return vouched ? (
-    <a
-      href={part.link}
-      target="_blank"
-      rel="nofollow ugc noopener noreferrer"
-      className="break-all underline"
-    >
-      {linkText(part.link)}
-    </a>
-  ) : (
-    // Someone else's link, which the site does not stand by: text alone
-    <span className="break-all">{linkText(part.link)}</span>
-  )
-}
-
-/** Each part with where it starts in the text: its key */
-function withOffsets(parts: TextPart[]) {
-  let offset = 0
-  return parts.map((part) => {
-    const at = { part, offset }
-    offset += part.text.length
-    return at
-  })
-}
-
-/** What the author of a record wrote, its links whole */
-export function RecordText({
-  text,
-  parts,
-  vouched,
-  className = '',
-}: {
-  text?: string
-  parts?: TextPart[]
-  vouched?: boolean
-  className?: string
-}) {
-  if (!text) return null
-  return (
-    <p className={`my-3 wrap-break-word whitespace-pre-line ${className}`}>
-      {parts
-        ? withOffsets(parts).map(({ part, offset }) => (
-            <TextLink key={offset} part={part} vouched={vouched} />
-          ))
-        : text}
-    </p>
-  )
-}
-
-/** The site's account, small, with the heart of its like */
-export function LikedBy({ site }: { site?: Profile }) {
-  const name = site?.displayName || site?.handle || SITE_NAME
-  return (
-    <span className="passage-liked flex-none" title={`Liked by ${name}`}>
-      {site?.avatar ? (
-        <img src={site.avatar} alt="" />
-      ) : (
-        <span className="bg-blue-100 text-blue-600" aria-hidden="true">
-          {name.charAt(0).toUpperCase()}
-        </span>
-      )}
-      <TbHeart />
-      <span className="sr-only">Liked by {name}</span>
-    </span>
-  )
-}
-
-/** Who picked out a passage, where and when, as one line */
-export function Byline({ entry, site }: { entry: Entry; site?: Profile }) {
-  const name = entry.displayName || entry.handle || entry.author
-  return (
-    // One line while there is room: on a phone the source and the date go
-    // to the next, and the name is cut only when it is longer than a line
-    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-(--muted)">
-      {entry.notPublic ? (
-        // Its author asks not to be shown to signed-out readers
-        <span className="max-w-full min-w-0">
-          An account that is not public
-        </span>
-      ) : (
-        <>
-          <Avatar src={entry.avatar} name={name} />
-          <a
-            href={`https://bsky.app/profile/${entry.author}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="max-w-full min-w-0 truncate font-medium text-current hover:underline"
-          >
-            {name}
-          </a>
-        </>
-      )}
-      <span className="flex-none" aria-hidden="true">
-        ·
-      </span>
-      <a
-        href={entry.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex-none hover:underline"
-      >
-        {entry.source}
-      </a>
-      {entry.createdAt && (
-        <span className="flex-none" aria-hidden="true">
-          ·
-        </span>
-      )}
-      {/* The like goes with the date: never alone on a line */}
-      {(entry.createdAt || entry.liked) && (
-        <span className="flex flex-none items-center gap-x-2">
-          {entry.createdAt && (
-            <time dateTime={entry.createdAt}>{formatDay(entry.createdAt)}</time>
-          )}
-          {entry.liked && <LikedBy site={site} />}
-        </span>
-      )}
-    </div>
-  )
-}
-
-/** What the author of a passage wrote with it */
-export function EntryText({ entry }: { entry: Entry }) {
-  return (
-    <RecordText
-      text={entry.text}
-      parts={entry.parts}
-      vouched={entry.vouched}
-      className="text-gray-600 dark:text-gray-300"
-    />
-  )
 }
 
 /**
@@ -203,26 +44,28 @@ function Passage({
     postText !== undefined && !passageWordsIn(postText, passage)
   return (
     <li className="my-6">
-      <Byline entry={entry} site={site} />
-      {entry.passages.map((passage) => (
-        <blockquote
-          key={JSON.stringify(passage)}
-          className="my-3 border-l-2 border-(--rule) pl-4"
-        >
-          {/* The browser scrolls to these words and highlights them. It
-              stays on the site: underlined with dots */}
-          <a
-            href={passageLink(entry, passage)}
-            className={`underline decoration-dotted${missing(passage) ? ' text-(--muted)' : ''}`}
+      <RecordView
+        record={entryRecord(entry)}
+        site={site}
+        passages={entry.passages.map((passage) => (
+          <blockquote
+            key={JSON.stringify(passage)}
+            className="my-3 border-l-2 border-(--rule) pl-4"
           >
-            {passageWords(passage, postText)}
-          </a>
-          {missing(passage) && (
-            <span className="passage-missing">No longer in the post</span>
-          )}
-        </blockquote>
-      ))}
-      <EntryText entry={entry} />
+            {/* The browser scrolls to these words and highlights them. It
+                stays on the site: underlined with dots */}
+            <a
+              href={passageLink(entry, passage)}
+              className={`underline decoration-dotted${missing(passage) ? ' text-(--muted)' : ''}`}
+            >
+              {passageWords(passage, postText)}
+            </a>
+            {missing(passage) && (
+              <span className="passage-missing">No longer in the post</span>
+            )}
+          </blockquote>
+        ))}
+      />
     </li>
   )
 }
@@ -232,7 +75,7 @@ function markedLine(marked: number, listed: number): string {
   if (marked === 0) return ''
   const which =
     marked < listed
-      ? `${formatCount(marked)} of them, those ${SITE_NAME} liked,`
+      ? `${formatCount(marked)} of them`
       : listed === 1
         ? 'It'
         : 'All of them'
@@ -352,8 +195,8 @@ export function MentionPassages({
         {countNoun(entries.length, 'reader annotation', 'reader annotations')}
       </summary>
       <p className="passage-about">
-        Mentions that pick out words of this post, chosen by {SITE_NAME}, who
-        follows their author or liked them or another of theirs.{' '}
+        Mentions that highlight words of this post. Only those {SITE_NAME}{' '}
+        liked, or made by an account {SITE_NAME} follows, are listed here.{' '}
         {markedLine(marked, entries.length)}{' '}
         <a href={seeAll} className="underline">
           {mentions === undefined
