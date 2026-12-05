@@ -5,7 +5,7 @@ import TbEyeOff from '@/components/icons/TbEyeOff'
 import TbHelpCircle from '@/components/icons/TbHelpCircle'
 import TbX from '@/components/icons/TbX'
 import TextSize from '@/components/icons/TextSize'
-import type { Entry, Profile } from '@/lib/mentions'
+import type { Listed, Profile } from '@/lib/mentions'
 import { passageRange, readText } from '@/lib/passageText'
 import {
   applyReadingSetting,
@@ -14,7 +14,7 @@ import {
   readReadingSetting,
 } from '@/lib/reading'
 
-import { entryRecord, RecordView, type Shared } from './record-view.tsx'
+import { mentionRecord, RecordView, type Shared } from './record-view.tsx'
 
 /** The name the marks are painted under (`::highlight(passage-marks)`) */
 const HIGHLIGHT = 'passage-marks'
@@ -40,16 +40,16 @@ const UNMARKED =
 
 interface Mark {
   range: Range
-  entry: Entry
+  entry: Listed
 }
 
 /** The marks of the post's text, for each passage marked that it has */
-function findMarks(entries: Entry[], content: Element): Mark[] {
+function findMarks(entries: Listed[], content: Element): Mark[] {
   // A browser searches the whole document: words that come first in the
   // title are not the ones a link to the passage leads to
   const text = readText(document.body)
   return entries.flatMap((entry) =>
-    entry.passages.flatMap((passage) => {
+    (entry.passages ?? []).flatMap((passage) => {
       const range = passageRange(text, passage, content)
       if (!range) return []
       const within = range.commonAncestorContainer
@@ -168,15 +168,17 @@ export default function PassageMarks({
   site,
   onMarked,
 }: {
-  entries: Entry[]
+  entries: Listed[]
   site?: Profile
   /** Told how many records have words marked in the text */
   onMarked?: (count: number) => void
 }) {
   const panel = useRef<HTMLDialogElement>(null)
   // Accents the words of a record of the panel, or none
-  const showRecordRef = useRef<((entry?: Entry) => void) | undefined>(undefined)
-  const [open, setOpen] = useState<Entry[]>([])
+  const showRecordRef = useRef<((entry?: Listed) => void) | undefined>(
+    undefined,
+  )
+  const [open, setOpen] = useState<Listed[]>([])
   const [help, setHelp] = useState(false)
   // Hidden from the panel a moment ago, the toast offers to undo it; a link
   // shared, it says it was copied
@@ -462,7 +464,7 @@ export default function PassageMarks({
               onFocusOut={() => showRecordRef.current?.()}
             >
               <RecordView
-                record={entryRecord(entry)}
+                record={mentionRecord(entry)}
                 site={site}
                 picksOut
                 actions

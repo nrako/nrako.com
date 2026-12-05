@@ -14,18 +14,20 @@ const CORS = { 'access-control-allow-origin': '*' }
  */
 const answer: MentionsAnswer = {
   mentions: 2,
-  listed: [],
-  shown: [
+  listed: [
     {
       uri: `at://${FRIEND}/app.bsky.feed.post/3n3nfd3rkfv2v`,
-      source: 'Bluesky',
+      kind: 'app.bsky.feed.post',
+      app: 'Bluesky',
+      url: `https://bsky.app/profile/${FRIEND}/post/3n3nfd3rkfv2v`,
+      createdAt: '2026-12-01T10:00:00Z',
+      level: 'whole',
       author: FRIEND,
       handle: 'friend.example',
       displayName: 'friend.example',
-      createdAt: '2026-12-01T10:00:00Z',
-      passages: [{ start: PASSAGE }],
       text: 'Followed words',
-      url: `https://bsky.app/profile/${FRIEND}/post/3n3nfd3rkfv2v`,
+      passages: [{ start: PASSAGE }],
+      annotation: true,
     },
   ],
   readAt: '2026-12-02T12:00:00.000Z',
@@ -128,7 +130,7 @@ test.describe('The mentions page', () => {
     )
     const items = page.locator('.mentions-list > li')
     await expect(items).toHaveCount(listing.listed.length)
-    await expect(page.getByText('17 mentions')).toBeVisible()
+    await expect(page.getByText('18 mentions')).toBeVisible()
 
     // The line of who wrote a mention, where and when
     const byline = (mention: ReturnType<typeof items.filter>) =>

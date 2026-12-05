@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'preact/hooks'
 
 import { countNoun, formatCount } from '@/lib/intl'
-import { type Entry, type MentionsAnswer, type Profile } from '@/lib/mentions'
+import {
+  annotations,
+  type Listed,
+  type MentionsAnswer,
+  type Profile,
+} from '@/lib/mentions'
 import { passageWordsIn, readText } from '@/lib/passageText'
 import { SITE_NAME } from '@/lib/site'
 import { textFragment, type TextDirective } from '@/lib/textDirectives'
 
-import { entryRecord, RecordView } from './record-view.tsx'
+import { mentionRecord, RecordView } from './record-view.tsx'
 
 /**
  * The words a passage names: whole when the post's text has them, else its
@@ -52,7 +57,7 @@ export function PassageQuote({
  * permalink of a version, which then shows the words as they were picked
  * out. On this page, its fragment alone.
  */
-function passageLink(entry: Entry, passage: TextDirective): string {
+function passageLink(entry: Listed, passage: TextDirective): string {
   const fragment = textFragment(passage)
   if (!entry.address?.match(/^https?:\/\//)) return fragment
   const { pathname } = new URL(entry.address)
@@ -64,7 +69,7 @@ function Passage({
   site,
   postText,
 }: {
-  entry: Entry
+  entry: Listed
   site?: Profile
   /** The post's text, once read */
   postText?: string
@@ -74,9 +79,9 @@ function Passage({
   return (
     <li className="my-6">
       <RecordView
-        record={entryRecord(entry)}
+        record={mentionRecord(entry)}
         site={site}
-        passages={entry.passages.map((passage) => (
+        passages={entry.passages?.map((passage) => (
           <PassageQuote
             key={JSON.stringify(passage)}
             href={passageLink(entry, passage)}
@@ -182,7 +187,7 @@ export function hasMentions(mentions: MentionsAnswer | undefined): boolean {
     mentions &&
     ((mentions.mentions ?? 0) > 0 ||
       (mentions.recommendations ?? 0) > 0 ||
-      mentions.shown.length > 0),
+      annotations(mentions.listed).length > 0),
   )
 }
 
@@ -197,7 +202,7 @@ export function MentionPassages({
   marked,
   mentions,
 }: {
-  entries: Entry[]
+  entries: Listed[]
   site?: Profile
   seeAll: string
   /** How many of them have words marked in the text */

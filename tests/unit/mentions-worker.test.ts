@@ -244,7 +244,7 @@ test('with no answer kept yet, a failing source serves what could be read', asyn
   // it may miss some
   assert.equal(answer.mentions, 0)
   assert.equal(answer.incomplete, true)
-  assert.deepEqual(answer.shown, [])
+  assert.deepEqual(answer.listed, [])
   assert.equal((deps.store as ReturnType<typeof memoryStore>).writes, 0)
 })
 

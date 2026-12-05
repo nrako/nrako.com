@@ -132,27 +132,8 @@ export interface Entry {
   text?: string
   /** That text with its links, when it has any */
   parts?: TextPart[]
-  /**
-   * The site's own, a followed account's or a liked record: the links of
-   * its text may be followed from the site
-   */
-  vouched?: true
   /** Where it is read, off the site */
   url: string
-  /**
-   * Its passages are also marked in the post's text: the site's own, and
-   * those of a record the site's account likes. Only of a passage shown.
-   */
-  marked?: true
-  /** The site's account likes it: someone else's record */
-  liked?: true
-  /**
-   * Its author asks not to be shown to signed-out readers: who they are and
-   * what they wrote are left out, the passage and the link stay
-   */
-  notPublic?: true
-  /** What its app counted of it, as the page of mentions says it */
-  counts?: Counts
   /**
    * What a margin.at note is for, as the W3C annotation model names it:
    * `highlighting`, `bookmarking`, `commenting`…
@@ -278,8 +259,30 @@ export interface Listed {
   text?: string
   parts?: TextPart[]
   vouched?: true
+  /** The words of the post it picks out, as a text fragment names them */
   passages?: TextDirective[]
+  /**
+   * The address its passages are of, without its fragment: the post's page
+   * or the permalink of a version, which a link to them opens
+   */
   address?: string
+  /**
+   * An annotation: its passages show under the post. Of the `whole` level,
+   * and a liked record of an author who is not public, which then has its
+   * passages and its link without who wrote it; never a reply to the
+   * announcement, whose passages are in the reactions
+   */
+  annotation?: true
+  /**
+   * An annotation whose passages are also marked in the post's text: the
+   * site's own, and a record the site's account likes
+   */
+  marked?: true
+}
+
+/** The annotations among the mentions listed, in their order */
+export function annotations(listed: Listed[] | undefined): Listed[] {
+  return listed?.filter(({ annotation }) => annotation) ?? []
 }
 
 /** Who an account is, as Bluesky knows it */
@@ -305,8 +308,6 @@ export interface Mentions {
   recommendations?: number
   /** Every mention but those left out, newest first */
   listed: Listed[]
-  /** Passages of the `whole` level, newest first */
-  shown: Entry[]
   /** The site's account, when it likes a record shown */
   site?: Profile
   /** Passages that wait for a like, newest first */
@@ -324,7 +325,6 @@ export interface MentionsAnswer {
   mentions?: number
   recommendations?: number
   listed: Listed[]
-  shown: Entry[]
   /** The site's account, when it likes a record shown */
   site?: Profile
   /** A source did not answer: the list may be incomplete */
@@ -335,14 +335,13 @@ export interface MentionsAnswer {
 
 /** The answer a page gets of what was read at `readAt` */
 export function mentionsAnswer(
-  { mentions, recommendations, listed, shown, site, unread }: Mentions,
+  { mentions, recommendations, listed, site, unread }: Mentions,
   readAt: Date,
 ): MentionsAnswer {
   return {
     mentions,
     recommendations,
     listed,
-    shown,
     ...(site && { site }),
     ...(unread.length > 0 && { incomplete: true }),
     readAt: readAt.toISOString(),
@@ -1304,31 +1303,6 @@ export async function readMentions(
   const entries = found.flatMap(({ record, inReactions }) =>
     record && record.passages.length > 0 && !inReactions ? [record] : [],
   )
-  const shown = entries
-    .filter(({ uri }) => visible(uri))
-    .map((entry): Entry => {
-      const shownEntry: Entry = levelAt(entry.uri).notPublic
-        ? {
-            uri: entry.uri,
-            source: entry.source,
-            author: entry.author,
-            createdAt: entry.createdAt,
-            passages: entry.passages,
-            address: entry.address,
-            url: entry.url,
-            notPublic: true,
-          }
-        : // Made by this reading, which shows it
-          entry
-      if (isMarked(entry, siteDid, trust)) shownEntry.marked = true
-      if (!shownEntry.notPublic && vouches(entry)) shownEntry.vouched = true
-      if (entry.author !== siteDid && liked.has(entry.uri)) {
-        shownEntry.liked = true
-      }
-      return shownEntry
-    })
-    .sort(newestFirst)
-
   const waitingNotes = notes
     .filter(
       (uri) =>
@@ -1355,6 +1329,12 @@ export async function readMentions(
       const { collection, rkey } = parseAtUri(record.uri)
       const made = tidTime(rkey)
       const entry = record.record
+      const passages =
+        entry && entry.passages.length > 0
+          ? { passages: entry.passages, address: entry.address }
+          : undefined
+      // Its passages show under the post
+      const annotation = passages && !record.inReactions && visible(record.uri)
       const createdAt =
         entry?.createdAt ??
         (made === undefined ? undefined : new Date(made).toISOString())
@@ -1386,11 +1366,12 @@ export async function readMentions(
               ...(entry.parts && { parts: entry.parts }),
               ...(vouches(record) && { vouched: true }),
               ...(entry.motivation && { motivation: entry.motivation }),
-              ...(entry.passages.length > 0 && {
-                passages: entry.passages,
-                address: entry.address,
-              }),
             }),
+          // A liked passage of an author who is not public shows without them
+          ...((level === 'whole' || annotation) && passages),
+          ...(annotation && { annotation: true }),
+          ...(annotation &&
+            isMarked(record, siteDid, trust) && { marked: true }),
         },
       ]
     })
@@ -1410,17 +1391,10 @@ export async function readMentions(
         if (all) mention.counts = marginCounts(all.links)
       }),
   )
-  // The annotations say the same as the list
-  for (const entry of shown) {
-    const counts = listed.find(({ uri }) => uri === entry.uri)?.counts
-    if (counts) entry.counts = counts
-  }
-
   return {
     mentions: posts || onTargets || onDocument ? listed.length : undefined,
     recommendations: recommending?.size,
     listed,
-    shown,
     ...(likes && {
       site: profileOf(who.get(siteDid)),
     }),
