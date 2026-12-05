@@ -614,7 +614,6 @@ export async function searchDomain(
   ]
 }
 
-/** A Bluesky post that links the post, and what it says of its author */
 /** What Bluesky counted of a post when it was read, but zero */
 export interface Counts {
   likes?: number
@@ -638,6 +637,7 @@ export function countsOf(post: BlueskyPost): Counts | undefined {
   return Object.keys(counts).length > 0 ? counts : undefined
 }
 
+/** A Bluesky post that links the post, and what it says of its author */
 interface FoundPost {
   counts?: Counts
   entry: Entry
@@ -659,7 +659,6 @@ export function blueskyMentions(
     if (found.has(post.uri)) continue
     if (!links.some((link) => targetOf(link, addresses))) continue
     const reply = post.record.reply
-    const { rkey } = parseAtUri(post.uri)
     found.set(post.uri, {
       entry: {
         uri: post.uri,
@@ -677,7 +676,7 @@ export function blueskyMentions(
           post.record.facets,
           new URL(subject.page).hostname.replace(/^www\./, ''),
         ),
-        url: `https://bsky.app/profile/${post.author.did}/post/${rkey}`,
+        url: recordApp(post.uri).url ?? '',
       },
       author: post.author,
       labels: post.labels,
@@ -709,15 +708,17 @@ export async function findServer(
   read: Read,
   did: string,
 ): Promise<string | undefined> {
-  const document = did.startsWith('did:plc:')
-    ? await read<{ service?: { id: string; serviceEndpoint: unknown }[] }>(
-        `${PLC_DIRECTORY}/${did}`,
-      )
+  const address = did.startsWith('did:plc:')
+    ? `${PLC_DIRECTORY}/${did}`
     : did.startsWith('did:web:')
-      ? await read<{ service?: { id: string; serviceEndpoint: unknown }[] }>(
-          `https://${did.slice('did:web:'.length)}/.well-known/did.json`,
-        )
+      ? `https://${did.slice('did:web:'.length)}/.well-known/did.json`
       : undefined
+  const document =
+    address === undefined
+      ? undefined
+      : await read<{ service?: { id: string; serviceEndpoint: unknown }[] }>(
+          address,
+        )
   const server = document?.service?.find(({ id }) =>
     id.endsWith('#atproto_pds'),
   )
@@ -783,7 +784,7 @@ export async function readMarginNote(
     ...(record.value.motivation && { motivation: record.value.motivation }),
     address: record.value.target?.source?.split('#')[0],
     text: record.value.body?.value,
-    url: `https://margin.at/at/${did}/${rkey}`,
+    url: recordApp(uri).url ?? '',
   }
 }
 
@@ -807,19 +808,16 @@ function firstWords(text: string): string | undefined {
   return words || undefined
 }
 
-/** The accounts the site's account follows, or blocks */
-export async function readSubjects(
+/** The records of a collection in an account's repository, as far as the guard goes */
+function listRecords<Value>(
   read: Read,
   server: string,
   did: string,
-  collection: typeof FOLLOW | typeof BLOCK,
-): Promise<Set<string>> {
-  const records = await pages(
+  collection: string,
+): Promise<{ value: Value }[] | undefined> {
+  return pages(
     (cursor) =>
-      read<{
-        records: { value: { subject?: string } }[]
-        cursor?: string
-      }>(
+      read<{ records: { value: Value }[]; cursor?: string }>(
         url(server, '/xrpc/com.atproto.repo.listRecords', {
           repo: did,
           collection,
@@ -828,6 +826,21 @@ export async function readSubjects(
         }),
       ),
     (page) => page.records,
+  )
+}
+
+/** The accounts the site's account follows, or blocks */
+export async function readSubjects(
+  read: Read,
+  server: string,
+  did: string,
+  collection: typeof FOLLOW | typeof BLOCK,
+): Promise<Set<string>> {
+  const records = await listRecords<{ subject?: string }>(
+    read,
+    server,
+    did,
+    collection,
   )
   return new Set(
     records?.flatMap(({ value }) => (value.subject ? [value.subject] : [])),
@@ -845,20 +858,11 @@ export async function readLikes(
 ): Promise<Set<string>> {
   const liked = new Set<string>()
   for (const collection of LIKES) {
-    const records = await pages(
-      (cursor) =>
-        read<{
-          records: { value: { subject?: { uri?: string } } }[]
-          cursor?: string
-        }>(
-          url(server, '/xrpc/com.atproto.repo.listRecords', {
-            repo: did,
-            collection,
-            limit: String(PAGE_SIZE),
-            ...(cursor && { cursor }),
-          }),
-        ),
-      (page) => page.records,
+    const records = await listRecords<{ subject?: { uri?: string } }>(
+      read,
+      server,
+      did,
+      collection,
     )
     for (const { value } of records ?? []) {
       if (value.subject?.uri) liked.add(value.subject.uri)
@@ -1105,12 +1109,10 @@ interface Found {
   /** The record's labels, when its view has them */
   labels?: Label[]
   profile?: Author
-  /** A Bluesky post as the search gave it, passages or not */
-  post?: Entry
-  /** What it picks out of the post, once read */
-  entry?: Entry
-  /** A margin.at note of the whole page, once read: no passage */
-  note?: Entry
+  /** What it says, once read: a Bluesky post as the search gave it, a note */
+  record?: Entry
+  /** A reply to the announcement: its passages are in the reactions */
+  inReactions?: boolean
   counts?: Counts
 }
 
@@ -1218,9 +1220,8 @@ export async function readMentions(
       author: entry.author,
       labels,
       profile: author,
-      // A reply to the announcement is in the reactions, with its passages
-      entry: inReactions || entry.passages.length === 0 ? undefined : entry,
-      post: entry,
+      record: entry,
+      inReactions,
     })),
     ...others.map((uri) => ({
       uri,
@@ -1284,10 +1285,8 @@ export async function readMentions(
   ).filter((entry): entry is Entry => entry !== undefined)
   for (const note of readNotes) {
     Object.assign(note, profileOf(who.get(note.author)))
-    const record = found.find(({ uri }) => uri === note.uri)
-    // A note of the whole page is listed, and is no passage
-    if (record && note.passages.length > 0) record.entry = note
-    else if (record) record.note = note
+    const mention = found.find(({ uri }) => uri === note.uri)
+    if (mention) mention.record = note
   }
 
   const troubled = new Set(
@@ -1300,7 +1299,11 @@ export async function readMentions(
   // What the site's account itself stands by: its own, a follow, a like
   const vouches = ({ uri, author }: { uri: string; author: string }) =>
     author === siteDid || follows.has(author) || liked.has(uri)
-  const entries = found.flatMap(({ entry }) => (entry ? [entry] : []))
+  // What picks out words of the post: a note of the whole page has none,
+  // and a reply to the announcement is in the reactions with its own
+  const entries = found.flatMap(({ record, inReactions }) =>
+    record && record.passages.length > 0 && !inReactions ? [record] : [],
+  )
   const shown = entries
     .filter(({ uri }) => visible(uri))
     .map((entry): Entry => {
@@ -1335,13 +1338,13 @@ export async function readMentions(
         !readNotes.some((note) => note.uri === uri && note.passages.length > 0),
     )
     .map((uri): Entry => {
-      const { did, rkey } = parseAtUri(uri)
+      const { did } = parseAtUri(uri)
       return {
         uri,
         source: 'margin.at',
         author: did,
         passages: [],
-        url: `https://margin.at/at/${did}/${rkey}`,
+        url: recordApp(uri).url ?? '',
       }
     })
 
@@ -1351,11 +1354,11 @@ export async function readMentions(
       if (level === 'out') return []
       const { collection, rkey } = parseAtUri(record.uri)
       const made = tidTime(rkey)
-      const entry = record.entry ?? record.post ?? record.note
+      const entry = record.record
       const createdAt =
         entry?.createdAt ??
         (made === undefined ? undefined : new Date(made).toISOString())
-      const profile = record.profile ?? who.get(record.author)
+      const { profile } = record
       return [
         {
           uri: record.uri,
@@ -1398,7 +1401,7 @@ export async function readMentions(
   // not zeros.
   await Promise.all(
     listed
-      .filter(({ kind }) => kind === 'at.margin.note')
+      .filter(({ kind }) => kind === MARGIN_NOTE)
       .slice(0, NOTE_COUNTS)
       .map(async (mention) => {
         const all = await read<{ links: Links }>(

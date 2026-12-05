@@ -19,6 +19,35 @@ export function passageWords(passage: TextDirective, text?: string): string {
 }
 
 /**
+ * Words of the post a record picks out, quoted and linked to where they
+ * are: the browser scrolls to them and highlights them. The link stays on
+ * the site: underlined with dots. Words the post no longer has say so.
+ */
+export function PassageQuote({
+  href,
+  words,
+  missing = false,
+}: {
+  href: string
+  words: string
+  missing?: boolean
+}) {
+  return (
+    <blockquote className="my-3 border-l-2 border-(--rule) pl-4">
+      <a
+        href={href}
+        className={`underline decoration-dotted${missing ? ' text-(--muted)' : ''}`}
+      >
+        {words}
+      </a>
+      {missing && (
+        <span className="passage-missing">No longer in the post</span>
+      )}
+    </blockquote>
+  )
+}
+
+/**
  * The link to a passage: on the page the record names, the post's or the
  * permalink of a version, which then shows the words as they were picked
  * out. On this page, its fragment alone.
@@ -48,22 +77,12 @@ function Passage({
         record={entryRecord(entry)}
         site={site}
         passages={entry.passages.map((passage) => (
-          <blockquote
+          <PassageQuote
             key={JSON.stringify(passage)}
-            className="my-3 border-l-2 border-(--rule) pl-4"
-          >
-            {/* The browser scrolls to these words and highlights them. It
-                stays on the site: underlined with dots */}
-            <a
-              href={passageLink(entry, passage)}
-              className={`underline decoration-dotted${missing(passage) ? ' text-(--muted)' : ''}`}
-            >
-              {passageWords(passage, postText)}
-            </a>
-            {missing(passage) && (
-              <span className="passage-missing">No longer in the post</span>
-            )}
-          </blockquote>
+            href={passageLink(entry, passage)}
+            words={passageWords(passage, postText)}
+            missing={missing(passage)}
+          />
         ))}
       />
     </li>

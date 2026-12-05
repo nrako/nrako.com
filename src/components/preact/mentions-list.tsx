@@ -5,7 +5,7 @@ import type { Listed, MentionsAnswer, Profile } from '@/lib/mentions'
 import { readText } from '@/lib/passageText'
 import { textFragment, type TextDirective } from '@/lib/textDirectives'
 
-import { passageWords } from './post-mentions.tsx'
+import { PassageQuote, passageWords } from './post-mentions.tsx'
 import {
   NOT_PUBLIC,
   RecordView,
@@ -154,17 +154,11 @@ function Mention({
         record={mentionRecord(mention)}
         site={site}
         passages={mention.passages?.map((passage: TextDirective) => (
-          <blockquote
+          <PassageQuote
             key={JSON.stringify(passage)}
-            className="my-3 border-l-2 border-(--rule) pl-4"
-          >
-            <a
-              href={`${page}${textFragment(passage)}`}
-              className="underline decoration-dotted"
-            >
-              {passageWords(passage, texts.get(page))}
-            </a>
-          </blockquote>
+            href={`${page}${textFragment(passage)}`}
+            words={passageWords(passage, texts.get(page))}
+          />
         ))}
       />
     </li>
