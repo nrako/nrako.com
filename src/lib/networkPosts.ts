@@ -4,33 +4,59 @@ import { visit } from 'unist-util-visit'
 
 import { formatDay } from './days.ts'
 import { countNoun, formatCount } from './intl.ts'
+import {
+  CONSTELLATION,
+  marginCounts,
+  noteAction,
+  noteKind,
+  NOTE_KINDS,
+  notePassage,
+  type Links,
+  type MarginNote,
+  type NoteKind,
+} from './mentions.ts'
 import { once } from './once.ts'
 import type { Messages } from './processor.ts'
 import { signedInOnly } from './richLinkDetails.ts'
+import { textFragment } from './textDirectives.ts'
 
 /** Where a post is from, and how the place is named */
-export const NETWORKS = { bluesky: 'Bluesky', x: 'X' } as const
+export const NETWORKS = {
+  bluesky: 'Bluesky',
+  x: 'X',
+  margin: 'margin.at',
+} as const
 
 type Network = keyof typeof NETWORKS
+
+/** What each network calls what is posted there */
+const POSTS = { bluesky: 'post', x: 'post', margin: 'note' } as const
 
 /** What an address says of the post it names */
 export interface Reference {
   network: Network
-  /** Whose post: a handle or a DID on Bluesky, a user name on X */
+  /** Whose post: a handle or a DID on Bluesky and margin.at, a user name on X */
   account: string
-  /** The post among theirs: a record key on Bluesky, a number on X */
+  /** The post among theirs: a record key on Bluesky and margin.at, a number on X */
   key: string
 }
 
+const MARGIN_NOTE = 'at.margin.note'
+
 /**
  * The post an address names: a page of bsky.app or the `at://` address of
- * its record, or a page of x.com, under its former name too.
+ * its record, a page of x.com, under its former name too, or a note of
+ * margin.at, by its page or its record.
  */
 export function postReference(address: string): Reference | undefined {
-  const record = /^at:\/\/([^/]+)\/app\.bsky\.feed\.post\/([^/?#]+)$/.exec(
-    address,
-  )
-  if (record) return { network: 'bluesky', account: record[1], key: record[2] }
+  const record =
+    /^at:\/\/([^/]+)\/(app\.bsky\.feed\.post|at\.margin\.note)\/([^/?#]+)$/.exec(
+      address,
+    )
+  if (record) {
+    const network = record[2] === MARGIN_NOTE ? 'margin' : 'bluesky'
+    return { network, account: record[1], key: record[3] }
+  }
 
   if (!URL.canParse(address)) return undefined
   const { protocol, hostname, pathname } = new URL(address)
@@ -45,11 +71,19 @@ export function postReference(address: string): Reference | undefined {
     const page = /^\/([^/]+)\/status\/(\d+)(?:\/|$)/.exec(pathname)
     if (page) return { network: 'x', account: page[1], key: page[2] }
   }
+  if (host === 'margin.at') {
+    // `/<account>/note/<key>`, as margin.at shares a note, or `/at/<DID>/<key>`
+    const page =
+      /^\/([^/]+)\/note\/([^/]+)\/?$/.exec(pathname) ??
+      /^\/at\/(did:[^/]+)\/([^/]+)\/?$/.exec(pathname)
+    if (page) return { network: 'margin', account: page[1], key: page[2] }
+  }
   return undefined
 }
 
 /** The page of a post, where it is read on its network */
 function postAddress({ network, account, key }: Reference): string {
+  if (network === 'margin') return `https://margin.at/${account}/note/${key}`
   return network === 'bluesky'
     ? `https://bsky.app/profile/${account}/post/${key}`
     : `https://x.com/${account}/status/${key}`
@@ -80,7 +114,18 @@ interface Card {
   image?: string
 }
 
-/** A post as it is shown, whatever network it is from */
+/**
+ * The page a note of margin.at is about, and the words of it the note picks
+ * out, if it picks some: a bookmark is of the whole page
+ */
+interface Target {
+  address: string
+  /** The words, as the note quotes them */
+  passage?: string
+  /** The address of the words, as a text fragment names them on the page */
+  passageAddress?: string
+}
+
 /**
  * What a network says of who an account is, as its own embed shows it: a
  * check, of a kind and a colour of the network's
@@ -132,6 +177,7 @@ interface Counts {
   reposts?: number
 }
 
+/** A post as it is shown, whatever network it is from */
 interface NetworkPost {
   network: Network
   address: string
@@ -145,6 +191,10 @@ interface NetworkPost {
   card?: Card
   /** The post it quotes, shown without what that one quotes */
   quoted?: NetworkPost
+  /** The page a note of margin.at is about, before its text */
+  target?: Target
+  /** What a note of margin.at is when it is no annotation (`noteKind`) */
+  kind?: NoteKind
   /**
    * Shown from its copy, its network no longer having it: its pictures and
    * the one of the page it links to, which were the post's on the network's
@@ -435,20 +485,27 @@ function blueskyPost(
   return post
 }
 
+/** The DID of an account named by its handle or its DID, or none */
+async function didOf(
+  account: string,
+  fetchJson: FetchJson,
+): Promise<string | undefined> {
+  if (account.startsWith('did:')) return account
+  const answer = await fetchJson(
+    `${BLUESKY}/com.atproto.identity.resolveHandle?handle=${encodeURIComponent(account)}`,
+  )
+  // The handle leads to no account
+  if (answer.status === 400) return undefined
+  return (bodyOf(answer) as { did: string }).did
+}
+
 /** What Bluesky answers of a post: its view, which a copy keeps */
 async function answerOfBluesky(
   { account, key }: Reference,
   fetchJson: FetchJson,
 ): Promise<BlueskyPost | 'gone'> {
-  let did = account
-  if (!account.startsWith('did:')) {
-    const answer = await fetchJson(
-      `${BLUESKY}/com.atproto.identity.resolveHandle?handle=${encodeURIComponent(account)}`,
-    )
-    // The handle leads to no account
-    if (answer.status === 400) return 'gone'
-    did = (bodyOf(answer) as { did: string }).did
-  }
+  const did = await didOf(account, fetchJson)
+  if (!did) return 'gone'
 
   const uri = `at://${did}/app.bsky.feed.post/${key}`
   const answer = await fetchJson(
@@ -679,6 +736,115 @@ function fromX(read: XPost): NetworkPost {
   }
 }
 
+/*
+ * margin.at: a note is a record of its author's repository, read from
+ * Slingshot, a cache of the network's records that answers for any account;
+ * its author is read from Bluesky's AppView, as margin.at shows them, and
+ * its likes and replies from Constellation, as margin.at counts them.
+ */
+
+const RECORDS =
+  'https://slingshot.microcosm.blue/xrpc/com.atproto.repo.getRecord'
+
+/** What is read of a note of margin.at, which a copy keeps */
+interface MarginAnswer {
+  uri: string
+  value: MarginNote & { createdAt?: string }
+  author: BlueskyAuthor
+  /** What links to it, from which its likes and replies are counted */
+  links?: Links
+}
+
+async function answerOfMargin(
+  { account, key }: Reference,
+  fetchJson: FetchJson,
+): Promise<MarginAnswer | 'gone'> {
+  const did = await didOf(account, fetchJson)
+  if (!did) return 'gone'
+
+  const query = new URLSearchParams({
+    repo: did,
+    collection: MARGIN_NOTE,
+    rkey: key,
+  })
+  const answer = await fetchJson(`${RECORDS}?${query}`)
+  // What Slingshot answers of a record that is not, or no longer, there
+  if (
+    answer.status === 400 &&
+    (answer.body as { error?: string } | undefined)?.error === 'RecordNotFound'
+  ) {
+    return 'gone'
+  }
+  const { uri, value } = bodyOf(answer) as {
+    uri?: string
+    value?: MarginAnswer['value']
+  }
+  if (!uri || typeof value !== 'object' || value === null) {
+    throw new Error('it answered without the note')
+  }
+
+  const author = bodyOf(
+    await fetchJson(
+      `${BLUESKY}/app.bsky.actor.getProfile?actor=${encodeURIComponent(did)}`,
+    ),
+  ) as BlueskyAuthor
+  // The counts are a part of the card: a note is shown without them when
+  // Constellation does not answer
+  const links = await fetchJson(
+    `${CONSTELLATION}/links/all?target=${encodeURIComponent(uri)}`,
+  )
+    .then((answer) => (bodyOf(answer) as { links?: Links }).links)
+    .catch(() => undefined)
+  return { uri, value, author, ...(links ? { links } : {}) }
+}
+
+/** A note of margin.at, from what was read of it */
+function fromMargin({
+  uri,
+  value,
+  author,
+  links,
+}: MarginAnswer): NetworkPost | Unread {
+  if (!author?.did || !value) throw new Error('it holds no note')
+  if (signedInOnly(author)) return 'signed-in'
+
+  const key = uri.split('/').pop() ?? ''
+  const source = web(value.target?.source)
+  const passage = notePassage(value)
+  return {
+    network: 'margin',
+    // By the account's DID: a handle can change, and then names another page
+    address: postAddress({ network: 'margin', account: author.did, key }),
+    author: {
+      name: author.displayName?.trim() || author.handle,
+      handle: author.handle === 'handle.invalid' ? undefined : author.handle,
+      address: `https://margin.at/profile/${author.did}`,
+      avatar: web(author.avatar)?.replace(
+        '/img/avatar/',
+        '/img/avatar_thumbnail/',
+      ),
+      badge: blueskyBadge(author),
+    },
+    date: value.createdAt ?? '',
+    text: value.body?.value ? [{ text: value.body.value }] : [],
+    media: [],
+    kind: noteKind(
+      { motivation: value.motivation, text: value.body?.value },
+      passage !== undefined,
+    ),
+    ...(source && {
+      target: {
+        address: source,
+        ...(passage && {
+          passage: passage.start,
+          passageAddress: `${source.split('#')[0]}${textFragment(passage)}`,
+        }),
+      },
+    }),
+    ...(links && { counts: marginCounts(links) }),
+  }
+}
+
 /**
  * What a network answers of the post an address names: kept as it is in a
  * copy, from which `postOf` shows the post as from the network itself
@@ -687,6 +853,9 @@ export async function answerOf(
   reference: Reference,
   fetchJson: FetchJson,
 ): Promise<unknown> {
+  if (reference.network === 'margin') {
+    return answerOfMargin(reference, fetchJson)
+  }
   return reference.network === 'bluesky'
     ? answerOfBluesky(reference, fetchJson)
     : answerOfX(reference, fetchJson)
@@ -697,6 +866,7 @@ function postOf(network: Network, answer: unknown): NetworkPost | Unread {
   if (typeof answer !== 'object' || answer === null) {
     throw new Error('it holds no post')
   }
+  if (network === 'margin') return fromMargin(answer as MarginAnswer)
   return network === 'bluesky'
     ? fromBluesky(answer as BlueskyPost)
     : fromX(answer as XPost)
@@ -790,9 +960,9 @@ export interface Sources {
  * filesystem takes.
  */
 export function copyPath({ network, account, key }: Reference): string {
-  return network === 'bluesky'
-    ? `copies/bsky/${account.replaceAll(':', '-')}/${key}.json`
-    : `copies/x/${key}.json`
+  if (network === 'x') return `copies/x/${key}.json`
+  const place = network === 'bluesky' ? 'bsky' : 'margin'
+  return `copies/${place}/${account.replaceAll(':', '-')}/${key}.json`
 }
 
 /**
@@ -835,7 +1005,7 @@ function readCopy(text: string): Copy {
  */
 export function copiesWanted(markdown: string): Reference[] {
   const tree = mystParse(markdown, {
-    directives: [bskyPostDirective, xPostDirective],
+    directives: [bskyPostDirective, xPostDirective, marginNoteDirective],
   }) as GenericNode
   const wanted = new Map<string, Reference>()
   visit(tree, 'networkPost', (node: GenericNode) => {
@@ -1101,6 +1271,62 @@ function card(
   ])
 }
 
+/**
+ * The page a note of margin.at is about, by its address without its scheme,
+ * then the words of it the note picks out, which lead to them there
+ */
+function target({ address, passage, passageAddress }: Target): GenericNode {
+  const { host, pathname, search } = new URL(address)
+  const page = `${host.replace(/^www\./, '')}${pathname === '/' ? '' : pathname}${search}`
+  return element('div', { class: 'network-post-target' }, [
+    element('p', { class: 'network-post-target-page' }, [
+      link(address, [text(page)]),
+    ]),
+    ...(passage && passageAddress
+      ? [
+          element(
+            'blockquote',
+            { class: 'network-post-passage', cite: address },
+            [element('p', {}, [link(passageAddress, [text(passage)])])],
+          ),
+        ]
+      : []),
+  ])
+}
+
+/** What a note of margin.at is, as the mentions say it (`NOTE_KINDS`) */
+function kind(of: NoteKind): GenericNode {
+  return element(
+    'p',
+    { class: 'record-kind network-post-kind', 'data-kind': of },
+    [text(NOTE_KINDS[of])],
+  )
+}
+
+/**
+ * Under a note of margin.at, on one line as under a mention: what margin.at
+ * counted of it, then what a reader does to it there, which the mentions
+ * say alike (`noteAction`). A note that is gone has nothing to be done.
+ */
+function noteFoot(post: NetworkPost, copiedAt?: string): GenericNode[] {
+  if (post.gone) return counts(post, copiedAt)
+  const action = noteAction(post.kind)
+  return [
+    element('div', { class: 'network-post-foot' }, [
+      ...counts(post, copiedAt),
+      element(
+        'a',
+        {
+          class: 'network-post-action',
+          'data-action': action.toLowerCase(),
+          href: post.address,
+        },
+        [text(action)],
+      ),
+    ]),
+  ]
+}
+
 /** What a post shown from its copy says of itself, under it */
 const FROM_COPY: Record<'gone' | 'unchecked', string> = {
   gone: 'No longer on {network}: shown as it was copied on {day}.',
@@ -1119,6 +1345,8 @@ function figure(
   const post = copied?.why === 'gone' ? withoutPictures(read) : read
   const quoted = post.quoted ? figure(post.quoted) : undefined
   const said = [
+    ...(post.target ? [target(post.target)] : []),
+    ...(post.kind ? [kind(post.kind)] : []),
     ...paragraphs(post.text),
     ...pictures(post),
     ...(post.card ? [card(post.card, post.gone)] : []),
@@ -1127,14 +1355,20 @@ function figure(
   return {
     data: {
       hName: 'figure',
-      hProperties: { class: 'network-post', 'data-network': post.network },
+      hProperties: {
+        class: 'network-post',
+        'data-network': post.network,
+        'data-kind': post.kind,
+      },
     },
     children: [
       element('figcaption', {}, byline(post)),
       ...(said.length > 0
         ? [element('blockquote', { cite: post.address }, said)]
         : []),
-      ...counts(post, copied?.on),
+      ...(post.network === 'margin'
+        ? noteFoot(post, copied?.on)
+        : counts(post, copied?.on)),
       ...(copied
         ? [
             element('p', { class: 'network-post-copied' }, [
@@ -1180,7 +1414,9 @@ function unread(
     },
     children: [
       element('figcaption', {}, [
-        link(address, [text(`A post${by} on ${NETWORKS[network]}`)]),
+        link(address, [
+          text(`A ${POSTS[network]}${by} on ${NETWORKS[network]}`),
+        ]),
         element('span', { class: 'network-post-notice' }, [
           text(` (${NOTICES[why]})`),
         ]),
@@ -1193,13 +1429,19 @@ function unread(
 }
 
 /** The directive that shows a post of each network */
-const DIRECTIVES = { bluesky: 'bsky-post', x: 'x-post' } as const
+const DIRECTIVES = {
+  bluesky: 'bsky-post',
+  x: 'x-post',
+  margin: 'margin-note',
+} as const
 
 /** How a post of each network is named, as its directive's error says it */
 const NAMED = {
   bluesky:
     'the address of its page (https://bsky.app/profile/…/post/…) or of its record (at://…/app.bsky.feed.post/…)',
   x: 'the address of its page (https://x.com/…/status/…)',
+  margin:
+    'the address of its page (https://margin.at/…/note/…) or of its record (at://…/at.margin.note/…)',
 } as const
 
 /**
@@ -1221,7 +1463,7 @@ function postDirective(network: Network, addresses: string): DirectiveSpec {
   const name = DIRECTIVES[network]
   return {
     name,
-    doc: `A post of ${NETWORKS[network]}, shown with its author and the link to it`,
+    doc: `A ${POSTS[network]} of ${NETWORKS[network]}, shown with its author and the link to it`,
     arg: { type: String, required: true, doc: addresses },
     options: {
       copy: {
@@ -1240,11 +1482,11 @@ function postDirective(network: Network, addresses: string): DirectiveSpec {
       if (reference?.network !== network) {
         // A post of the other network has its own directive
         const other = reference
-          ? `a post of ${NETWORKS[reference.network]}, which {${DIRECTIVES[reference.network]}} shows`
+          ? `a ${POSTS[reference.network]} of ${NETWORKS[reference.network]}, which {${DIRECTIVES[reference.network]}} shows`
           : 'not one'
         fileError(
           vfile,
-          `A post of ${NETWORKS[network]} is named by ${NAMED[network]}: "${address}" is ${other}`,
+          `A ${POSTS[network]} of ${NETWORKS[network]} is named by ${NAMED[network]}: "${address}" is ${other}`,
           { node: data.node, ruleId: name },
         )
         // What was written is still shown, as a quotation from nowhere
@@ -1279,6 +1521,15 @@ export const bskyPostDirective = postDirective(
 export const xPostDirective = postDirective(
   'x',
   'The address of the post: its page on x.com, or on twitter.com',
+)
+
+/**
+ * `{margin-note}`: a note as the `at.margin.note` lexicon defines one, with
+ * the page it is about and the words of it it picks out
+ */
+export const marginNoteDirective = postDirective(
+  'margin',
+  'The address of the note: its page on margin.at, or the at:// address of its record',
 )
 
 function reason(error: unknown): string {

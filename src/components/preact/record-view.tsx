@@ -13,7 +13,16 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 
 import { formatDay } from '@/lib/days'
 import { countNoun, formatCount, formatDateTime } from '@/lib/intl'
-import type { Counts, Listed, Profile, TextPart } from '@/lib/mentions'
+import {
+  noteAction,
+  noteKind as kindOfNote,
+  NOTE_KINDS,
+  type Counts,
+  type Listed,
+  type NoteKind as Kind,
+  type Profile,
+  type TextPart,
+} from '@/lib/mentions'
 import { SITE_NAME } from '@/lib/site'
 
 import TbArrowBackUp from '../icons/TbArrowBackUp.tsx'
@@ -314,28 +323,18 @@ function Byline({ record, site }: { record: RecordData; site?: Profile }) {
   )
 }
 
-/**
- * What a margin.at note is when it is no annotation: by its motivation,
- * else a passage with no words of its author's. A highlight is annotated
- * where it is read; anything else is replied to.
- */
-function noteKind(
-  record: RecordData,
-  hasPassages: boolean,
-): 'highlight' | 'bookmark' | undefined {
+/** What a margin.at note is when it is no annotation (`noteKind`) */
+function noteKind(record: RecordData, hasPassages: boolean): Kind | undefined {
   if (collectionOf(record.uri) !== MARGIN_NOTE) return undefined
-  if (record.motivation === 'bookmarking') return 'bookmark'
-  if (record.motivation === 'highlighting') return 'highlight'
-  if (!record.motivation && !record.text && hasPassages) return 'highlight'
-  return undefined
+  return kindOfNote(record, hasPassages)
 }
 
-function NoteKind({ kind }: { kind?: 'highlight' | 'bookmark' }) {
+function NoteKind({ kind }: { kind?: Kind }) {
   if (!kind) return null
   return (
     <p className="record-kind">
       {kind === 'bookmark' ? <TbBookmark /> : <TbHighlight />}
-      {kind === 'bookmark' ? 'Bookmarked' : 'Highlighted'}
+      {NOTE_KINDS[kind]}
     </p>
   )
 }
@@ -449,12 +448,12 @@ async function shareRecord(url: string): Promise<Shared | undefined> {
  */
 function RecordActions({
   url,
-  highlight,
+  kind,
   labelled,
   onShare,
 }: {
   url: string
-  highlight: boolean
+  kind?: Kind
   labelled: boolean
   onShare?: (shared: Shared) => void
 }) {
@@ -497,8 +496,8 @@ function RecordActions({
   return (
     <div className="record-actions">
       <a href={url} target="_blank" rel={UGC}>
-        {highlight ? <TbMessage /> : <TbArrowBackUp />}
-        {highlight ? 'Annotate' : 'Reply'}
+        {kind === 'highlight' ? <TbMessage /> : <TbArrowBackUp />}
+        {noteAction(kind)}
       </a>
       <button type="button" onClick={() => void share()}>
         <TbShare2 />
@@ -610,7 +609,7 @@ export function RecordView({
           {record.url && (
             <RecordActions
               url={record.url}
-              highlight={kind === 'highlight'}
+              kind={kind}
               labelled={actions}
               onShare={onShare}
             />

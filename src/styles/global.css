@@ -1376,8 +1376,9 @@ a:hover {
 
 /*
  * The colours of each network's own embed, on the site's ground and in its
- * ink: Bluesky's (`bskyembed` in bluesky-social/social-app) and X's (as
- * vercel/react-tweet has them). A link keeps 4.5:1 or more on every ground,
+ * ink: Bluesky's (`bskyembed` in bluesky-social/social-app), X's (as
+ * vercel/react-tweet has them) and margin.at's (its Tailwind blues and
+ * greys, its logo's blue for its mark). A link keeps 4.5:1 or more on every ground,
  * where the site's own text keeps 7:1, which a brand's blue does not reach:
  * Bluesky's brand blue, `#006aff` in both themes in its embed, is a shade
  * darker here on a light ground, for the soft one, and on a dark ground is
@@ -1403,6 +1404,17 @@ a:hover {
 .dark .prose .network-post[data-network='x'] {
   --network-link: #6bc9fb;
   --network-muted: #8b98a5;
+}
+
+.prose .network-post[data-network='margin'] {
+  --network-link: #2563eb;
+  --network-muted: #6b7280;
+  --network-brand: #027bff;
+}
+
+.dark .prose .network-post[data-network='margin'] {
+  --network-link: #60a5fa;
+  --network-muted: #9ca3af;
 }
 
 .prose .network-post figcaption {
@@ -1533,6 +1545,10 @@ a:hover {
 
 .prose .network-post[data-network='x'] {
   --network-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4l11.733 16h4.267l-11.733 -16l-4.267 0'/%3E%3Cpath d='M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772'/%3E%3C/svg%3E");
+}
+
+.prose .network-post[data-network='margin'] {
+  --network-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 265 231'%3E%3Cpath d='M0 230V0h199v65.7h-49.5v49.5h33l16.5 16.5V230Z'/%3E%3Cpath d='M215 214.2V230h49.5V0H215v16.2h33.5v198Z'/%3E%3C/svg%3E");
 }
 
 .prose .network-post blockquote {
@@ -1769,6 +1785,123 @@ a:hover {
 
 .prose .network-post blockquote .network-post-card-host {
   padding-block: 0.25rem 0.5rem;
+}
+
+/*
+ * The page a note of margin.at is about, on a line of its own, then the
+ * words of it the note picks out, set apart as margin.at sets them
+ */
+.prose .network-post .network-post-target-page {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.875em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prose .network-post .network-post-target-page a {
+  color: var(--network-link);
+  text-decoration: none;
+}
+
+.prose .network-post .network-post-target-page a:hover {
+  text-decoration: underline;
+}
+
+.prose .network-post blockquote.network-post-passage {
+  margin: 0.5rem 0 0.75rem;
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--rule);
+  font-style: italic;
+}
+
+.prose .network-post blockquote.network-post-passage > p a {
+  color: inherit;
+}
+
+/*
+ * The words a highlight picks out, tinted as a passage marked in a post:
+ * the text stays at 7:1 or more on every ground (`--passage-mark`)
+ */
+.prose .network-post[data-kind='highlight'] blockquote.network-post-passage {
+  padding-block: 0.375rem;
+  padding-right: 0.75rem;
+  border-left-color: var(--accent);
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--accent) 40%, var(--ink)) var(--passage-mark),
+    var(--ground)
+  );
+}
+
+/*
+ * What a note is when it is no annotation, as the mentions say it
+ * (`.record-kind`), its icon drawn as the counts' are
+ */
+.prose .network-post blockquote .network-post-kind {
+  margin: 0 0 0.75rem;
+}
+
+.prose .network-post blockquote .network-post-kind:last-child {
+  margin-bottom: 0;
+}
+
+.prose .network-post-kind::before,
+.prose .network-post-action::before {
+  content: '';
+  flex: none;
+  width: 1.125em;
+  height: 1.125em;
+  background: currentColor;
+  mask: var(--kind-icon) center / contain no-repeat;
+}
+
+.prose .network-post-kind[data-kind='highlight'] {
+  --kind-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 19h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4'/%3E%3Cpath d='M12.5 5.5l4 4'/%3E%3Cpath d='M4.5 13.5l4 4'/%3E%3Cpath d='M21 15v4h-8l4 -4z'/%3E%3C/svg%3E");
+}
+
+.prose .network-post-kind[data-kind='bookmark'] {
+  --kind-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 7v14l-6 -4l-6 4v-14a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4z'/%3E%3C/svg%3E");
+}
+
+/*
+ * Under a note, on one line as under a mention: its counts, then what a
+ * reader does to it on margin.at
+ */
+.prose .network-post-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.75rem;
+  color: var(--network-muted);
+  font-size: 0.875em;
+}
+
+.prose .network-post-foot .network-post-counts {
+  margin: 0;
+}
+
+.prose .network-post .network-post-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: auto;
+  color: inherit;
+  text-decoration: none;
+}
+
+.prose .network-post .network-post-action:hover {
+  color: var(--network-link);
+}
+
+.prose .network-post-action[data-action='annotate'] {
+  --kind-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 9h8'/%3E%3Cpath d='M8 13h6'/%3E%3Cpath d='M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z'/%3E%3C/svg%3E");
+}
+
+.prose .network-post-action[data-action='reply'] {
+  --kind-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14l-4 -4l4 -4'/%3E%3Cpath d='M5 10h11a4 4 0 1 1 0 8h-1'/%3E%3C/svg%3E");
 }
 
 /*

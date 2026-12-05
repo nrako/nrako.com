@@ -431,7 +431,7 @@ export function tidTime(rkey: string): number | undefined {
   return Number(value >> 10n) / 1000
 }
 
-type Links = Record<string, Record<string, { records: number }>>
+export type Links = Record<string, Record<string, { records: number }>>
 
 /**
  * The margin.at notes a refresh reads from their authors' servers, those of
@@ -447,7 +447,7 @@ export const NOTE_COUNTS = 10
  * (`at.margin.like`, by `subject`) and its replies (`at.margin.reply`, by
  * `parent`), as margin.at's lexicons define them. Empty when there is none.
  */
-function marginCounts(links: Links): Counts {
+export function marginCounts(links: Links): Counts {
   const likes = links['at.margin.like']?.['.subject.uri']?.records ?? 0
   const replies = links['at.margin.reply']?.['.parent.uri']?.records ?? 0
   return {
@@ -752,9 +752,12 @@ export async function findServer(
     : undefined
 }
 
-interface MarginNote {
+/** A note of margin.at, as its record (`at.margin.note`) has it */
+export interface MarginNote {
   target?: {
     source?: string
+    /** The page's title, as the note's author's browser read it */
+    title?: string
     selector?: {
       type?: string
       exact?: string
@@ -789,28 +792,66 @@ export async function readMarginNote(
   )
   // An answer without a record, as a server may give for one it deleted
   if (!record?.value) return undefined
-  const selector = record.value.target?.selector
-  // A note quotes the passage whole: its first words and its last would
-  // name it as well, but not as it reads
+  const passage = notePassage(record.value)
   return {
     uri,
     source: 'margin.at',
     author: did,
     createdAt: record.value.createdAt,
-    passages:
-      selector?.type === 'TextQuoteSelector' && selector.exact
-        ? [
-            {
-              prefix: selector.prefix && lastWords(selector.prefix),
-              start: selector.exact,
-              suffix: selector.suffix && firstWords(selector.suffix),
-            },
-          ]
-        : [],
+    passages: passage ? [passage] : [],
     ...(record.value.motivation && { motivation: record.value.motivation }),
     address: record.value.target?.source?.split('#')[0],
     text: record.value.body?.value,
     url: recordApp(uri).url ?? '',
+  }
+}
+
+/** What a margin.at note is when it is no annotation */
+export type NoteKind = 'highlight' | 'bookmark'
+
+/** What a note of each kind says it is */
+export const NOTE_KINDS: Record<NoteKind, string> = {
+  highlight: 'Highlighted',
+  bookmark: 'Bookmarked',
+}
+
+/**
+ * What a margin.at note is when it is no annotation: by its motivation,
+ * else a passage with no words of its author's.
+ */
+export function noteKind(
+  note: { motivation?: string; text?: string },
+  hasPassages: boolean,
+): NoteKind | undefined {
+  if (note.motivation === 'bookmarking') return 'bookmark'
+  if (note.motivation === 'highlighting') return 'highlight'
+  if (!note.motivation && !note.text && hasPassages) return 'highlight'
+  return undefined
+}
+
+/**
+ * What a reader does to a margin.at note where it is read: a highlight is
+ * annotated, anything else replied to
+ */
+export function noteAction(kind: NoteKind | undefined): string {
+  return kind === 'highlight' ? 'Annotate' : 'Reply'
+}
+
+/**
+ * The passage a margin.at note picks out of its page, as a text directive,
+ * or none for a note of the whole page (a bookmark). A note quotes the
+ * passage whole: its first words and its last would name it as well, but
+ * not as it reads.
+ */
+export function notePassage(note: MarginNote): TextDirective | undefined {
+  const selector = note.target?.selector
+  if (selector?.type !== 'TextQuoteSelector' || !selector.exact) {
+    return undefined
+  }
+  return {
+    prefix: selector.prefix && lastWords(selector.prefix),
+    start: selector.exact,
+    suffix: selector.suffix && firstWords(selector.suffix),
   }
 }
 

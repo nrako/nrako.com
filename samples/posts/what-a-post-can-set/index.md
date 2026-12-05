@@ -72,8 +72,9 @@ More of them, as the sites they lead to describe themselves:
   avatar and the card of its profile, as Bluesky draws its head, and
   [an account of X](https://x.com/bluesky), whose card is read from the
   profile its page holds;
-- [a post of Bluesky](https://bsky.app/profile/dholms.at/post/3n3pp5ecxv227)
-  and [a post of X](https://x.com/elonmusk/status/1585341984679469056), read
+- [a post of Bluesky](https://bsky.app/profile/dholms.at/post/3n3pp5ecxv227),
+  [a post of X](https://x.com/elonmusk/status/1585341984679469056) and
+  [a note of margin.at](https://margin.at/nrako.com/note/3n3nf5aqppr2k), read
   from their network: who posted it and the first lines of its text;
 - pages that only have Open Graph tags, [an essay](https://overreacted.io/open-social/)
   and [a platform's home page](https://leaflet.pub/).
@@ -301,9 +302,9 @@ changed: the quote then says that it was not checked.
 
 ## Posts from elsewhere
 
-A post of Bluesky or of X is shown where a post links it: who posted it, its
-text with its links, its pictures, the page it links to and the post it
-quotes. `{bsky-post}` takes the address of a post of Bluesky, as its page has
+A post of Bluesky or of X, or a note of margin.at, is shown where a post
+links it: who posted it, its text with its links, its pictures, the page it
+links to and the post it quotes. `{bsky-post}` takes the address of a post of Bluesky, as its page has
 it:
 
 :::{bsky-post} https://bsky.app/profile/dholms.at/post/3n3pp5ecxv227
@@ -333,6 +334,19 @@ source, and is what is shown once the post is gone:
 
 :::{bsky-post} at://did:plc:vtkhwe3kf5awbwey2ryipjoy/app.bsky.feed.post/3k2aaaaaaaa2a
 A post that its author deleted since.
+:::
+
+`{margin-note}` takes the address of a note of margin.at, as margin.at shares
+it: the note, with the page it is about and the words of it it picks out,
+which lead to them there, and what a reader does to it there, an annotation
+being replied to:
+
+:::{margin-note} https://margin.at/nrako.com/note/3n3nf5aqppr2k
+:::
+
+A note that only picks words out is a highlight, which is annotated:
+
+:::{margin-note} https://margin.at/at/did:plc:vtkhwe3kf5awbwey2ryipjoy/3n3nfd3rkfv2v
 :::
 
 ## Callouts

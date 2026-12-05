@@ -81,6 +81,7 @@ export interface Card {
     | 'x-profile'
     | 'bluesky-post'
     | 'x-post'
+    | 'margin-note'
     | 'open-graph'
   /** The document's title, the account's name, the name of who posted */
   title: string
@@ -555,9 +556,16 @@ function xProfileCard(html: string): Card | undefined {
  * the page it links to, the post it quotes) is left to the post.
  */
 
+/** The card of a post, by its network */
+const POST_CARDS = {
+  bluesky: 'bluesky-post',
+  x: 'x-post',
+  margin: 'margin-note',
+} as const satisfies Record<PostSummary['network'], Card['source']>
+
 function postCard(post: PostSummary): Card {
   return {
-    source: post.network === 'bluesky' ? 'bluesky-post' : 'x-post',
+    source: POST_CARDS[post.network],
     title: post.name,
     // Its paragraphs as lines: a blank line would take one of the few the
     // card shows
@@ -782,6 +790,7 @@ const CONTENT: Record<Card['source'], (card: Card) => Element[]> = {
   'x-profile': profileContent,
   'bluesky-post': postContent,
   'x-post': postContent,
+  'margin-note': postContent,
 }
 
 function template(card: Card): Element {

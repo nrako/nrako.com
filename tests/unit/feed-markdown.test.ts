@@ -201,7 +201,7 @@ test('a linked quote is followed by the link to the page it is read from', () =>
   )
 })
 
-test('a post of Bluesky or of X is who posted it, then its text, then what it shows', () => {
+test('a post of Bluesky or of X, or a note of margin.at, is who posted it, then its text, then what it shows', () => {
   const bluesky = 'https://bsky.app/profile'
   has(
     `[daniel holmgren 🫠](${bluesky}/did:plc:yk4dd2qkboz2yv6tpubpc6co) @dholms.at · [December 2, 2026 on Bluesky](${bluesky}/did:plc:yk4dd2qkboz2yv6tpubpc6co/post/3n3pp5ecxv227)`,
@@ -235,6 +235,19 @@ test('a post of Bluesky or of X is who posted it, then its text, then what it sh
   has(
     `[A post on Bluesky](${bluesky}/did:plc:vtkhwe3kf5awbwey2ryipjoy/post/3k2aaaaaaaa2a) (no longer found there)`,
     '> A post that its author deleted since.',
+  )
+  // A note of margin.at: the page it is about and the words it picks out,
+  // before what it says
+  has(
+    '[nrako.com](https://margin.at/profile/did:plc:vtkhwe3kf5awbwey2ryipjoy) @nrako.com · [December 1, 2026 on margin.at](https://margin.at/did:plc:vtkhwe3kf5awbwey2ryipjoy/note/3n3nf5aqppr2k)',
+    'On [nrako.com/posts/hello-again-open-web](https://nrako.com/posts/hello-again-open-web): “[AT Protocol for networking](https://nrako.com/posts/hello-again-open-web#:~:text=Bluesky%20and%20the-,AT%20Protocol%20for%20networking,-%2C%20aka%20reactions)”',
+    "> I'm also re-discovering that the ATProto has progressed a lot since I stopped paying attention to it",
+  )
+  // A highlight says so, and has no quotation
+  has(
+    "On [nrako.com/posts/hello-again-open-web](https://nrako.com/posts/hello-again-open-web): “[Cool URIs don't change](https://nrako.com/posts/hello-again-open-web#:~:text=Cool%20URIs%20don't%20change)”",
+    'Highlighted',
+    '## Callouts',
   )
 })
 
