@@ -614,6 +614,17 @@
   font-size: 0.875em;
 }
 
+/* In place of what a quarantined account wrote: a word, no box */
+.record-quarantined {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.375rem 0 0.5rem;
+  color: var(--muted);
+  font-size: var(--size-meta);
+  font-style: italic;
+}
+
 /* What was written is not shown, its author having labelled it: the
    labels in a box, as Bluesky sets them, and who set them under it */
 .record-sensitive {
@@ -627,17 +638,34 @@
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.25rem;
-  padding: 0.5rem 0.75rem;
+  /* More above than under: the capitals, not the line, are centred */
+  padding: 0.5rem 0.75rem 0.375rem;
   border-radius: 0.5rem;
   background: color-mix(in oklab, var(--ink) 6%, transparent);
   color: color-mix(in oklab, var(--muted), var(--ink) 25%);
   font-weight: var(--weight-semibold);
 }
 
-.record-sensitive svg {
+/* An icon before a label's word is centred on its capitals, not on its
+   line, whose middle is lower: it stands on the baseline, then comes down
+   by half of what it has over a capital */
+.record-kind,
+.record-quarantined,
+.record-sensitive > p:first-child {
+  align-items: baseline;
+}
+
+:is(.record-kind, .record-quarantined, .record-sensitive) svg {
+  --icon: 1.125em;
+
   flex: none;
-  width: 1.25em;
-  height: 1.25em;
+  width: var(--icon);
+  height: var(--icon);
+  transform: translateY(calc((var(--icon) - 1em * var(--type-cap)) / 2));
+}
+
+.record-sensitive svg {
+  --icon: 1.25em;
 }
 
 /* The site's own controls: under a rule, smaller and quieter than the

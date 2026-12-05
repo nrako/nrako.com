@@ -266,7 +266,11 @@ test.describe('Marked passages', () => {
     const highlight = json.listed.find(
       (entry) => entry.text === 'Worth keeping in mind for the next post.',
     )
-    if (highlight) delete highlight.text
+    // Neither words nor a motivation of its own
+    if (highlight) {
+      delete highlight.text
+      delete highlight.motivation
+    }
     await page.route(`**/api/mentions/${SLUG}`, (route) =>
       route.fulfill({ json }),
     )

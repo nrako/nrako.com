@@ -16,7 +16,16 @@
         "reposts": 1,
         "likes": 14,
         "quotes": 1
-      }
+      },
+      "text": "A post worth reading, with more at www.examp…",
+      "parts": [
+        {
+          "text": "A post worth reading, with more at "
+        },
+        {
+          "text": "www.examp…"
+        }
+      ]
     },
     {
       "uri": "at://did:plc:unknown/app.bsky.feed.post/3n3nfd3rkfv2b",
@@ -194,7 +203,6 @@
           "start": "A post can set math"
         }
       ],
-      "vouched": true,
       "parts": [
         {
           "text": "Math in a blog post, without a plugin. See "

@@ -37,10 +37,10 @@ const post = postPath(slug)
   <div class="mx-auto prose max-w-(--column)">
     <h1>Mentions of <a href={post}>{title}</a></h1>
     <p class="mentions-about">
-      Every mention of this post on the ATmosphere. A mention {SITE_NAME} liked,
-      or made by an account {SITE_NAME} follows, is shown in full. The others
-      show at most who wrote them, and those of a new or unknown account are
-      quarantined: partly masked, for a time.
+      Every mention of this post on the ATmosphere. Those of a new or unknown
+      account are quarantined: masked, for a time. In the others, a link to
+      another site is whole only when {SITE_NAME} liked the mention or follows
+      its author.
     </p>
     <div class="not-prose">
       <MentionsList client:load url={mentionsPath(slug)} post={post} />
