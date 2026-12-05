@@ -241,8 +241,8 @@ test.describe('Marked passages', () => {
     const { x, y } = await middleOf(page, 'its reading time')
     await page.mouse.click(x, y)
     const own = panel(page).locator('li', { hasText: 'Words of site on own' })
-    // A note of margin.at is annotated there, a post of Bluesky replied to
-    await expect(own.getByRole('link', { name: 'Annotate' })).toHaveAttribute(
+    // An annotation is replied to where it is read
+    await expect(own.getByRole('link', { name: 'Reply' })).toHaveAttribute(
       'href',
       `https://margin.at/at/${SITE}/own`,
     )
@@ -274,13 +274,18 @@ test.describe('Marked passages', () => {
     const own = panel(page).locator('li', {
       has: page.locator(`a[href="https://margin.at/at/${SITE}/own"]`),
     })
-    await expect(own.locator('.passage-panel-highlighted')).toHaveText(
-      'Highlighted',
-    )
+    await expect(own.locator('.record-kind')).toHaveText('Highlighted')
     // The others keep their words
-    await expect(panel(page).locator('.passage-panel-highlighted')).toHaveCount(
-      1,
-    )
+    await expect(panel(page).locator('.record-kind')).toHaveCount(1)
+
+    // A highlight is annotated where it is read; an annotation replied to
+    await expect(own.locator('.record-actions a')).toHaveText('Annotate')
+    const liked = panel(page).locator('li', {
+      has: page.locator(
+        'a[href="https://margin.at/at/did:plc:stranger/liked"]',
+      ),
+    })
+    await expect(liked.locator('.record-actions a')).toHaveText('Reply')
   })
 
   test('the list says which words the post no longer has, and leads to where they were picked out', async ({
@@ -315,7 +320,7 @@ test.describe('Marked passages', () => {
     await expect(list.getByTitle('Liked by site')).toHaveCount(3)
     // What they are, how many are marked, and where every mention is
     await expect(list.locator('.passage-about')).toContainText(
-      '6 of them, those nrako liked, are marked in the text.',
+      '6 of them are marked in the text.',
     )
     await expect(
       list
@@ -491,7 +496,7 @@ test.describe('The annotations post', () => {
     // found first in the title
     await expect.poll(() => markedWords(page)).toHaveLength(15)
     await expect(page.locator('.passage-about')).toContainText(
-      '15 of them, those nrako liked, are marked in the text. All 18 mentions are listed on a page of their own.',
+      '15 of them are marked in the text. All 18 mentions are listed on a page of their own.',
     )
     // Two: the same words twice, the rings of the depth, the overlaps of the
     // chain; three or more: the heart of the depth, five as three

@@ -151,6 +151,8 @@ export interface Entry {
    * what they wrote are left out, the passage and the link stay
    */
   notPublic?: true
+  /** What its app counted of it, as the page of mentions says it */
+  counts?: Counts
   /**
    * What a margin.at note is for, as the W3C annotation model names it:
    * `highlighting`, `bookmarking`, `commenting`…
@@ -622,7 +624,7 @@ export interface Counts {
 }
 
 /** A post's counts, those that are not zero; none when all are */
-function countsOf(post: BlueskyPost): Counts | undefined {
+export function countsOf(post: BlueskyPost): Counts | undefined {
   const counts: Counts = Object.fromEntries(
     (
       [
@@ -906,9 +908,10 @@ export interface LevelContext {
  * leaves it out. An author who asks not to be shown to signed-out readers
  * is never named nor quoted. The site's own, a followed account's, a liked
  * record and any record of an author one of whose records is liked show
- * whole, but a record its author labelled, which shows its link until it is
- * liked itself. A verified account, a handle on its own domain or an
- * account old enough show who wrote it. The rest is a link.
+ * whole. A verified account, a handle on its own domain or an account old
+ * enough show who wrote it. The rest is a link. A label its author set is
+ * of the record, not of the account: its author shows as for any other of
+ * theirs, and what was written does not until the record is liked itself.
  */
 export function levelOf(
   record: { uri: string; author: string; labels?: Label[] },
@@ -925,21 +928,25 @@ export function levelOf(
   const selfLabels = (record.labels ?? [])
     .filter(({ src, val, neg }) => src === did && !neg && !val.startsWith('!'))
     .map(({ val }) => val)
-  if (selfLabels.length > 0 && !liked) {
-    return { level: 'link', labelled: [...new Set(selfLabels)] }
-  }
+  // Labelled by its author and not liked: who wrote it at most
+  const labelled =
+    selfLabels.length > 0 && !liked
+      ? { labelled: [...new Set(selfLabels)] }
+      : undefined
   const likedAuthor = [...trust.liked].some(
     (uri) => parseAtUri(uri).did === did,
   )
   if (did === siteDid || trust.follows.has(did) || liked || likedAuthor) {
-    return { level: 'whole' }
+    return labelled ? { level: 'identity', ...labelled } : { level: 'whole' }
   }
   if (verified(author) || ownDomains.has(did) || oldEnough(author, now)) {
-    return { level: 'identity' }
+    return { level: 'identity', ...labelled }
   }
   // Younger than `IDENTITY_MONTHS`, as far as Bluesky's index tells
   const known = author?.createdAt && !Number.isNaN(Date.parse(author.createdAt))
-  return known ? { level: 'link', recent: true } : { level: 'link' }
+  return known
+    ? { level: 'link', recent: true, ...labelled }
+    : { level: 'link', ...labelled }
 }
 
 /**
@@ -1400,6 +1407,11 @@ export async function readMentions(
         if (all) mention.counts = marginCounts(all.links)
       }),
   )
+  // The annotations say the same as the list
+  for (const entry of shown) {
+    const counts = listed.find(({ uri }) => uri === entry.uri)?.counts
+    if (counts) entry.counts = counts
+  }
 
   return {
     mentions: posts || onTargets || onDocument ? listed.length : undefined,

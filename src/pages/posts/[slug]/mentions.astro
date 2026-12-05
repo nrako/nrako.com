@@ -37,10 +37,10 @@ const post = postPath(slug)
   <div class="mx-auto prose max-w-(--column)">
     <h1>Mentions of <a href={post}>{title}</a></h1>
     <p class="mentions-about">
-      What links to the post on the AT Protocol. {SITE_NAME} shows what was
-      written for an account it follows or a mention it liked, and who wrote
-      it for a verified account, a handle on its own domain or one three
-      months old.
+      Every mention of this post on the ATmosphere. A mention {SITE_NAME} liked,
+      or made by an account {SITE_NAME} follows, is shown in full. The others
+      show at most who wrote them, and those of a new or unknown account are
+      quarantined: partly masked, for a time.
     </p>
     <div class="not-prose">
       <MentionsList client:load url={mentionsPath(slug)} post={post} />

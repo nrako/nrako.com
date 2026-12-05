@@ -89,6 +89,17 @@ test.describe('Reactions', () => {
     await expect(page.getByText(/^Reply under-hidden/)).toHaveCount(0)
   })
 
+  test('a reply is shown as a mention is: its byline, then its counts', async ({
+    page,
+  }) => {
+    await page.goto('/posts/fixture-reactions-post')
+
+    const third = page.locator('.record-text', { hasText: /^Reply third/ })
+    await expect(third).toBeVisible()
+    await expect(page.locator('.record-byline')).toHaveCount(3)
+    await expect(page.locator('.record-counts')).toHaveCount(3)
+  })
+
   test('replies do not make the page wider than a phone', async ({ page }) => {
     await page.setViewportSize(NARROW)
     await page.goto('/posts/fixture-reactions-post')
