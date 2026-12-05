@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'preact/hooks'
 
+import LikesMark from '@/components/icons/LikesMark'
+import PhHandsClapping from '@/components/icons/PhHandsClapping'
+import TbArrowUpRight from '@/components/icons/TbArrowUpRight'
+import TbHeart from '@/components/icons/TbHeart'
+import TbHighlight from '@/components/icons/TbHighlight'
+import TbLink from '@/components/icons/TbLink'
 import { countNoun, formatCount } from '@/lib/intl'
 import {
   annotations,
@@ -125,10 +131,14 @@ function usePostText(): string | undefined {
 
 /**
  * What points at a post, as the site's endpoint answers it once the page is
- * shown: undefined until then, and when it does not answer.
+ * shown, and whether it has: no answer until then, and when it does not
+ * answer.
  */
-export function useMentions(url: string): MentionsAnswer | undefined {
+export function useMentions(
+  url: string,
+): [answer: MentionsAnswer | undefined, settled: boolean] {
   const [mentions, setMentions] = useState<MentionsAnswer>()
+  const [settled, setSettled] = useState(false)
 
   useEffect(() => {
     let current = true
@@ -138,47 +148,164 @@ export function useMentions(url: string): MentionsAnswer | undefined {
       )
       .catch(() => undefined)
       .then((answer) => {
-        if (current) setMentions(answer)
+        if (!current) return
+        setMentions(answer)
+        setSettled(true)
       })
     return () => {
       current = false
     }
   }, [url])
 
-  return mentions
+  return [mentions, settled]
 }
 
-/** The counts of what points at the post, each leading to the site's list */
+/** The popover of a post's likes, for its button */
+const LIKES_ID = 'reactions-likes'
+
+/**
+ * One heart for the post: the recommendations of its document and the likes
+ * of its announcement on Bluesky, added. An account that made both counts
+ * twice. Pressed, it tells them apart in a popover, each with where a
+ * reader adds theirs: the site has no sign-in to write either with.
+ */
+function PostLikes({
+  recommendations,
+  likes,
+  recommend,
+  announcement,
+}: {
+  recommendations: number
+  likes: number
+  /** The post's page in a reader that recommends it */
+  recommend: string
+  /** The announcement on Bluesky, when the post has one */
+  announcement?: string
+}) {
+  const total = recommendations + likes
+  // Placed under the button before it opens: a dialog takes the focus as it
+  // opens, and the window would scroll to where it last was
+  const place = (event: MouseEvent) => {
+    const dialog = document.getElementById(LIKES_ID)
+    if (!dialog || dialog.matches(':popover-open')) return
+    const button = (event.currentTarget as HTMLElement).getBoundingClientRect()
+    dialog.style.top = `${button.bottom + scrollY + 8}px`
+    dialog.style.left = `${button.left + scrollX}px`
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="reactions-recommended"
+        popoverTarget={LIKES_ID}
+        onClick={place}
+      >
+        <LikesMark />
+        {formatCount(total)} {countNoun(total, 'like', 'likes')}
+      </button>
+      <dialog
+        popover="auto"
+        id={LIKES_ID}
+        className="reactions-likes"
+        aria-label="Likes of this post"
+      >
+        <ul>
+          <li>
+            <PhHandsClapping />
+            <p>
+              <strong>{formatCount(recommendations)}</strong>{' '}
+              {countNoun(recommendations, 'recommendation', 'recommendations')}
+              <small>of the article</small>
+            </p>
+            <a href={recommend} target="_blank" rel="noopener noreferrer">
+              Recommend
+              <TbArrowUpRight />
+            </a>
+          </li>
+          {announcement && (
+            <li>
+              <TbHeart />
+              <p>
+                <strong>{formatCount(likes)}</strong>{' '}
+                {countNoun(likes, 'like', 'likes')}
+                <small>of the post that announces it</small>
+              </p>
+              <a href={announcement} target="_blank" rel="noopener noreferrer">
+                Like
+                <TbArrowUpRight />
+              </a>
+            </li>
+          )}
+        </ul>
+      </dialog>
+    </>
+  )
+}
+
+/** Where the annotations listed under the counts are, for their button */
+export const ANNOTATIONS_ID = 'reactions-annotations'
+
+/**
+ * The counts of what points at the post, one row: its likes open what they
+ * are made of, its mentions to the site's list of them, and
+ * its annotations open the list of them under the row
+ */
 export function MentionCounts({
   mentions,
   seeAll,
+  recommend,
+  likes = 0,
+  announcement,
+  annotated,
+  open,
+  onToggle,
 }: {
   mentions: MentionsAnswer
   seeAll: string
+  /** Where a reader recommends the post, off the site */
+  recommend?: string
+  /** The likes of the post's announcement on Bluesky */
+  likes?: number
+  /** Where the announcement is liked */
+  announcement?: string
+  /** How many mentions show their passages under the post */
+  annotated: number
+  /** Whether their list is open */
+  open: boolean
+  onToggle: () => void
 }) {
-  const counts = [
-    mentions.mentions !== undefined && {
-      count: mentions.mentions,
-      noun: countNoun(mentions.mentions, 'mention', 'mentions'),
-    },
-    mentions.recommendations !== undefined && {
-      count: mentions.recommendations,
-      noun: countNoun(
-        mentions.recommendations,
-        'recommendation',
-        'recommendations',
-      ),
-    },
-  ].filter((count) => count !== false)
-
-  return counts.map(({ count, noun }) => (
-    <a key={noun} href={seeAll} className="hover:underline">
-      <span className="text-xl font-medium text-gray-600 dark:text-gray-300">
-        {formatCount(count)}
-      </span>{' '}
-      {noun}
-    </a>
-  ))
+  const { recommendations, mentions: mentioned } = mentions
+  return (
+    <div className="reactions-counts">
+      {/* What a reader does to the post itself comes first, in the ink */}
+      {recommendations !== undefined && recommend && (
+        <PostLikes
+          recommendations={recommendations}
+          likes={likes}
+          recommend={recommend}
+          announcement={announcement}
+        />
+      )}
+      {mentioned !== undefined && (
+        <a href={seeAll}>
+          <TbLink />
+          {formatCount(mentioned)} {countNoun(mentioned, 'mention', 'mentions')}
+        </a>
+      )}
+      {annotated > 0 && (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={ANNOTATIONS_ID}
+          onClick={onToggle}
+        >
+          <TbHighlight />
+          {formatCount(annotated)}{' '}
+          {countNoun(annotated, 'annotation', 'annotations')}
+        </button>
+      )}
+    </div>
+  )
 }
 
 /** Whether anything points at the post that the page has to say */
@@ -192,8 +319,8 @@ export function hasMentions(mentions: MentionsAnswer | undefined): boolean {
 }
 
 /**
- * The passages picked out by the accounts the site trusts, folded: they
- * come after the replies, which speak to the post
+ * The passages picked out by the accounts the site trusts, under the counts
+ * of what points at the post, shown once their count is pressed
  */
 export function MentionPassages({
   entries,
@@ -201,6 +328,7 @@ export function MentionPassages({
   seeAll,
   marked,
   mentions,
+  open,
 }: {
   entries: Listed[]
   site?: Profile
@@ -209,15 +337,12 @@ export function MentionPassages({
   marked: number
   /** The mentions listed; none: unread */
   mentions?: number
+  open: boolean
 }) {
   const postText = usePostText()
   if (entries.length === 0) return null
   return (
-    <details className="post-mention-passages">
-      <summary className="cursor-pointer text-(--muted)">
-        {formatCount(entries.length)}{' '}
-        {countNoun(entries.length, 'reader annotation', 'reader annotations')}
-      </summary>
+    <div id={ANNOTATIONS_ID} className="post-mention-passages" hidden={!open}>
       <p className="passage-about">
         Mentions that highlight words of this post. Only those {SITE_NAME}{' '}
         liked, or made by an account {SITE_NAME} follows, are listed here.{' '}
@@ -241,6 +366,6 @@ export function MentionPassages({
           />
         ))}
       </ul>
-    </details>
+    </div>
   )
 }

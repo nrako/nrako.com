@@ -64,9 +64,10 @@ test.describe('Mentions', () => {
     ).toHaveAttribute('href', `${POST}/mentions`)
     await expect(reactions).not.toContainText('recommendation')
 
-    // The passages are folded under the replies
-    const mentions = reactions.locator('details')
-    await mentions.getByText('1 reader annotation').click()
+    // The passages are folded under the counts of the post
+    const mentions = reactions.locator('.post-mention-passages')
+    await expect(mentions).toBeHidden()
+    await reactions.getByRole('button', { name: '1 annotation' }).click()
     await expect(mentions.getByText('Followed words')).toBeVisible()
 
     // The passage leads to its words in the post

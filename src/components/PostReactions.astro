@@ -1,6 +1,7 @@
 ---
 import type { MentionsSubject } from '@/lib/mentions'
 import { mentionsPagePath, mentionsPath } from '@/lib/mentions'
+import { recommendUrl } from '@/lib/standardSite'
 
 import BlueSkyInteractions from './preact/bluesky-interactions'
 
@@ -23,5 +24,6 @@ const { slug, mentions } = Astro.props
     postUri={mentions.announcementUri}
     mentionsUrl={mentionsPath(slug)}
     seeAll={mentionsPagePath(slug)}
+    recommend={mentions.documentUri && recommendUrl(mentions.documentUri)}
   />
 </section>

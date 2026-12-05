@@ -14,6 +14,7 @@ import {
   parseRecordUri,
   postAtTags,
   siteAtTags,
+  recommendUrl,
 } from '../../src/lib/standardSite.ts'
 
 const { publicationUri } = defaultOptions
@@ -194,4 +195,12 @@ test('a post whose frontmatter takes no line is refused', () => {
   for (const text of ['The text.\n', '---\ntitle: [\n---\n']) {
     assert.throws(() => addDocumentUri(text, uri), /no frontmatter/)
   }
+})
+
+test('a document is recommended on its page in Standard Reader', () => {
+  assert.equal(
+    recommendUrl('at://did:plc:abc/site.standard.document/3n3megwhs3sk4'),
+    'https://standard-reader.app/a/did:plc:abc/3n3megwhs3sk4',
+  )
+  assert.throws(() => recommendUrl('https://example.com/'))
 })

@@ -69,14 +69,23 @@ test.describe('Reactions', () => {
     await page.goto('/posts/fixture-reactions-post')
 
     // The post of the thread has one like, one reply, no repost and no quote
-    const counts = page.locator('#reactions h2 + div a')
+    const counts = page.locator('#reactions .reactions-counts .record-counts')
 
-    await expect(counts).toHaveText([
-      '0 reposts',
-      '0 quotes',
-      '1 like',
-      '1 reply',
-    ])
+    await expect(counts).toHaveText(/1 reply.*no reposts.*1 like/)
+  })
+
+  test('the announcement is quoted, and leads to where it is replied to', async ({
+    page,
+  }) => {
+    await page.goto('/posts/fixture-reactions-post')
+
+    const reactions = page.locator('#reactions')
+    await expect(reactions.locator('.reactions-announcement')).toContainText(
+      'Reply post',
+    )
+    await expect(
+      reactions.getByRole('link', { name: 'Reply on Bluesky' }),
+    ).toHaveAttribute('href', /^https:\/\/bsky\.app\/profile\/.+\/post\/.+/)
   })
 
   test('a reply the post hid on Bluesky is not shown, nor those under it', async ({
@@ -97,7 +106,8 @@ test.describe('Reactions', () => {
     const third = page.locator('.record-text', { hasText: /^Reply third/ })
     await expect(third).toBeVisible()
     await expect(page.locator('.record-byline')).toHaveCount(3)
-    await expect(page.locator('.record-counts')).toHaveCount(3)
+    // The announcement's counts, then each reply's
+    await expect(page.locator('.record-counts')).toHaveCount(4)
   })
 
   test('replies do not make the page wider than a phone', async ({ page }) => {
