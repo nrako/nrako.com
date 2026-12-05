@@ -252,7 +252,7 @@ export function feedContent(html: string, address: string): string {
   }
 
   const unread =
-    '.snippet-alone, .snippet-tablist, script, style, template, a[aria-hidden="true"], .network-post-avatar, .network-post-affiliation, .network-post-badge, .network-post-card img, .rich-link-icon'
+    '.snippet-alone, .snippet-tablist, script, style, template, a[aria-hidden="true"], .network-post-avatar, .network-post-affiliation, .network-post-badge, .network-post-card img, .network-post-action, .rich-link-icon'
   for (const element of document.querySelectorAll(unread)) element.remove()
 
   for (const link of document.querySelectorAll('a[aria-label]')) {

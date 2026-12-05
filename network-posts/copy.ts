@@ -1,7 +1,7 @@
 /**
- * Copies the posts of Bluesky and of X whose directive says `:copy:`, beside
- * the posts that link them, for the site to show them once their network no
- * longer does:
+ * Copies the posts of Bluesky and of X, and the notes of margin.at, whose
+ * directive says `:copy:`, beside the posts that link them, for the site to
+ * show them once their network no longer does:
  *
  *   pnpm run network-posts:copy [--refresh]
  *

@@ -91,11 +91,12 @@ export function feedMarkdown(html: string): string {
 }
 
 /**
- * A post of Bluesky or of X as every reader renders it: none shows one from
- * an address in a text, and one of them keeps nothing of a block
- * quotation but its paragraphs. So the quotation is the post's text alone,
- * under the line that says who posted it and leads to it, and what the post
- * shows with its text follows as paragraphs: its pictures, the page it links
+ * A post of Bluesky or of X, or a note of margin.at, as every reader renders
+ * it: none shows one from an address in a text, and one of them keeps
+ * nothing of a block quotation but its paragraphs. So the quotation is the
+ * post's text alone, under the line that says who posted it and leads to it
+ * and, for a note, the line of the page it is about and the words it picks
+ * out of it; what the post shows with its text follows as paragraphs: its pictures, the page it links
  * to as its title and its host, and the post it quotes, set the same way
  * after the word "Quoting", then what its network counted of it and, for a
  * post shown from its copy, the line that says so.
@@ -114,8 +115,13 @@ function networkPost(figure: Element, quoted = false): Element[] {
   const quotation = child('blockquote')
   // What its network counted of it, last, as its embed has them, and what
   // the site says of a post shown from its copy
-  const counted = [...figure.children].filter(
-    (element) => element.localName === 'p',
+  const counted = [...figure.children].flatMap((element) =>
+    element.localName === 'p'
+      ? [element]
+      : // A note's counts, set on a line with what is done to it
+        element.matches('.network-post-foot')
+        ? [...element.children].filter((part) => part.localName === 'p')
+        : [],
   )
   const lines = caption
     ? [paragraph(...(quoted ? ['Quoting '] : []), ...caption.childNodes)]
@@ -125,7 +131,17 @@ function networkPost(figure: Element, quoted = false): Element[] {
   const shown: Element[] = []
   // As they are now: a part that is set elsewhere leaves the quotation
   for (const part of Array.from(quotation.children)) {
-    if (part.matches('.network-post-media')) {
+    if (part.matches('.network-post-target')) {
+      const page = part.querySelector('.network-post-target-page a')
+      const passage = part.querySelector('.network-post-passage a')
+      if (page) {
+        lines.push(
+          paragraph('On ', page, ...(passage ? [': “', passage, '”'] : [])),
+        )
+      }
+    } else if (part.matches('.network-post-kind')) {
+      lines.push(paragraph(...part.childNodes))
+    } else if (part.matches('.network-post-media')) {
       shown.push(...[...part.children].map((picture) => paragraph(picture)))
     } else if (part.matches('.network-post-card')) {
       const title = part.querySelector('.network-post-card-title a')

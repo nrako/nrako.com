@@ -48,6 +48,7 @@ import {
 import { anchorSign, rehypeIds } from './ids.ts'
 import {
   bskyPostDirective,
+  marginNoteDirective,
   resolveNetworkPosts,
   xPostDirective,
   type FetchJson,
@@ -180,6 +181,7 @@ function parseMyst(text: string, citations: boolean) {
       quoteDirective,
       bskyPostDirective,
       xPostDirective,
+      marginNoteDirective,
     ],
     vfile: mystFile(file),
   })

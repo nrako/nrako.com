@@ -24,7 +24,9 @@ const options = {
 function shown(address: string, ...paragraphs: string[]) {
   const directive = /^https:\/\/(?:\w+\.)?(?:x|twitter)\.com\//.test(address)
     ? 'x-post'
-    : 'bsky-post'
+    : /margin\.(?:at|note)\//.test(address)
+      ? 'margin-note'
+      : 'bsky-post'
   return `:::{${directive}} ${address}\n${paragraphs.join('\n\n')}\n:::`
 }
 
@@ -104,7 +106,7 @@ function bluesky(post: object | null = blueskyPost()) {
   }
 }
 
-test('an address names a post of Bluesky or of X', () => {
+test('an address names a post of Bluesky or of X, or a note of margin.at', () => {
   const ofBluesky = { network: 'bluesky', account: 'alice.example', key }
   assert.deepEqual(postReference(page), ofBluesky)
   assert.deepEqual(postReference(`${page}/`), ofBluesky)
@@ -123,9 +125,24 @@ test('an address names a post of Bluesky or of X', () => {
     assert.deepEqual(postReference(address), ofX)
   }
 
+  const ofMargin = { network: 'margin', account: 'alice.example', key }
+  assert.deepEqual(
+    postReference(`https://margin.at/alice.example/note/${key}`),
+    ofMargin,
+  )
+  for (const address of [
+    `https://margin.at/${did}/note/${key}/`,
+    `https://margin.at/at/${did}/${key}`,
+    `at://${did}/at.margin.note/${key}`,
+  ]) {
+    assert.deepEqual(postReference(address), { ...ofMargin, account: did })
+  }
+
   for (const address of [
     'https://bsky.app/profile/alice.example',
     'https://x.com/acme',
+    `https://margin.at/alice.example/highlight/${key}`,
+    `https://margin.at/profile/${did}`,
     'http://x.com/acme/status/1234567890',
     `at://${did}/app.bsky.feed.like/${key}`,
     'https://example.com/acme/status/1234567890',
@@ -1012,6 +1029,10 @@ test('a copy is kept by the address the directive names the post with', () => {
     copyPath({ network: 'x', account: 'acme', key: '1700000000000000000' }),
     'copies/x/1700000000000000000.json',
   )
+  assert.equal(
+    copyPath({ network: 'margin', account: did, key }),
+    `copies/margin/did-plc-alice/${key}.json`,
+  )
 })
 
 test('the posts to copy are those whose directive says :copy:, once each', () => {
@@ -1332,4 +1353,206 @@ test('a build to deploy fails on a post that wants a copy and has none', async (
     requireCopies: true,
   })
   await processor(shown(xPage), { ...options, fetchJson, requireCopies: true })
+})
+
+/*
+ * margin.at
+ */
+
+const noteUri = `at://${did}/at.margin.note/${key}`
+const notePage = `https://margin.at/alice.example/note/${key}`
+const notePermanent = `https://margin.at/${did}/note/${key}`
+const noteAsked = `https://slingshot.microcosm.blue/xrpc/com.atproto.repo.getRecord?repo=${encodeURIComponent(did)}&collection=at.margin.note&rkey=${key}`
+const profileAsked = `${api}/app.bsky.actor.getProfile?actor=${encodeURIComponent(did)}`
+const linksAsked = `https://constellation.microcosm.blue/links/all?target=${encodeURIComponent(noteUri)}`
+
+function marginNote(fields: object = {}) {
+  return {
+    $type: 'at.margin.note',
+    createdAt: '2026-12-01T23:20:41Z',
+    motivation: 'commenting',
+    body: { format: 'text/plain', value: 'What Alice thinks of it.' },
+    target: {
+      source: 'https://example.com/an-article#a-section',
+      title: 'An article',
+      selector: {
+        type: 'TextQuoteSelector',
+        exact: 'the words picked out',
+        prefix: 'A long context, which runs\nover lines before ',
+        suffix: ', and after them, on and on.',
+      },
+    },
+    ...fields,
+  }
+}
+
+function margin(
+  note: object | null = marginNote(),
+  links: Answer | Error = ok({ links: {} }),
+  author: object = alice,
+) {
+  return {
+    [handleAsked]: ok({ did }),
+    [noteAsked]: note
+      ? ok({ uri: noteUri, cid: 'bafy', value: note })
+      : {
+          status: 400,
+          body: { error: 'RecordNotFound', message: 'Could not locate record' },
+        },
+    [profileAsked]: ok(author),
+    [linksAsked]: links,
+  }
+}
+
+test('a note of margin.at is shown with who wrote it, the page it is about and the words it picks out', async () => {
+  const { html, messages, asked } = await render(shown(notePage), margin())
+
+  assert.equal(
+    html,
+    `<figure class="network-post" data-network="margin"><figcaption>` +
+      `<img src="https://cdn.bsky.app/img/avatar_thumbnail/plain/did:plc:alice/picture" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="network-post-avatar" width="40" height="40">` +
+      `<span class="network-post-who"><a class="network-post-name" href="https://margin.at/profile/${did}" rel="noopener">Alice</a></span> ` +
+      `<span class="network-post-posted">@alice.example · <a href="${notePermanent}" rel="noopener"><time datetime="2026-12-01T23:20:41Z">December 1, 2026</time> on\u00a0margin.at</a></span>` +
+      `</figcaption><blockquote cite="${notePermanent}">` +
+      `<div class="network-post-target"><p class="network-post-target-page"><a href="https://example.com/an-article#a-section" rel="noopener">example.com/an-article</a></p>` +
+      `<blockquote class="network-post-passage" cite="https://example.com/an-article#a-section"><p><a href="https://example.com/an-article#:~:text=over%20lines%20before-,the%20words%20picked%20out,-%2C%20and%20after" rel="noopener">the words picked out</a></p></blockquote></div>` +
+      `<p>What Alice thinks of it.</p></blockquote>` +
+      // What a reader does to it on margin.at: an annotation is replied to
+      `<div class="network-post-foot"><a class="network-post-action" data-action="reply" href="${notePermanent}" rel="noopener">Reply</a></div></figure>`,
+  )
+  assert.deepEqual(messages, {})
+  assert.deepEqual(asked, [handleAsked, noteAsked, profileAsked, linksAsked])
+})
+
+test('a bookmark names the page alone, and a highlight the words alone, each said as the mentions say it', async () => {
+  const bookmark = await render(
+    shown(notePage),
+    margin(
+      marginNote({
+        motivation: 'bookmarking',
+        body: undefined,
+        target: { source: 'https://example.com/' },
+      }),
+    ),
+  )
+  assert.match(
+    bookmark.html,
+    /^<figure class="network-post" data-network="margin" data-kind="bookmark">.*<div class="network-post-target"><p class="network-post-target-page"><a href="https:\/\/example\.com\/" rel="noopener">example\.com<\/a><\/p><\/div><p class="record-kind network-post-kind" data-kind="bookmark">Bookmarked<\/p><\/blockquote>.*>Reply<\/a><\/div><\/figure>$/,
+  )
+
+  // A highlight is annotated; so is a note with words picked out and none
+  // of its author's, whatever it says it is for
+  for (const note of [
+    marginNote({ motivation: 'highlighting', body: undefined }),
+    marginNote({ motivation: undefined, body: undefined }),
+  ]) {
+    const highlight = await render(shown(notePage), margin(note))
+    assert.match(
+      highlight.html,
+      /^<figure class="network-post" data-network="margin" data-kind="highlight">.*the words picked out<\/a><\/p><\/blockquote><\/div><p class="record-kind network-post-kind" data-kind="highlight">Highlighted<\/p><\/blockquote><div class="network-post-foot"><a class="network-post-action" data-action="annotate" href="[^"]+" rel="noopener">Annotate<\/a><\/div><\/figure>$/,
+    )
+  }
+})
+
+test('a note of margin.at shows its likes and its replies, as margin.at counts them', async () => {
+  const links = ok({
+    links: {
+      'at.margin.like': { '.subject.uri': { records: 3, distinct_dids: 3 } },
+      'at.margin.reply': { '.parent.uri': { records: 1, distinct_dids: 1 } },
+    },
+  })
+  const { html } = await render(shown(notePage), margin(marginNote(), links))
+
+  assert.match(
+    html,
+    /<p class="network-post-counts" title="As margin\.at counted when this page was built"><span class="network-post-count" data-count="likes">3<span class="network-post-count-words"> likes · <\/span><\/span><span class="network-post-count" data-count="replies">1<span class="network-post-count-words"> reply<\/span><\/span><\/p><a class="network-post-action"[^>]*>Reply<\/a><\/div><\/figure>$/,
+  )
+})
+
+test('a note whose counts cannot be read is shown without them', async () => {
+  for (const links of [new Error('no connection'), { status: 503 }]) {
+    const { html, messages } = await render(
+      shown(notePage),
+      margin(marginNote(), links),
+    )
+    assert.ok(html.includes('<p>What Alice thinks of it.</p>'))
+    assert.ok(!html.includes('network-post-counts'))
+    assert.deepEqual(messages, {})
+  }
+})
+
+test('a note margin.at no longer has is the link to it, over what was written of it', async () => {
+  const { html, messages } = await render(
+    shown(notePage, 'What it said.'),
+    margin(null),
+  )
+
+  assert.equal(
+    html,
+    `<figure class="network-post network-post-unread" data-network="margin"><figcaption>` +
+      `<a href="${notePage}" rel="noopener">A note by @alice.example on margin.at</a>` +
+      `<span class="network-post-notice"> (no longer found there)</span></figcaption>` +
+      `<blockquote cite="${notePage}"><p>What it said.</p></blockquote></figure>`,
+  )
+  assert.deepEqual(messages.warnings, [
+    {
+      property: 'margin-note',
+      message: `margin.at no longer has the post at "${notePage}"`,
+    },
+  ])
+})
+
+test('a note whose author shows theirs to signed-in accounts only is not shown', async () => {
+  const hidden = { ...alice, labels: [{ val: '!no-unauthenticated' }] }
+  const { html } = await render(
+    shown(notePage),
+    margin(marginNote(), ok({ links: {} }), hidden),
+  )
+  assert.ok(html.includes('(shown there to signed-in accounts only)'))
+  assert.ok(!html.includes('What Alice thinks of it.'))
+})
+
+test('a note is named by its page or its record, and a post of another network names its directive', async () => {
+  const { messages } = await render(
+    [`:::{margin-note} ${page}\n:::`, `:::{bsky-post} ${notePage}\n:::`].join(
+      '\n\n',
+    ),
+    {},
+  )
+  assert.deepEqual(messages.errors, [
+    {
+      property: 'margin-note',
+      message: `A note of margin.at is named by the address of its page (https://margin.at/…/note/…) or of its record (at://…/at.margin.note/…): "${page}" is a post of Bluesky, which {bsky-post} shows`,
+    },
+    {
+      property: 'bsky-post',
+      message: `A post of Bluesky is named by the address of its page (https://bsky.app/profile/…/post/…) or of its record (at://…/app.bsky.feed.post/…): "${notePage}" is a note of margin.at, which {margin-note} shows`,
+    },
+  ])
+})
+
+test('a feed carries a note without what is done to it on margin.at', async () => {
+  const { html } = await render(
+    shown(notePage),
+    margin(marginNote({ motivation: 'highlighting', body: undefined })),
+  )
+  const feed = feedContent(html, 'https://example.com/posts/a-post')
+  assert.ok(!feed.includes('Annotate'))
+  assert.ok(feed.includes('>Highlighted</p>'))
+
+  const markdown = feedMarkdown(feed)
+  assert.ok(markdown.includes(')”\n\nHighlighted\n'), markdown)
+})
+
+test('as GFM, a note is who wrote it, the page and the words it picks out, then its text', async () => {
+  const { html } = await render(shown(notePage), margin())
+  const markdown = feedMarkdown(
+    feedContent(html, 'https://example.com/posts/a-post'),
+  )
+  assert.equal(
+    markdown,
+    `[Alice](https://margin.at/profile/${did}) @alice.example · [December 1, 2026 on\u00a0margin.at](${notePermanent})\n\n` +
+      'On [example.com/an-article](https://example.com/an-article#a-section): “[the words picked out](https://example.com/an-article#:~:text=over%20lines%20before-,the%20words%20picked%20out,-%2C%20and%20after)”\n\n' +
+      '> What Alice thinks of it.\n',
+  )
 })
