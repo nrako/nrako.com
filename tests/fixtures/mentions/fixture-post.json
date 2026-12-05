@@ -1,5 +1,5 @@
 {
-  "mentions": 17,
+  "mentions": 18,
   "listed": [
     {
       "uri": "at://did:plc:known/app.bsky.feed.post/3n3nfd3rkfv2a",
@@ -105,7 +105,9 @@
       "motivation": "commenting",
       "counts": {
         "likes": 2
-      }
+      },
+      "annotation": true,
+      "marked": true
     },
     {
       "uri": "at://did:plc:stranger/at.margin.note/liked",
@@ -137,7 +139,9 @@
       "counts": {
         "replies": 2,
         "likes": 5
-      }
+      },
+      "annotation": true,
+      "marked": true
     },
     {
       "uri": "at://did:plc:reader/app.bsky.feed.post/across",
@@ -169,7 +173,10 @@
           "link": "https://nrako.com/posts/fixture-post#:~:text=date%20and%20its%20reading",
           "site": true
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:friend/at.margin.note/followed",
@@ -208,7 +215,8 @@
       "motivation": "commenting",
       "counts": {
         "likes": 1
-      }
+      },
+      "annotation": true
     },
     {
       "uri": "at://did:plc:site/at.margin.note/edited",
@@ -228,7 +236,9 @@
       ],
       "address": "https://nrako.com/posts/fixture-post/0123456789abcdef0123456789abcdef01234567",
       "motivation": "commenting",
-      "counts": {}
+      "counts": {},
+      "annotation": true,
+      "marked": true
     },
     {
       "uri": "at://did:plc:site/at.margin.note/title",
@@ -248,7 +258,9 @@
       "motivation": "highlighting",
       "counts": {
         "likes": 1
-      }
+      },
+      "annotation": true,
+      "marked": true
     },
     {
       "uri": "at://did:plc:site/at.margin.note/link",
@@ -268,7 +280,9 @@
         }
       ],
       "motivation": "commenting",
-      "counts": {}
+      "counts": {},
+      "annotation": true,
+      "marked": true
     },
     {
       "uri": "at://did:plc:site/at.margin.note/demo",
@@ -287,6 +301,27 @@
       }
     },
     {
+      "uri": "at://did:plc:site/at.margin.note/button",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:site/button",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "level": "whole",
+      "author": "did:plc:site",
+      "handle": "site.example",
+      "displayName": "site",
+      "text": "The button of the demo counts its presses.",
+      "passages": [
+        {
+          "start": "Press",
+          "suffix": "0"
+        }
+      ],
+      "annotation": true,
+      "marked": true,
+      "counts": {}
+    },
+    {
       "uri": "at://did:plc:site/at.margin.note/cites",
       "kind": "at.margin.note",
       "app": "margin.at",
@@ -303,7 +338,9 @@
         }
       ],
       "motivation": "commenting",
-      "counts": {}
+      "counts": {},
+      "annotation": true,
+      "marked": true
     },
     {
       "uri": "at://did:plc:reader/at.margin.note/same",
@@ -324,173 +361,8 @@
       "motivation": "commenting",
       "counts": {
         "replies": 1
-      }
-    }
-  ],
-  "shown": [
-    {
-      "uri": "at://did:plc:site/at.margin.note/own",
-      "source": "margin.at",
-      "author": "did:plc:site",
-      "handle": "site.example",
-      "displayName": "site",
-      "createdAt": "2026-12-01T10:00:00Z",
-      "passages": [
-        {
-          "start": "shows its date and its reading time"
-        }
-      ],
-      "address": "https://nrako.com/posts/fixture-post",
-      "text": "Words of site on own",
-      "url": "https://margin.at/at/did:plc:site/own",
-      "marked": true
-    },
-    {
-      "uri": "at://did:plc:stranger/at.margin.note/liked",
-      "source": "margin.at",
-      "author": "did:plc:stranger",
-      "handle": "stranger.example",
-      "displayName": "stranger",
-      "createdAt": "2026-12-01T10:00:00Z",
-      "passages": [
-        {
-          "start": "its reading time"
-        }
-      ],
-      "text": "Words of stranger on liked",
-      "url": "https://margin.at/at/did:plc:stranger/liked",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:reader/at.margin.note/across",
-      "source": "margin.at",
-      "author": "did:plc:reader",
-      "handle": "reader.example",
-      "displayName": "reader",
-      "createdAt": "2026-12-01T10:00:00Z",
-      "passages": [
-        {
-          "start": "date and its reading"
-        }
-      ],
-      "text": "Words of reader on across",
-      "url": "https://margin.at/at/did:plc:reader/across",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:friend/at.margin.note/followed",
-      "source": "margin.at",
-      "author": "did:plc:friend",
-      "handle": "friend.example",
-      "displayName": "friend",
-      "createdAt": "2026-12-01T10:00:00Z",
-      "passages": [
-        {
-          "start": "A post can set math"
-        }
-      ],
-      "text": "Words of friend on followed",
-      "url": "https://margin.at/at/did:plc:friend/followed"
-    },
-    {
-      "uri": "at://did:plc:site/at.margin.note/edited",
-      "source": "margin.at",
-      "author": "did:plc:site",
-      "handle": "site.example",
-      "displayName": "site",
-      "createdAt": "2026-12-01T10:00:00Z",
-      "passages": [
-        {
-          "start": "words the post no longer has"
-        }
-      ],
-      "address": "https://nrako.com/posts/fixture-post/0123456789abcdef0123456789abcdef01234567",
-      "text": "Words of site on edited",
-      "url": "https://margin.at/at/did:plc:site/edited",
-      "marked": true
-    },
-    {
-      "uri": "at://did:plc:site/at.margin.note/title",
-      "source": "margin.at",
-      "author": "did:plc:site",
-      "handle": "site.example",
-      "displayName": "site",
-      "createdAt": "2026-12-01T10:00:00Z",
-      "passages": [
-        {
-          "start": "Fixture post"
-        }
-      ],
-      "text": "Words of site on title",
-      "url": "https://margin.at/at/did:plc:site/title",
-      "marked": true
-    },
-    {
-      "uri": "at://did:plc:site/at.margin.note/link",
-      "source": "margin.at",
-      "author": "did:plc:site",
-      "handle": "site.example",
-      "displayName": "site",
-      "createdAt": "2026-12-01T10:00:00Z",
-      "passages": [
-        {
-          "prefix": "Outside",
-          "start": "Example 1"
-        }
-      ],
-      "text": "Words of site on link",
-      "url": "https://margin.at/at/did:plc:site/link",
-      "marked": true
-    },
-    {
-      "uri": "at://did:plc:site/at.margin.note/demo",
-      "source": "margin.at",
-      "author": "did:plc:site",
-      "handle": "site.example",
-      "displayName": "site",
-      "createdAt": "2026-12-01T10:00:00Z",
-      "passages": [
-        {
-          "start": "Press",
-          "suffix": "0"
-        }
-      ],
-      "text": "Words of site on demo",
-      "url": "https://margin.at/at/did:plc:site/demo",
-      "marked": true
-    },
-    {
-      "uri": "at://did:plc:site/at.margin.note/cites",
-      "source": "margin.at",
-      "author": "did:plc:site",
-      "handle": "site.example",
-      "displayName": "site",
-      "createdAt": "2026-12-01T10:00:00Z",
-      "passages": [
-        {
-          "start": "cites the works of its bibliography"
-        }
-      ],
-      "text": "Words of site on cites",
-      "url": "https://margin.at/at/did:plc:site/cites",
-      "marked": true
-    },
-    {
-      "uri": "at://did:plc:reader/at.margin.note/same",
-      "source": "margin.at",
-      "author": "did:plc:reader",
-      "handle": "reader.example",
-      "displayName": "reader",
-      "createdAt": "2026-12-01T10:00:00Z",
-      "passages": [
-        {
-          "start": "cites the works of its bibliography"
-        }
-      ],
-      "text": "Words of reader on same",
-      "url": "https://margin.at/at/did:plc:reader/same",
+      },
+      "annotation": true,
       "marked": true,
       "liked": true
     }

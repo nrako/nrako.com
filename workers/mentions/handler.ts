@@ -225,7 +225,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
         now: deps.now(),
         warn: deps.warn,
       })
-    : { listed: [], shown: [], waiting: [], unread: [subjectPath] }
+    : { listed: [], waiting: [], unread: [subjectPath] }
   const answer = mentionsAnswer(read, deps.now())
   const body = JSON.stringify(answer)
 

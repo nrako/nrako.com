@@ -1,8 +1,9 @@
 import type { AppBskyFeedDefs } from '@atproto/api'
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useMemo, useState } from 'preact/hooks'
 
 import { getPostInteractions } from '@/lib/bluesky'
 import { countNoun, formatCount } from '@/lib/intl'
+import { annotations } from '@/lib/mentions'
 
 import PassageMarks from './passage-marks.tsx'
 import {
@@ -77,6 +78,9 @@ export default function BlueSkyInteractions({
   seeAll,
 }: Props) {
   const mentions = useMentions(mentionsUrl)
+  // The mentions whose passages show under the post: the same list from one
+  // render to the next, which the marks are painted from
+  const annotated = useMemo(() => annotations(mentions?.listed), [mentions])
   // How many of the passages shown are marked in the text, once painted
   const [marked, setMarked] = useState(0)
   const [data, setData] = useState<AppBskyFeedDefs.ThreadViewPost | null>(null)
@@ -225,7 +229,7 @@ export default function BlueSkyInteractions({
         )}
         {mentions && (
           <MentionPassages
-            entries={mentions.shown}
+            entries={annotated}
             site={mentions.site}
             seeAll={seeAll}
             marked={marked}
@@ -235,7 +239,7 @@ export default function BlueSkyInteractions({
       </div>
       {mentions && (
         <PassageMarks
-          entries={mentions.shown}
+          entries={annotated}
           site={mentions.site}
           onMarked={setMarked}
         />

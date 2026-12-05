@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 
 import { formatDay } from '@/lib/days'
 import { countNoun, formatCount, formatDateTime } from '@/lib/intl'
-import type { Counts, Entry, Profile, TextPart } from '@/lib/mentions'
+import type { Counts, Listed, Profile, TextPart } from '@/lib/mentions'
 import { SITE_NAME } from '@/lib/site'
 
 import TbArrowBackUp from '../icons/TbArrowBackUp.tsx'
@@ -71,7 +71,7 @@ export interface RecordData {
 }
 
 /** An author who shows their posts to signed-in accounts only */
-export const NOT_PUBLIC = {
+const NOT_PUBLIC = {
   line: 'Not public',
   title: 'Its author shows their posts to signed-in accounts only',
 }
@@ -81,23 +81,69 @@ const MARGIN_NOTE = 'at.margin.note'
 
 const collectionOf = (uri: string) => uri.split('/')[3]
 
-/** A record shown whole, from what the endpoint says of an annotation */
-export function entryRecord(entry: Entry): RecordData {
-  const name = entry.displayName || entry.handle || entry.author
+/**
+ * The self labels of Bluesky, named as its app names them; another value
+ * is shown as it is
+ */
+const LABEL_NAMES: Record<string, string> = {
+  porn: 'Adult Content',
+  sexual: 'Sexually Suggestive',
+  nudity: 'Non-sexual Nudity',
+  'graphic-media': 'Graphic Media',
+  gore: 'Graphic Media',
+}
+
+/** What its author labelled a mention, as Bluesky names the labels */
+function labelNames(labels: string[]): string {
+  const names = [...new Set(labels.map((label) => LABEL_NAMES[label] ?? label))]
+  return names.length > 0 ? names.join(', ') : 'Content warning'
+}
+
+/** A mention as the shared view takes it: who, as far as its level says */
+export function mentionRecord(mention: Listed): RecordData {
+  const hidden =
+    mention.notPublic || mention.level === 'link' || !mention.author
+  const who: Who = hidden
+    ? {
+        named: false,
+        // A word or two: the rest is under the pointer
+        ...(mention.notPublic
+          ? NOT_PUBLIC
+          : {
+              line: 'Quarantined',
+              title: mention.recent
+                ? 'A new account: not named, nor what it wrote shown'
+                : 'An unknown account: not named, nor what it wrote shown',
+            }),
+        // The first letters of a handle: one account's mentions read as one
+        start: mention.handleStart,
+        waiting: !mention.notPublic,
+      }
+    : {
+        named: true,
+        did: mention.author ?? '',
+        name: mention.displayName || mention.handle || mention.author || '',
+        avatar: mention.avatar,
+      }
   return {
-    uri: entry.uri,
-    app: entry.source,
-    url: entry.url,
-    createdAt: entry.createdAt,
-    who: entry.notPublic
-      ? { named: false, ...NOT_PUBLIC }
-      : { named: true, did: entry.author, name, avatar: entry.avatar },
-    text: entry.text,
-    parts: entry.parts,
-    vouched: entry.vouched,
-    liked: entry.liked,
-    motivation: entry.motivation,
-    counts: entry.counts,
+    uri: mention.uri,
+    app: mention.app ?? mention.kind,
+    url: mention.url,
+    createdAt: mention.createdAt,
+    who,
+    text: mention.text,
+    parts: mention.parts,
+    vouched: mention.vouched,
+    liked: mention.liked,
+    motivation: mention.motivation,
+    counts: mention.counts,
+    // A label is of what was written, which then does not show: said in
+    // its place. An answer kept from before the labels were named says `true`
+    ...(mention.labelled && {
+      sensitive: labelNames(
+        Array.isArray(mention.labelled) ? mention.labelled : [],
+      ),
+    }),
   }
 }
 

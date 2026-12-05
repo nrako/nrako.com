@@ -143,9 +143,11 @@ test.describe('Marked passages', () => {
       panel(page).getByRole('button', { name: 'Close' }),
     ).toBeFocused()
     await expect(panel(page).locator('li')).toHaveCount(3)
-    await expect(panel(page)).toContainText('Words of site on own')
-    await expect(panel(page)).toContainText('Words of stranger on liked')
-    await expect(panel(page)).toContainText('Words of reader on across')
+    await expect(panel(page)).toContainText(
+      'Worth keeping in mind for the next post.',
+    )
+    await expect(panel(page)).toContainText('the bit that convinced me')
+    await expect(panel(page)).toContainText('side by side')
     await expect(
       panel(page).getByRole('link', { name: 'margin.at' }).first(),
     ).toHaveAttribute('href', `https://margin.at/at/${SITE}/own`)
@@ -157,7 +159,9 @@ test.describe('Marked passages', () => {
     await page.mouse.move(1, 1)
     await expect.poll(accented).toEqual(['its reading'])
     // A record of the panel under the mouse shows its own words, whole
-    await panel(page).locator('li', { hasText: 'Words of site on own' }).hover()
+    await panel(page)
+      .locator('li', { hasText: 'Worth keeping in mind' })
+      .hover()
     await expect.poll(accented).toEqual(['shows its date and its reading time'])
     await page.mouse.move(1, 1)
     await expect.poll(accented).toEqual(['its reading'])
@@ -240,7 +244,7 @@ test.describe('Marked passages', () => {
 
     const { x, y } = await middleOf(page, 'its reading time')
     await page.mouse.click(x, y)
-    const own = panel(page).locator('li', { hasText: 'Words of site on own' })
+    const own = panel(page).locator('li', { hasText: 'Worth keeping in mind' })
     // An annotation is replied to where it is read
     await expect(own.getByRole('link', { name: 'Reply' })).toHaveAttribute(
       'href',
@@ -259,8 +263,8 @@ test.describe('Marked passages', () => {
     page,
   }) => {
     const json = structuredClone(answer)
-    const highlight = json.shown.find(
-      (entry) => entry.text === 'Words of site on own',
+    const highlight = json.listed.find(
+      (entry) => entry.text === 'Worth keeping in mind for the next post.',
     )
     if (highlight) delete highlight.text
     await page.route(`**/api/mentions/${SLUG}`, (route) =>
@@ -325,7 +329,7 @@ test.describe('Marked passages', () => {
     await expect(
       list
         .locator('.passage-about')
-        .getByRole('link', { name: 'All 17 mentions' }),
+        .getByRole('link', { name: 'All 18 mentions' }),
     ).toHaveAttribute('href', `${POST}/mentions`)
   })
 

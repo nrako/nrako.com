@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  annotations,
   BLUESKY_MODERATION,
   hasOwnDomain,
   levelOf,
@@ -303,7 +304,8 @@ test('every mention is listed once, Bluesky posts by one search of the domain', 
 
 test("only the site's, a followed account's and a liked record's passages show", async () => {
   const { fetch, asked } = services(routes())
-  const { shown, waiting } = await readMentions(fetch, subject)
+  const { listed, waiting } = await readMentions(fetch, subject)
+  const shown = annotations(listed)
 
   assert.deepEqual(
     shown.map(({ uri }) => uri),
@@ -322,7 +324,7 @@ test("only the site's, a followed account's and a liked record's passages show",
   assert.equal(note?.address, PAGE)
   assert.equal(friend?.text, 'Words of friend')
   assert.deepEqual(
-    friend?.passages.map(({ start }) => start),
+    friend?.passages?.map(({ start }) => start),
     ['the passage'],
   )
   assert.equal(friend?.address, PAGE)
@@ -367,10 +369,11 @@ test('a like makes a record show, and nothing else', async () => {
         ],
       },
   })
-  const { shown, waiting, site } = await readMentions(
+  const { listed, waiting, site } = await readMentions(
     services(liked).fetch,
     subject,
   )
+  const shown = annotations(listed)
   assert.ok(shown.some(({ uri }) => uri === strangerPost))
   const note = shown.find(({ uri }) => uri === strangerNote)
   assert.equal(note?.text, 'Unvalidated words')
@@ -411,7 +414,7 @@ test("no like is read when every passage is the site's own", async () => {
       [SEARCH]: { posts: [post(SITE, 'announce', PAGE)] },
     }),
   )
-  const { shown } = await readMentions(fetch, subject)
+  const shown = annotations((await readMentions(fetch, subject)).listed)
   assert.equal(shown[0]?.marked, true)
   assert.ok(!asked.some((address) => address.includes('like')))
 })
@@ -420,7 +423,7 @@ const friendPost = `at://${FRIEND}/app.bsky.feed.post/${KEY}`
 
 test("the site's own passages are marked without a like, a followed account's only with one", async () => {
   const { fetch, asked } = services(routes())
-  const { shown } = await readMentions(fetch, subject)
+  const shown = annotations((await readMentions(fetch, subject)).listed)
   const marked = (uri: string) => shown.find((entry) => entry.uri === uri)
   assert.equal(marked(`at://${SITE}/at.margin.note/${KEY}`)?.marked, true)
   // Shown, since the site follows its author, and not marked
@@ -455,11 +458,13 @@ test("the site's own passages are marked without a like, a followed account's on
   })
   const withLike = await readMentions(services(liked).fetch, subject)
   assert.equal(
-    withLike.shown.find((entry) => entry.uri === friendPost)?.marked,
+    annotations(withLike.listed).find((entry) => entry.uri === friendPost)
+      ?.marked,
     true,
   )
   assert.equal(
-    withLike.shown.find((entry) => entry.uri === friendPost)?.liked,
+    annotations(withLike.listed).find((entry) => entry.uri === friendPost)
+      ?.liked,
     true,
   )
 })
@@ -478,7 +483,7 @@ test('what can be read shows when a source cannot be', async () => {
   assert.ok(unindexed.unread.every((address) => address.startsWith(C)))
   assert.equal(unindexed.recommendations, undefined)
   assert.deepEqual(
-    unindexed.shown.map(({ source }) => source),
+    annotations(unindexed.listed).map(({ app }) => app),
     ['Bluesky'],
   )
 
@@ -495,7 +500,7 @@ test('what can be read shows when a source cannot be', async () => {
     unsearched.unread.every((address) => address.includes('searchPosts')),
   )
   assert.deepEqual(
-    unsearched.shown.map(({ source }) => source),
+    annotations(unsearched.listed).map(({ app }) => app),
     ['margin.at'],
   )
 
@@ -508,7 +513,9 @@ test('what can be read shows when a source cannot be', async () => {
     ]),
   )
   const untrusted = await readMentions(services(withoutServer).fetch, subject)
-  assert.ok(untrusted.shown.every(({ author }) => author === SITE))
+  assert.ok(
+    annotations(untrusted.listed).every(({ author }) => author === SITE),
+  )
 })
 
 test('a source that never answers is left out as one that fails', async () => {
@@ -523,7 +530,7 @@ test('a source that never answers is left out as one that fails', async () => {
   })
   assert.equal(read.mentions, 5)
   assert.deepEqual(
-    read.shown.map(({ source }) => source),
+    annotations(read.listed).map(({ app }) => app),
     ['Bluesky'],
   )
   assert.ok(read.unread.length > 0)
@@ -775,7 +782,8 @@ test('what the page lists of a mention depends on its level', async () => {
   assert.equal(other?.text, 'Words of stranger')
   assert.equal(other?.app, 'Bluesky')
   assert.equal(other?.url, `https://bsky.app/profile/${STRANGER}/post/${KEY}`)
-  const shown = (uri: string) => read.shown.find((entry) => entry.uri === uri)
+  const shown = (uri: string) =>
+    annotations(read.listed).find((entry) => entry.uri === uri)
   assert.equal(shown(strangerPost)?.marked, undefined)
   assert.equal(shown(liked)?.marked, true)
   assert.equal(shown(liked)?.address, PAGE)
@@ -803,10 +811,11 @@ test('what the page lists of a mention depends on its level', async () => {
   assert.equal(newcomer?.author, undefined)
   assert.equal(newcomer?.handle, undefined)
 
-  // Not public, liked: a link, said to be one, and an anonymous passage
+  // Not public, liked: a link, said to be one, and an anonymous passage,
+  // marked in the text: nothing of who wrote it, nor what they wrote
   const hidden = at(hiddenPost)
   assert.deepEqual(
-    { ...hidden, createdAt: undefined },
+    { ...hidden, createdAt: undefined, passages: undefined },
     {
       uri: hiddenPost,
       kind: 'app.bsky.feed.post',
@@ -816,15 +825,14 @@ test('what the page lists of a mention depends on its level', async () => {
       level: 'link',
       notPublic: true,
       liked: true,
+      passages: undefined,
+      address: PAGE,
+      annotation: true,
+      marked: true,
     },
   )
-  const hiddenShown = shown(hiddenPost)
-  assert.equal(hiddenShown?.notPublic, true)
-  assert.equal(hiddenShown?.marked, true)
-  assert.equal(hiddenShown?.handle, undefined)
-  assert.equal(hiddenShown?.text, undefined)
   assert.deepEqual(
-    hiddenShown?.passages.map(({ start }) => start),
+    hidden?.passages?.map(({ start }) => start),
     ['hidden words'],
   )
 })
@@ -961,7 +969,7 @@ test('a note of margin.at of the whole page is listed, and is no passage', async
   assert.equal(listed?.motivation, 'bookmarking')
   assert.equal(listed?.passages, undefined)
   assert.equal(
-    read.shown.some(({ uri }) => uri === siteNote),
+    annotations(read.listed).some(({ uri }) => uri === siteNote),
     false,
   )
 })

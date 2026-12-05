@@ -16,7 +16,10 @@
         {
           "start": "A single reader picked out this whole sentence, and nothing else around it"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:ben/at.margin.note/same-margin",
@@ -33,7 +36,10 @@
         {
           "start": "Two readers picked out exactly these words"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:ben/app.bsky.feed.post/same-bluesky",
@@ -50,7 +56,10 @@
         {
           "start": "Two readers picked out exactly these words"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:site/at.margin.note/depth-1",
@@ -67,7 +76,9 @@
         {
           "start": "Five readers picked out ever fewer words of this sentence, down to the word at its heart"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true
     },
     {
       "uri": "at://did:plc:cleo/at.margin.note/depth-2",
@@ -84,7 +95,10 @@
         {
           "start": "picked out ever fewer words of this sentence, down to the word"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:dan/at.margin.note/depth-3",
@@ -101,7 +115,10 @@
         {
           "start": "ever fewer words of this sentence"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:eve/at.margin.note/depth-4",
@@ -118,7 +135,10 @@
         {
           "start": "words of this sentence"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:fay/at.margin.note/depth-5",
@@ -137,7 +157,10 @@
           "prefix": "words of",
           "suffix": "sentence, down"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:ada/at.margin.note/chain-1",
@@ -154,7 +177,10 @@
         {
           "start": "A chain of passages overlaps by a few"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:ben/at.margin.note/chain-2",
@@ -171,7 +197,10 @@
         {
           "start": "overlaps by a few words each, so the depth"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:cleo/at.margin.note/chain-3",
@@ -188,7 +217,10 @@
         {
           "start": "so the depth rises and falls along the line"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:dan/at.margin.note/touch-1",
@@ -205,7 +237,10 @@
         {
           "start": "Two passages that touch"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:eve/at.margin.note/touch-2",
@@ -222,7 +257,10 @@
         {
           "start": "end to end are painted side by side"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:fay/at.margin.note/across",
@@ -240,7 +278,10 @@
           "start": "One annotation runs across emphasis",
           "end": "two lines at least"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true,
+      "liked": true
     },
     {
       "uri": "at://did:plc:site/at.margin.note/link",
@@ -257,7 +298,9 @@
         {
           "start": "this link and only these"
         }
-      ]
+      ],
+      "annotation": true,
+      "marked": true
     },
     {
       "uri": "at://did:plc:gus/at.margin.note/followed",
@@ -273,7 +316,8 @@
         {
           "start": "A followed reader picked out this sentence"
         }
-      ]
+      ],
+      "annotation": true
     },
     {
       "uri": "at://did:plc:site/at.margin.note/edited",
@@ -285,330 +329,31 @@
       "author": "did:plc:site",
       "handle": "site.example",
       "displayName": "site",
-      "passages": [
-        {
-          "start": "words the post no longer has"
-        }
-      ],
-      "address": "https://nrako.com/posts/fixture-annotations-post/0123456789abcdef0123456789abcdef01234567"
-    },
-    {
-      "uri": "at://did:plc:site/at.margin.note/title",
-      "kind": "at.margin.note",
-      "app": "margin.at",
-      "url": "https://margin.at/at/did:plc:site/title",
-      "createdAt": "2026-12-01T05:00:00Z",
-      "level": "whole",
-      "author": "did:plc:site",
-      "handle": "site.example",
-      "displayName": "site",
-      "passages": [
-        {
-          "start": "Fixture annotations post"
-        }
-      ]
-    }
-  ],
-  "shown": [
-    {
-      "uri": "at://did:plc:ada/at.margin.note/one",
-      "source": "margin.at",
-      "author": "did:plc:ada",
-      "handle": "ada.example",
-      "displayName": "Ada",
-      "createdAt": "2026-12-01T22:00:00Z",
-      "passages": [
-        {
-          "start": "A single reader picked out this whole sentence, and nothing else around it"
-        }
-      ],
-      "text": "One annotation: depth 1.",
-      "url": "https://margin.at/at/did:plc:ada/one",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:ben/at.margin.note/same-margin",
-      "source": "margin.at",
-      "author": "did:plc:ben",
-      "handle": "ben.example",
-      "displayName": "Ben",
-      "createdAt": "2026-12-01T21:00:00Z",
-      "passages": [
-        {
-          "start": "Two readers picked out exactly these words"
-        }
-      ],
-      "text": "The same words twice: depth 2, from end to end.",
-      "url": "https://margin.at/at/did:plc:ben/same-margin",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:ben/app.bsky.feed.post/same-bluesky",
-      "source": "Bluesky",
-      "author": "did:plc:ben",
-      "handle": "ben.example",
-      "displayName": "Ben",
-      "createdAt": "2026-12-01T20:00:00Z",
-      "passages": [
-        {
-          "start": "Two readers picked out exactly these words"
-        }
-      ],
-      "text": "The same words, from Bluesky.",
-      "url": "https://bsky.app/profile/ben.example/post/same-bluesky",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:site/at.margin.note/depth-1",
-      "source": "margin.at",
-      "author": "did:plc:site",
-      "handle": "site.example",
-      "displayName": "site",
-      "createdAt": "2026-12-01T19:00:00Z",
-      "passages": [
-        {
-          "start": "Five readers picked out ever fewer words of this sentence, down to the word at its heart"
-        }
-      ],
-      "text": "Depth 1 of 5: the whole sentence.",
-      "url": "https://margin.at/at/did:plc:site/depth-1",
-      "marked": true
-    },
-    {
-      "uri": "at://did:plc:cleo/at.margin.note/depth-2",
-      "source": "margin.at",
-      "author": "did:plc:cleo",
-      "handle": "cleo.example",
-      "displayName": "Cleo",
-      "createdAt": "2026-12-01T18:00:00Z",
-      "passages": [
-        {
-          "start": "picked out ever fewer words of this sentence, down to the word"
-        }
-      ],
-      "text": "Depth 2 of 5.",
-      "url": "https://margin.at/at/did:plc:cleo/depth-2",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:dan/at.margin.note/depth-3",
-      "source": "margin.at",
-      "author": "did:plc:dan",
-      "handle": "dan.example",
-      "displayName": "Dan",
-      "createdAt": "2026-12-01T17:00:00Z",
-      "passages": [
-        {
-          "start": "ever fewer words of this sentence"
-        }
-      ],
-      "text": "Depth 3 of 5.",
-      "url": "https://margin.at/at/did:plc:dan/depth-3",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:eve/at.margin.note/depth-4",
-      "source": "margin.at",
-      "author": "did:plc:eve",
-      "handle": "eve.example",
-      "displayName": "Eve",
-      "createdAt": "2026-12-01T16:00:00Z",
-      "passages": [
-        {
-          "start": "words of this sentence"
-        }
-      ],
-      "text": "Depth 4 of 5: painted as 3.",
-      "url": "https://margin.at/at/did:plc:eve/depth-4",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:fay/at.margin.note/depth-5",
-      "source": "margin.at",
-      "author": "did:plc:fay",
-      "handle": "fay.example",
-      "displayName": "Fay",
-      "createdAt": "2026-12-01T15:00:00Z",
-      "passages": [
-        {
-          "start": "this",
-          "prefix": "words of",
-          "suffix": "sentence, down"
-        }
-      ],
-      "text": "Depth 5 of 5: painted as 3.",
-      "url": "https://margin.at/at/did:plc:fay/depth-5",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:ada/at.margin.note/chain-1",
-      "source": "margin.at",
-      "author": "did:plc:ada",
-      "handle": "ada.example",
-      "displayName": "Ada",
-      "createdAt": "2026-12-01T14:00:00Z",
-      "passages": [
-        {
-          "start": "A chain of passages overlaps by a few"
-        }
-      ],
-      "text": "First of a chain.",
-      "url": "https://margin.at/at/did:plc:ada/chain-1",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:ben/at.margin.note/chain-2",
-      "source": "margin.at",
-      "author": "did:plc:ben",
-      "handle": "ben.example",
-      "displayName": "Ben",
-      "createdAt": "2026-12-01T13:00:00Z",
-      "passages": [
-        {
-          "start": "overlaps by a few words each, so the depth"
-        }
-      ],
-      "text": "Second of a chain: overlaps both others.",
-      "url": "https://margin.at/at/did:plc:ben/chain-2",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:cleo/at.margin.note/chain-3",
-      "source": "margin.at",
-      "author": "did:plc:cleo",
-      "handle": "cleo.example",
-      "displayName": "Cleo",
-      "createdAt": "2026-12-01T12:00:00Z",
-      "passages": [
-        {
-          "start": "so the depth rises and falls along the line"
-        }
-      ],
-      "text": "Third of a chain.",
-      "url": "https://margin.at/at/did:plc:cleo/chain-3",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:dan/at.margin.note/touch-1",
-      "source": "margin.at",
-      "author": "did:plc:dan",
-      "handle": "dan.example",
-      "displayName": "Dan",
-      "createdAt": "2026-12-01T11:00:00Z",
-      "passages": [
-        {
-          "start": "Two passages that touch"
-        }
-      ],
-      "text": "Touching passages: the first.",
-      "url": "https://margin.at/at/did:plc:dan/touch-1",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:eve/at.margin.note/touch-2",
-      "source": "margin.at",
-      "author": "did:plc:eve",
-      "handle": "eve.example",
-      "displayName": "Eve",
-      "createdAt": "2026-12-01T10:00:00Z",
-      "passages": [
-        {
-          "start": "end to end are painted side by side"
-        }
-      ],
-      "text": "Touching passages: the second.",
-      "url": "https://margin.at/at/did:plc:eve/touch-2",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:fay/at.margin.note/across",
-      "source": "margin.at",
-      "author": "did:plc:fay",
-      "handle": "fay.example",
-      "displayName": "Fay",
-      "createdAt": "2026-12-01T09:00:00Z",
-      "passages": [
-        {
-          "start": "One annotation runs across emphasis",
-          "end": "two lines at least"
-        }
-      ],
-      "text": "Across emphasis, a link, code and a line break.",
-      "url": "https://margin.at/at/did:plc:fay/across",
-      "marked": true,
-      "liked": true
-    },
-    {
-      "uri": "at://did:plc:site/at.margin.note/link",
-      "source": "margin.at",
-      "author": "did:plc:site",
-      "handle": "site.example",
-      "displayName": "site",
-      "createdAt": "2026-12-01T08:00:00Z",
-      "passages": [
-        {
-          "start": "this link and only these"
-        }
-      ],
-      "text": "Wholly within a link: reached from this list.",
-      "url": "https://margin.at/at/did:plc:site/link",
-      "marked": true
-    },
-    {
-      "uri": "at://did:plc:gus/at.margin.note/followed",
-      "source": "margin.at",
-      "author": "did:plc:gus",
-      "handle": "gus.example",
-      "displayName": "Gus",
-      "createdAt": "2026-12-01T07:00:00Z",
-      "passages": [
-        {
-          "start": "A followed reader picked out this sentence"
-        }
-      ],
-      "url": "https://margin.at/at/did:plc:gus/followed"
-    },
-    {
-      "uri": "at://did:plc:site/at.margin.note/edited",
-      "source": "margin.at",
-      "author": "did:plc:site",
-      "handle": "site.example",
-      "displayName": "site",
-      "createdAt": "2026-12-01T06:00:00Z",
       "passages": [
         {
           "start": "words the post no longer has"
         }
       ],
       "address": "https://nrako.com/posts/fixture-annotations-post/0123456789abcdef0123456789abcdef01234567",
-      "url": "https://margin.at/at/did:plc:site/edited",
+      "annotation": true,
       "marked": true
     },
     {
       "uri": "at://did:plc:site/at.margin.note/title",
-      "source": "margin.at",
+      "kind": "at.margin.note",
+      "app": "margin.at",
+      "url": "https://margin.at/at/did:plc:site/title",
+      "createdAt": "2026-12-01T05:00:00Z",
+      "level": "whole",
       "author": "did:plc:site",
       "handle": "site.example",
       "displayName": "site",
-      "createdAt": "2026-12-01T05:00:00Z",
       "passages": [
         {
           "start": "Fixture annotations post"
         }
       ],
-      "url": "https://margin.at/at/did:plc:site/title",
+      "annotation": true,
       "marked": true
     }
   ],

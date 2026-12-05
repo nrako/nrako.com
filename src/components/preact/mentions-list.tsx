@@ -6,12 +6,7 @@ import { readText } from '@/lib/passageText'
 import { textFragment, type TextDirective } from '@/lib/textDirectives'
 
 import { PassageQuote, passageWords } from './post-mentions.tsx'
-import {
-  NOT_PUBLIC,
-  RecordView,
-  type RecordData,
-  type Who,
-} from './record-view.tsx'
+import { mentionRecord, RecordView } from './record-view.tsx'
 
 /** The page a passage's words are on: the post's, or a version's */
 function passagePage(mention: Listed, post: string): string {
@@ -67,72 +62,6 @@ function usePageTexts(
     }
   }, [listed, post])
   return texts
-}
-
-/**
- * The self labels of Bluesky, named as its app names them; another value
- * is shown as it is
- */
-const LABEL_NAMES: Record<string, string> = {
-  porn: 'Adult Content',
-  sexual: 'Sexually Suggestive',
-  nudity: 'Non-sexual Nudity',
-  'graphic-media': 'Graphic Media',
-  gore: 'Graphic Media',
-}
-
-/** What its author labelled a mention, as Bluesky names the labels */
-export function labelNames(labels: string[]): string {
-  const names = [...new Set(labels.map((label) => LABEL_NAMES[label] ?? label))]
-  return names.length > 0 ? names.join(', ') : 'Content warning'
-}
-
-/** A mention as the shared view takes it: who, as far as its level says */
-function mentionRecord(mention: Listed): RecordData {
-  const hidden =
-    mention.notPublic || mention.level === 'link' || !mention.author
-  const who: Who = hidden
-    ? {
-        named: false,
-        // A word or two: the rest is under the pointer
-        ...(mention.notPublic
-          ? NOT_PUBLIC
-          : {
-              line: 'Quarantined',
-              title: mention.recent
-                ? 'A new account: not named, nor what it wrote shown'
-                : 'An unknown account: not named, nor what it wrote shown',
-            }),
-        // The first letters of a handle: one account's mentions read as one
-        start: mention.handleStart,
-        waiting: !mention.notPublic,
-      }
-    : {
-        named: true,
-        did: mention.author ?? '',
-        name: mention.displayName || mention.handle || mention.author || '',
-        avatar: mention.avatar,
-      }
-  return {
-    uri: mention.uri,
-    app: mention.app ?? mention.kind,
-    url: mention.url,
-    createdAt: mention.createdAt,
-    who,
-    text: mention.text,
-    parts: mention.parts,
-    vouched: mention.vouched,
-    liked: mention.liked,
-    motivation: mention.motivation,
-    counts: mention.counts,
-    // A label is of what was written, which then does not show: said in
-    // its place. An answer kept from before the labels were named says `true`
-    ...(mention.labelled && {
-      sensitive: labelNames(
-        Array.isArray(mention.labelled) ? mention.labelled : [],
-      ),
-    }),
-  }
 }
 
 function Mention({
