@@ -18,3 +18,16 @@ minimumReleaseAgeExclude:
   - '@tsrs/*'
   - oxfmt
   - '@oxfmt/*'
+  # TODO: remove these on 2026-12-12, when the newest of them is seven days
+  # old. They bring ws 8.23.1, which fixes GHSA-37g9-w4hg-h9qr, through
+  # miniflare. To check: without these lines, `pnpm install` must pass.
+  - wrangler@4.171.0
+  - miniflare@5.20261201.0-beta
+  - workerd@1.20261201.1
+  - '@cloudflare/workerd-darwin-64@1.20261201.1'
+  - '@cloudflare/workerd-darwin-arm64@1.20261201.1'
+  - '@cloudflare/workerd-linux-64@1.20261201.1'
+  - '@cloudflare/workerd-linux-arm64@1.20261201.1'
+  - '@cloudflare/workerd-windows-64@1.20261201.1'
+  - '@cloudflare/vite-plugin@1.72.1'
+  - '@cloudflare/workers-utils@0.61.0'
