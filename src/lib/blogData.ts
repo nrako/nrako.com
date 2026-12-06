@@ -106,7 +106,7 @@ export const defaultOptions: BlogOptions = {
   contentDir: process.env.POSTS_DIR || './posts',
   favicon: '/favicon.ico',
   author: 'nrako',
-  copyright: 'Copyright {{year}} nrako.com',
+  copyright: 'Copyright 2024–{{year}} nrako. All rights reserved.',
   generator: 'Feed (https://github.com/jpmonette/feed) for Node.js',
   highlighter: {
     themes: CODE_THEMES,

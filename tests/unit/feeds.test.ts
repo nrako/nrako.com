@@ -144,13 +144,16 @@ test('the JSON feed is of version 1.1, and says its language', () => {
   assert.equal(FEEDS.json.contentType, 'application/feed+json')
 })
 
-test('the rights are of the year of the build', () => {
+test('the rights run to the year of the build', () => {
   const { rights } =
     /<rights>(?<rights>[^<]*)<\/rights>/.exec(
       FEEDS.atom.write(buildFeed([post()], defaultOptions, origin)),
     )?.groups ?? {}
 
-  assert.equal(rights, `Copyright ${new Date().getFullYear()} nrako.com`)
+  assert.equal(
+    rights,
+    `Copyright 2024–${new Date().getFullYear()} nrako. All rights reserved.`,
+  )
 })
 
 test('a post never edited is modified the day it was posted', () => {

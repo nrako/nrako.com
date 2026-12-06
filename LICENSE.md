@@ -1,6 +1,25 @@
-# ISC License (ISC)
+# License
 
-Copyright 2024 @nrako
+This repository holds the code of the site, its content, and material of
+others. Each has its own terms.
+
+- **The content**, the posts (`posts/`), the sample posts (`samples/posts/`)
+  and the images of `public/`: Copyright nrako. All rights reserved.
+- **Material of others**, the copies of posts and notes (every `copies/`
+  directory) and what other sites and networks answered, kept under
+  `tests/fixtures/` but for `posts/` and `mentions/`: their authors' and
+  publishers' own terms.
+- **Everything else**, the code, its configuration, its tests and fixtures:
+  the ISC License, below.
+
+All rights reserved means that the content may not be republished, adapted or
+used to train or prompt AI models without permission. Quoting it, with its
+source, is allowed as the law allows quotation. To ask for permission, write
+to [@nrako.com](https://bsky.app/profile/nrako.com) on Bluesky.
+
+## ISC License
+
+Copyright 2024 nrako
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
