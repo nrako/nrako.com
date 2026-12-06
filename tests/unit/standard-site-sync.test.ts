@@ -141,7 +141,7 @@ function world(posts: Post[]) {
   const sync = async (listed = posts) => {
     const planned = await plan(listed)
     writes.length = 0
-    await applyChanges(planned.changes, icon, writer)
+    await applyChanges(planned.changes, planned.blobs, writer)
     return planned
   }
   return { records, set, writes, writer, pages, deploy, plan, sync }
@@ -330,7 +330,10 @@ test('a second run has nothing to change and writes nothing', async () => {
   site.set(uri, Object.fromEntries(Object.entries(value).toReversed()))
   const plan = await site.sync()
 
-  assert.deepEqual(plan, { changes: [], refused: [], withoutUri: [] })
+  assert.deepEqual(
+    { ...plan, blobs: undefined },
+    { changes: [], refused: [], withoutUri: [], blobs: undefined },
+  )
   assert.deepEqual(site.writes, [])
 })
 
@@ -374,6 +377,50 @@ test('naming the Bluesky post adds it with its CID', async () => {
     uri: bskyUri,
     cid: site.records.get(bskyUri)?.cid,
   })
+})
+
+test("a post's card is the cover of its record, uploaded once", async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'card-'))
+  const file = join(dir, 'card.png')
+  const withCard = () =>
+    post(
+      {},
+      {
+        card: { path: '/card.png', alt: 'A card', mimeType: 'image/png', file },
+      },
+    )
+  try {
+    writeFileSync(file, new Uint8Array([4, 5, 6]))
+    const site = world([withCard()])
+    await site.sync()
+
+    assert.deepEqual(site.writes, [
+      'upload',
+      `put ${publicationUri}`,
+      'upload',
+      `put ${uri}`,
+    ])
+    assert.deepEqual(site.records.get(uri)?.value.coverImage, {
+      $type: 'blob',
+      ref: { $link: blobCid(new Uint8Array([4, 5, 6])) },
+      mimeType: 'image/png',
+      size: 3,
+    })
+
+    // The same card is not uploaded again; another one is
+    await site.sync([withCard()])
+    assert.deepEqual(site.writes, [])
+    writeFileSync(file, new Uint8Array([7, 8]))
+    await site.sync([withCard()])
+    assert.deepEqual(site.writes, ['upload', `put ${uri}`])
+
+    // A card taken out is taken out of the record
+    await site.sync([post()])
+    assert.deepEqual(site.writes, [`put ${uri}`])
+    assert.equal(site.records.get(uri)?.value.coverImage, undefined)
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
 })
 
 test('a Bluesky post that does not exist fails', async () => {
@@ -477,7 +524,7 @@ test('nothing is created while the site does not name the publication', async ()
 
 test('an icon the server takes as another fails before the record', async () => {
   const site = world([])
-  const { changes } = await site.plan()
+  const { changes, blobs } = await site.plan()
   const writer = {
     ...site.writer,
     uploadBlob: async () => ({
@@ -488,7 +535,7 @@ test('an icon the server takes as another fails before the record', async () => 
     }),
   }
 
-  await assert.rejects(applyChanges(changes, icon, writer), /not the one/)
+  await assert.rejects(applyChanges(changes, blobs, writer), /not the one/)
   assert.equal(site.records.size, 0)
 })
 
@@ -653,7 +700,7 @@ const session = (account: string) => {
 
 test('records are written as they were planned, over what was compared', async () => {
   const site = world([post()])
-  const { changes } = await site.plan()
+  const { changes, blobs } = await site.plan()
   const calls: { method: string; body: unknown }[] = []
   const blob = (changes[0] as { value: RecordValue }).value.icon
   await withServer(
@@ -669,7 +716,7 @@ test('records are written as they were planned, over what was compared', async (
     },
     async (server) => {
       const writer = await signIn(did, 'a-fake-password', async () => server)
-      await applyChanges(changes, icon, writer)
+      await applyChanges(changes, blobs, writer)
       await writer.delete(uri, 'a-cid')
     },
   )

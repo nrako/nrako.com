@@ -15,6 +15,7 @@ import type { MentionsSubject } from '@/lib/mentions'
 import { postTitle } from '@/lib/feeds'
 import { mentionsSubject } from '@/lib/mentionsSubject'
 import { postArticle } from '@/lib/openGraph'
+import type { PostCard } from '@/lib/postCard'
 import { latestVersion, postLinks, postPath, versionPath } from '@/lib/permalinks'
 import { SITE_URL } from '@/lib/site'
 import { accountUri } from '@/lib/standardSite'
@@ -29,6 +30,8 @@ interface Props {
    * announcement included
    */
   mentions: MentionsSubject
+  /** The post's card as it is now: it makes no version */
+  card?: PostCard
   /** Where the version's permalink redirects, when it does */
   redirect?: string
 }
@@ -48,6 +51,7 @@ export async function getStaticPaths() {
           version,
           versions: post.versions ?? [],
           mentions: mentionsSubject(post, options.publicationUri, SITE_URL),
+          card: post.card,
           redirect: redirects.find(
             ({ from }) => from === versionPath(post.slug, version.shortSha),
           )?.to,
@@ -58,7 +62,7 @@ export async function getStaticPaths() {
 }
 
 const { slug, sha } = Astro.params
-const { version, versions, mentions, redirect } = Astro.props
+const { version, versions, mentions, card, redirect } = Astro.props
 const bskyUri = mentions.announcementUri
 
 // Cloudflare redirects by the `_redirects` file, over the page built here: a
@@ -97,6 +101,7 @@ if (displayMessages) {
     title: postTitle(post),
     url: links.canonical,
     article: postArticle(post, sha),
+    image: card && { url: card.path, alt: card.alt },
   }}
 >
   <PostLinks links={links} slot="head" />

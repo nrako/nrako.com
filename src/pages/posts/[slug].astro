@@ -53,6 +53,7 @@ if (displayMessages) {
     title: postTitle(post),
     url: links.canonical,
     article: postArticle(post),
+    image: post.card && { url: post.card.path, alt: post.card.alt },
   }}
 >
   <PostLinks links={links} slot="head" />

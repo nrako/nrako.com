@@ -31,9 +31,10 @@ interface Props {
   /**
    * What a link to the page shows where it is shared, beyond its description:
    * its title without the site's name, its canonical address (a path or a URL),
-   * and a post's dates and tags (`lib/openGraph.ts`)
+   * a post's dates and tags (`lib/openGraph.ts`), and its card, an image by
+   * its path or URL
    */
-  share?: Partial<Pick<OpenGraph, 'title' | 'url' | 'article'>>
+  share?: Partial<Pick<OpenGraph, 'title' | 'url' | 'article' | 'image'>>
 }
 
 const {
@@ -48,6 +49,10 @@ const openGraph = openGraphProperties({
   description,
   url: share.url && new URL(share.url, Astro.site).href,
   article: share.article,
+  image: share.image && {
+    url: new URL(share.image.url, Astro.site).href,
+    alt: share.image.alt,
+  },
 })
 
 // Every page reports its views, a `bare` one too: the script is no content
@@ -65,11 +70,16 @@ const reports = beacon()
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="description" content={description} />
-    {/* What a link to the page shows where it is shared: a card of text */}
+    {/* What a link to the page shows where it is shared: a card of text, or
+         a large one of its image */}
     {openGraph.map(([property, content]) => (
       <meta property={property} content={content} />
     ))}
-    <meta name="twitter:card" content="summary" />
+    <meta
+      name="twitter:card"
+      content={share.image ? 'summary_large_image' : 'summary'}
+    />
+    {share.image && <meta name="twitter:image:alt" content={share.image.alt} />}
     <title>{title}</title>
     <link rel="icon" href="/favicon.ico" />
     {/* The publication the page is of (`lib/standardSite.ts`) */}

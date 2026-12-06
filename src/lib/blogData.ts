@@ -13,6 +13,7 @@ import {
   isDraftVersion,
 } from './gitVersioning.ts'
 import { fetchJson } from './networkPosts.ts'
+import { postCard, type PostCard } from './postCard.ts'
 import {
   findPostFile,
   inPostDirectory,
@@ -41,6 +42,8 @@ export interface BlogOptions {
    * fixture posts.
    */
   contentDir: string
+  /** The directory the site serves as it is, where a post's card is */
+  publicDir?: string
   /** Path of the favicon, used in the feeds */
   favicon: string
   /** Who writes the posts: the author of the feeds */
@@ -92,6 +95,8 @@ export interface Post {
   tableOfContents: TableOfContentsEntry[]
   readingTimeMinutes: number
   versions?: CommitInfo[]
+  /** The image a link to the post shows (`postCard.ts`) */
+  card?: PostCard
 }
 
 export const defaultOptions: BlogOptions = {
@@ -240,6 +245,8 @@ async function loadPost(file: PostFile, options: BlogOptions): Promise<Post> {
     tableOfContents,
     readingTimeMinutes: calculateReadingTime(html),
   }
+  const card = postCard(slug, frontmatter, options.publicDir ?? './public')
+  if (card) metadata.card = card
 
   // The versions are read from git (only at build time or in dev)
   if (options.versioning) {

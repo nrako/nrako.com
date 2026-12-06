@@ -770,6 +770,11 @@ test("the site's keys are taken out of a frontmatter, and nothing else", () => {
     left('title: A\n'),
   )
   assert.equal(without('listed: true\n'), left(''))
+  // The card, its image and its text alternative
+  assert.equal(
+    without('thumbnail: /a.png\ntitle: A\nsite:\n  thumbnailAlt: An image\n'),
+    left('title: A\n'),
+  )
   assert.equal(without('site: { a: b }\ntitle: A\n'), left('title: A\n'))
 
   // The rest to the letter: its comments, its order, its quotes

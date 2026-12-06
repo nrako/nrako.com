@@ -19,6 +19,8 @@ export interface OpenGraph {
   url?: string
   /** On a post's page and its versions' */
   article?: Article
+  /** The image of the card, absolute, with its text alternative */
+  image?: { url: string; alt: string }
 }
 
 /**
@@ -41,14 +43,15 @@ export function postArticle(
 }
 
 /**
- * The Open Graph properties of a page (ogp.me), in the order of its head. The
- * site has no image: a link shows a card of text.
+ * The Open Graph properties of a page (ogp.me), in the order of its head. A
+ * page without an image shows a card of text.
  */
 export function openGraphProperties({
   title,
   description,
   url,
   article,
+  image,
 }: OpenGraph): [property: string, content: string][] {
   const properties: [string, string][] = [
     ['og:title', title],
@@ -56,6 +59,9 @@ export function openGraphProperties({
     ['og:type', article ? 'article' : 'website'],
   ]
   if (url) properties.push(['og:url', url])
+  if (image) {
+    properties.push(['og:image', image.url], ['og:image:alt', image.alt])
+  }
   properties.push(['og:site_name', SITE_NAME])
 
   if (article?.published) {

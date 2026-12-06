@@ -115,3 +115,26 @@ test('a post is an article, with its dates and its tags', () => {
     ],
   )
 })
+
+test("a page with a card names its image and the image's text alternative", () => {
+  assert.deepEqual(
+    openGraphProperties({
+      title: 'A post',
+      description: 'What it is',
+      url: 'https://nrako.com/posts/a-post',
+      image: {
+        url: 'https://nrako.com/posts/a-post/card.png',
+        alt: 'Shapes of a post',
+      },
+    }),
+    [
+      ['og:title', 'A post'],
+      ['og:description', 'What it is'],
+      ['og:type', 'website'],
+      ['og:url', 'https://nrako.com/posts/a-post'],
+      ['og:image', 'https://nrako.com/posts/a-post/card.png'],
+      ['og:image:alt', 'Shapes of a post'],
+      ['og:site_name', 'nrako'],
+    ],
+  )
+})
