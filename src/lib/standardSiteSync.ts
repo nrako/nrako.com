@@ -5,6 +5,7 @@
  */
 
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 
 import { parseHTML } from 'linkedom'
@@ -79,6 +80,14 @@ export interface SyncPlan {
   refused: { change: Change; reason: string }[]
   /** The listed posts that have no document URI, so no record */
   withoutUri: string[]
+  /** The bytes of the blobs the records name, by their CID */
+  blobs: Map<string, BlobBytes>
+}
+
+/** What is uploaded of a blob */
+export interface BlobBytes {
+  bytes: Uint8Array
+  mimeType: string
 }
 
 const ICON_TYPE = 'image/png'
@@ -95,13 +104,15 @@ export function blobCid(bytes: Uint8Array): string {
   return `b${groups.map((group) => letters[parseInt(group.padEnd(5, '0'), 2)]).join('')}`
 }
 
-function blobOf(bytes: Uint8Array): Blob {
-  return {
-    $type: 'blob',
-    ref: { $link: blobCid(bytes) },
-    mimeType: ICON_TYPE,
-    size: bytes.length,
-  }
+/** A blob as a record names it, kept with its bytes to be uploaded */
+function blobOf(
+  blobs: Map<string, BlobBytes>,
+  bytes: Uint8Array,
+  mimeType: string,
+): Blob {
+  const cid = blobCid(bytes)
+  blobs.set(cid, { bytes, mimeType })
+  return { $type: 'blob', ref: { $link: cid }, mimeType, size: bytes.length }
 }
 
 /**
@@ -181,7 +192,12 @@ export async function planSync(
     throw new Error(`Not the address of a publication: ${publicationUri}`)
   }
 
-  const plan: SyncPlan = { changes: [], refused: [], withoutUri: [] }
+  const plan: SyncPlan = {
+    changes: [],
+    refused: [],
+    withoutUri: [],
+    blobs: new Map(),
+  }
   const held = new Map(
     (await reader.list(did, DOCUMENT)).map((record) => [record.uri, record]),
   )
@@ -206,7 +222,10 @@ export async function planSync(
   const written: { change: Change; path?: string }[] = []
   const publicationChange = difference(
     publicationUri,
-    publicationRecord({ ...publication, icon: blobOf(icon) }),
+    publicationRecord({
+      ...publication,
+      icon: blobOf(plan.blobs, icon, ICON_TYPE),
+    }),
     await reader.get(publicationUri),
   )
   if (publicationChange) written.push({ change: publicationChange })
@@ -216,6 +235,9 @@ export async function planSync(
       publicationUri,
       url: publication.url,
       bskyPostRef: await bskyPostRef(post, reader),
+      coverImage:
+        post.card &&
+        blobOf(plan.blobs, readFileSync(post.card.file), post.card.mimeType),
     })
     const change = difference(uri, value, held.get(uri))
     if (change) written.push({ change, path: postPath(post.slug) })
@@ -242,10 +264,19 @@ export async function planSync(
   return plan
 }
 
-/** Writes the changes of a plan, in order, and says each once it is made */
+const isBlob = (value: unknown): value is Blob =>
+  typeof value === 'object' &&
+  value !== null &&
+  (value as { $type?: unknown }).$type === 'blob'
+
+/**
+ * Writes the changes of a plan, in order, and says each once it is made. The
+ * blobs a record names (the publication's icon, a post's card) are uploaded
+ * before it, but those the record already has.
+ */
 export async function applyChanges(
   changes: Change[],
-  icon: Uint8Array,
+  blobs: Map<string, BlobBytes>,
   writer: RecordWriter,
   made: (change: Change) => void = () => {},
 ): Promise<void> {
@@ -255,12 +286,16 @@ export async function applyChanges(
     } else {
       const current = change.kind === 'update' ? change.current : undefined
       const { value } = change
-      // The record's icon is uploaded before the record, unless it has it
-      if (value.icon && !isDeepStrictEqual(current?.value.icon, value.icon)) {
-        const blob = await writer.uploadBlob(icon, ICON_TYPE)
-        if (!isDeepStrictEqual({ ...blob }, value.icon)) {
+      for (const [field, named] of Object.entries(value)) {
+        if (!isBlob(named) || isDeepStrictEqual(current?.value[field], named)) {
+          continue
+        }
+        const blob = blobs.get(named.ref.$link)
+        if (!blob) throw new Error(`No bytes for the ${field} of ${change.uri}`)
+        const uploaded = await writer.uploadBlob(blob.bytes, blob.mimeType)
+        if (!isDeepStrictEqual({ ...uploaded }, named)) {
           throw new Error(
-            `The icon uploaded is not the one of the record: ${JSON.stringify(blob)}`,
+            `The ${field} uploaded is not the one of the record: ${JSON.stringify(uploaded)}`,
           )
         }
       }

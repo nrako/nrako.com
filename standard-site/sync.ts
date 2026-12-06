@@ -35,6 +35,7 @@ const { publicationUri, versioning } = defaultOptions
 const posts = await publishedPosts({
   ...defaultOptions,
   contentDir: fileURLToPath(new URL('../posts', import.meta.url)),
+  publicDir: fileURLToPath(new URL('../public', import.meta.url)),
   versioning: versioning && { ...versioning, cwd: root },
 })
 for (const { slug, messages } of posts) {
@@ -77,7 +78,7 @@ if (plan.changes.length === 0) {
   }
   const { did } = parseRecordUri(publicationUri)
   const writer = await signIn(did, password)
-  await applyChanges(plan.changes, icon, writer, ({ kind, uri }) =>
+  await applyChanges(plan.changes, plan.blobs, writer, ({ kind, uri }) =>
     say(`done: ${kind} ${uri}`),
   )
 } else {

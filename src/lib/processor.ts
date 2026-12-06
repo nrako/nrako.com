@@ -106,13 +106,15 @@ export type PostFrontmatter = PageFrontmatter & {
 
 /**
  * The keys of a post's frontmatter that say what the site does with the post
- * and nothing of what the post says: `site.bskyUri`, `site.documentUri` and
- * `listed`. A commit
- * that changes nothing else makes no version of the post.
+ * and nothing of what the post says: `site.bskyUri`, `site.documentUri`,
+ * `listed`, and its card, `thumbnail` with `site.thumbnailAlt`
+ * (`postCard.ts`). A commit that changes nothing else makes no version of the
+ * post.
  */
 export const SITE_KEYS = [
   'site',
   'listed',
+  'thumbnail',
 ] as const satisfies (keyof PostFrontmatter)[]
 
 interface Message {

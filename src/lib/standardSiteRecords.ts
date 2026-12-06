@@ -103,12 +103,15 @@ export function documentRecord(
     publicationUri,
     url,
     bskyPostRef,
+    coverImage,
   }: {
     publicationUri: string
     /** The address of the site */
     url: string
     /** The post's Bluesky post (`site.bskyUri`) */
     bskyPostRef?: StrongRef
+    /** The post's card (`postCard.ts`) */
+    coverImage?: Blob
   },
 ): RecordValue {
   const of = (field: string) => `The ${field} of post "${post.slug}"`
@@ -128,6 +131,7 @@ export function documentRecord(
     ...(description && {
       description: limited(of('description'), description, 3000),
     }),
+    ...(coverImage && { coverImage }),
     ...(tags?.length && {
       tags: tags.map((tag) => limited(of(`tag "${tag}"`), tag, 128)),
     }),
