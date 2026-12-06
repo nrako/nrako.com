@@ -3,10 +3,10 @@
 # This file states preferences. Well-behaved crawlers follow it; others ignore
 # it, and are dealt with at the Cloudflare edge rather than here.
 
-# Search engines may index the site. Its content may not be used to train AI
-# models or to generate AI answers (https://contentsignals.org).
+# Search engines may index the site, and AI answers may read and cite it. Its
+# content may not be used to train AI models (https://contentsignals.org).
 User-agent: *
-Content-Signal: search=yes, ai-input=no, ai-train=no
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 
 # BLOCKED: AI training and data-collection crawlers

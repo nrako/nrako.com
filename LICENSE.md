@@ -12,10 +12,12 @@ others. Each has its own terms.
 - **Everything else**, the code, its configuration, its tests and fixtures:
   the ISC License, below.
 
-All rights reserved means that the content may not be republished, adapted or
-used to train or prompt AI models without permission. Quoting it, with its
-source, is allowed as the law allows quotation. To ask for permission, write
-to [@nrako.com](https://bsky.app/profile/nrako.com) on Bluesky.
+All rights reserved means that the content may not be republished, adapted,
+used to train AI models or used to generate content derived from it without
+permission. Quoting it, with its source, is allowed as the law allows
+quotation, and so is reading it to answer a question, by a person or by an
+AI. To ask for permission, write to
+[@nrako.com](https://bsky.app/profile/nrako.com) on Bluesky.
 
 ## ISC License
 

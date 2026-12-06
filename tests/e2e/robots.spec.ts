@@ -8,11 +8,14 @@ test.describe('robots.txt', () => {
     expect(response.headers()['content-type']).toContain('text/plain')
   })
 
-  test('lets search engines in and opts out of AI use', async ({ request }) => {
+  test('lets search engines and AI answers in, and opts out of AI training', async ({
+    request,
+  }) => {
     const body = await (await request.get('/robots.txt')).text()
 
     expect(body).toMatch(/^User-agent: \*$/m)
     expect(body).toMatch(/^Allow: \/$/m)
+    expect(body).toMatch(/^Content-Signal: .*ai-input=yes/m)
     expect(body).toMatch(/^Content-Signal: .*ai-train=no/m)
   })
 
