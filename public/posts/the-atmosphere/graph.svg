@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 616" width="440" height="616" role="img" aria-label="Five records in five readers' repositories point at the records of this post in nrako.com's repository: a subscription, written by Standard Reader or Skyreader, points at the publication; a recommendation, written by Standard Reader, a Leaflet comment, a margin.at note that highlights some of its words, and a Bluesky post point at the post's document">
+  <!-- Drawn in a mid grey and the accent so that it reads on a light and on a dark ground -->
+  <g fill="none" stroke="#888" stroke-width="1.5">
+    <!-- Repositories -->
+    <rect x="10" y="28" width="200" height="92" rx="10"/>
+    <rect x="230" y="28" width="200" height="92" rx="10"/>
+    <rect x="10" y="160" width="420" height="152" rx="10"/>
+    <rect x="10" y="350" width="200" height="92" rx="10"/>
+    <rect x="230" y="350" width="200" height="92" rx="10"/>
+    <rect x="10" y="490" width="420" height="98" rx="10"/>
+  </g>
+  <g fill="none" stroke="#888" stroke-width="2">
+    <!-- Records -->
+    <rect x="20" y="58" width="180" height="52" rx="5"/>
+    <rect x="240" y="58" width="180" height="52" rx="5"/>
+    <rect x="20" y="190" width="180" height="52" rx="5"/>
+    <rect x="20" y="256" width="400" height="44" rx="5"/>
+    <rect x="20" y="380" width="180" height="52" rx="5"/>
+    <rect x="240" y="380" width="180" height="52" rx="5"/>
+    <rect x="20" y="520" width="400" height="58" rx="5"/>
+  </g>
+  <!-- The words the note highlights -->
+  <rect x="132" y="548" width="176" height="22" rx="3" fill="#dc2626" fill-opacity=".18"/>
+  <g fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M110 124v62m-9-10 9 10 9-10"/>
+    <path d="M330 124v128m-9-10 9 10 9-10"/>
+    <path d="M110 346v-42m-9 10 9-10 9 10"/>
+    <path d="M330 346v-42m-9 10 9-10 9 10"/>
+    <path d="M220 486v-182m-9 10 9-10 9 10"/>
+  </g>
+  <g fill="#888" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">
+    <text x="22" y="48">tia.example</text>
+    <text x="242" y="48">amin.example</text>
+    <text x="22" y="180">nrako.com</text>
+    <text x="22" y="370">seb.example</text>
+    <text x="242" y="370">dave.example</text>
+    <text x="22" y="510">feno.example</text>
+  </g>
+  <g fill="#888" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" text-anchor="middle">
+    <text x="110" y="80">site.standard.</text>
+    <text x="110" y="99">graph.subscription</text>
+    <text x="330" y="80">site.standard.</text>
+    <text x="330" y="99">graph.recommend</text>
+    <text x="110" y="212">site.standard.</text>
+    <text x="110" y="231">publication</text>
+    <text x="220" y="283">site.standard.document</text>
+    <text x="110" y="402">pub.leaflet.</text>
+    <text x="110" y="421">comment</text>
+    <text x="330" y="402">app.bsky.</text>
+    <text x="330" y="421">feed.post</text>
+    <text x="220" y="542">at.margin.note</text>
+  </g>
+  <g fill="#888" font-family="system-ui, -apple-system, sans-serif" font-size="14" text-anchor="middle">
+    <text x="110" y="18">Standard Reader, Skyreader</text>
+    <text x="330" y="18">Standard Reader</text>
+    <text x="110" y="462">Leaflet</text>
+    <text x="330" y="462">Bluesky</text>
+    <text x="220" y="606">margin.at</text>
+    <text x="220" y="564" font-style="italic">these links make a graph</text>
+  </g>
+</svg>
