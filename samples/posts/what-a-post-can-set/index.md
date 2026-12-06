@@ -157,7 +157,14 @@ with a post.
 :::
 
 An image without a caption is the `{image}` directive, with the same options
-for its width and alignment.
+for its width and alignment, and `:target:` for an address it leads to:
+
+:::{image} /samples/from-source-to-page.svg
+:alt: The same drawing, which leads to MyST's guide to figures
+:width: 40%
+:align: center
+:target: https://mystmd.org/guide/figures
+:::
 
 ## Tables
 

@@ -305,6 +305,12 @@ test('a figure is its image, and its caption is a line', () => {
   )
 })
 
+test('an image that is a link is its image in the link', () => {
+  has(
+    "[![The same drawing, which leads to MyST's guide to figures](https://example.com/samples/from-source-to-page.svg)](https://mystmd.org/guide/figures)",
+  )
+})
+
 test('math is its source, as code', () => {
   has(
     'Math is set inline, as `e^{i\\pi} + 1 = 0` or between dollars as `a^2 + b^2 = c^2`, and as a block that can carry a label:',

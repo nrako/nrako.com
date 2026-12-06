@@ -457,6 +457,20 @@ test('the links of the site, of a quote and of a post of Bluesky are left as the
   assert.deepEqual(web.asked, [article])
 })
 
+test('an image that is a link has no card', async () => {
+  const web = sources({ cards: { [article]: declaring() } })
+  const { html } = await render(
+    [
+      `[![An image](/posts/an-image.jpg)](${article})`,
+      `:::{image} /posts/an-image.jpg\n:target: ${article}\n:::`,
+    ].join('\n\n'),
+    web,
+  )
+
+  assert.ok(!html.includes('rich-link'), html)
+  assert.deepEqual(web.asked, [])
+})
+
 test('nothing is read when the network is not read here', async () => {
   const { html } = await processor(`[The article](${article})`, options)
 

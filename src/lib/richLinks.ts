@@ -844,6 +844,8 @@ function linksOf(node: GenericNode, found: Found[]) {
   for (const child of node.children ?? []) {
     if (apart(child)) continue
     if (child.type === 'link') {
+      // An image that is a link has no text for a card to describe
+      if (child.children?.every((node) => node.type === 'image')) continue
       const url = String(child.url ?? '')
       const key = pageKey(url)
       if (key && new URL(url).host !== site)

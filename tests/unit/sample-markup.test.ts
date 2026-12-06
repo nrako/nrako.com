@@ -130,6 +130,8 @@ const pieces: Record<string, RegExp> = {
     /<div id="eq-pythagoras" class="equation"><span class="katex-display">/,
   'a figure with a caption':
     /<figure id="fig-pipeline" class="numbered"><img src="\/samples\/from-source-to-page\.svg"[^>]*class="align-center" width="90%"><figcaption><p><span class="caption-number">Figure\u00a01: <\/span>A figure/,
+  'an image that is a link':
+    /<a href="https:\/\/mystmd\.org\/guide\/figures" rel="noopener"><img src="\/samples\/from-source-to-page\.svg" alt="The same drawing, which leads to MyST&#x27;s guide to figures" class="align-center" width="40%"><\/a>/,
   'a pipe table': /<td><code>\*text\*<\/code><\/td>\s*<td><em>text<\/em><\/td>/,
   'a table with a caption':
     /<figure id="tbl-syntax" class="numbered"><figcaption><p><span class="caption-number">Table\u00a01: <\/span>What each/,
