@@ -7,6 +7,7 @@ import type { Element, ElementContent, Nodes, Root } from 'hast'
 import { h } from 'hastscript'
 import { createHtmlId } from 'myst-common'
 
+import { ZOOM_DIALOG_ID } from './imageZoom.ts'
 import { VERSION_LIST_ID } from './permalinks.ts'
 import type { Messages } from './processor.ts'
 import { DEMO_CLASS, textOf } from './tableOfContents.ts'
@@ -19,6 +20,7 @@ export const SITE_IDS = [
   'theme-toggle-button',
   'versions-button',
   VERSION_LIST_ID,
+  ZOOM_DIALOG_ID,
 ]
 
 /** What the ids of a post's authors start with (`author.tsx`) */

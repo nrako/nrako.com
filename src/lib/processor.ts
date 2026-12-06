@@ -46,7 +46,7 @@ import {
   reportMessages,
 } from './crossReferences.ts'
 import { anchorSign, rehypeIds } from './ids.ts'
-import { imageTargets } from './imageTargets.ts'
+import { imageLinks, zoomTransform } from './imageLinks.ts'
 import {
   bskyPostDirective,
   marginNoteDirective,
@@ -188,7 +188,7 @@ function parseMyst(text: string, citations: boolean) {
     ],
     vfile: mystFile(file),
   })
-  imageTargets(mdast, file)
+  imageLinks(mdast, file)
   const { frontmatter } = getFrontmatter(mystFile(new VFile()), mdast, {
     propagateTargets: true,
   })
@@ -323,6 +323,7 @@ async function parse(text: string, options: ParseOptions) {
     fetchText: options.fetchText,
   })
   crossReferencesTransform(mdastPre)
+  zoomTransform(mdastPre)
   const snippets = snippetsTransform(mdastPre, options.address)
   quotesTransform(mdastPre)
 

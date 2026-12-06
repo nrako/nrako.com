@@ -147,13 +147,14 @@ paragraph has one, and [a link to it](#a-labelled-paragraph) lands here.
 ## Figures
 
 :::{figure} /samples/from-source-to-page.svg
+:zoom:
 :label: fig-pipeline
 :alt: A post goes from Markdown to a tree, then to HTML
 :width: 90%
 :align: center
 
 A figure has a caption and a number. This one draws what the site does
-with a post.
+with a post, and is marked `:zoom:`: a press opens it in full size.
 :::
 
 An image without a caption is the `{image}` directive, with the same options

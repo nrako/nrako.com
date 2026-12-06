@@ -1,0 +1,61 @@
+---
+/**
+ * Opens an image marked `:zoom:` (`lib/imageLinks.ts`) in full size, over
+ * the page, in a modal dialog: a press anywhere, the close button or Escape
+ * closes it, and the focus goes back to the image's link. A press with a
+ * modifier key does what it does on any link. Without this script the
+ * image is a link to its file, which the browser opens on its own.
+ */
+import { ZOOM_DIALOG_ID } from '@/lib/imageZoom'
+---
+
+<dialog
+  id={ZOOM_DIALOG_ID}
+  class="image-zoom-dialog"
+  aria-label="Image in full size"
+>
+  <button type="button" class="image-zoom-close" aria-label="Close">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18"></path>
+    </svg>
+  </button>
+  <img alt="" />
+</dialog>
+
+<script>
+  import { ZOOM_CLASS, ZOOM_DIALOG_ID } from '@/lib/imageZoom'
+
+  const dialog = document.getElementById(ZOOM_DIALOG_ID)
+  const image = dialog?.querySelector('img')
+
+  if (dialog instanceof HTMLDialogElement && image) {
+    // Not every browser gives the focus to a link it was pressed on
+    let opener: HTMLAnchorElement | undefined
+    document.addEventListener('click', (event) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        !(event.target instanceof Element)
+      )
+        return
+      const link = event.target.closest(`a.${ZOOM_CLASS}`)
+      if (!(link instanceof HTMLAnchorElement)) return
+      event.preventDefault()
+      image.src = link.href
+      image.alt = link.querySelector('img')?.alt ?? ''
+      opener = link
+      dialog.showModal()
+    })
+    // The image, the close button or the backdrop around them
+    dialog.addEventListener('click', () => dialog.close())
+    dialog.addEventListener('close', () => {
+      image.removeAttribute('src')
+      opener?.focus({ preventScroll: true })
+      opener = undefined
+    })
+  }
+</script>

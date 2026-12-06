@@ -2,6 +2,7 @@ import { Feed, type Author, type Item } from 'feed'
 import { parseHTML } from 'linkedom'
 
 import type { BlogOptions, Post } from './blogData.ts'
+import { ZOOM_CLASS } from './imageZoom.ts'
 import { dateLine } from './versionHistory.ts'
 
 /**
@@ -243,6 +244,7 @@ function demoNotice(demo: Element): Element {
  *   server, which is no CDN;
  * - the icon of a rich link, and its card, which only a pointer or the
  *   keyboard opens, are left out: the link is a link;
+ * - an image marked `:zoom:` is a link to its file, which opens no dialog;
  * - every address is absolute, a link within the post included.
  */
 export function feedContent(html: string, address: string): string {
@@ -269,6 +271,10 @@ export function feedContent(html: string, address: string): string {
   for (const link of document.querySelectorAll('a[aria-label]')) {
     if (link.textContent?.trim()) continue
     link.textContent = link.getAttribute('aria-label')
+  }
+
+  for (const link of document.querySelectorAll(`a.${ZOOM_CLASS}`)) {
+    link.removeAttribute('aria-haspopup')
   }
 
   for (const attribute of ['href', 'src', 'cite']) {
