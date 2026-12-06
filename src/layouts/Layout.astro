@@ -7,7 +7,7 @@ import { defaultOptions as options } from '@/lib/blogData'
 import { FEEDS } from '@/lib/feeds'
 import { openGraphProperties, type OpenGraph } from '@/lib/openGraph'
 import { readingSettings } from '@/lib/reading'
-import { SITE_DESCRIPTION } from '@/lib/site'
+import { LICENSE_URL, SITE_DESCRIPTION } from '@/lib/site'
 import { siteAtTags } from '@/lib/standardSite'
 import '@/styles/global.css'
 import '@fontsource-variable/fustat/wght.css'
@@ -82,6 +82,8 @@ const reports = beacon()
     {share.image && <meta name="twitter:image:alt" content={share.image.alt} />}
     <title>{title}</title>
     <link rel="icon" href="/favicon.ico" />
+    {/* The terms of the page's content, which the footer links to as well */}
+    <link rel="license" href={LICENSE_URL} />
     {/* The publication the page is of (`lib/standardSite.ts`) */}
     <link rel="site.standard.publication" href={options.publicationUri} />
     {/* The same in AT Tags, whose addresses a `<link>` cannot hold */}

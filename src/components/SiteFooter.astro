@@ -1,10 +1,16 @@
 ---
 import TbRss from '@/components/icons/TbRss'
 import { FEEDS_PAGE } from '@/lib/feeds'
+import { COPYRIGHT_HOLDER, COPYRIGHT_SINCE, LICENSE_URL } from '@/lib/site'
+
+// The year of the build, as the feeds' rights have it
+const rights = `© ${COPYRIGHT_SINCE}–${new Date().getFullYear()} ${COPYRIGHT_HOLDER}`
 ---
 
 <footer class="site-footer container mx-auto my-4 px-4 md:px-12">
-  <div class="mx-auto flex max-w-(--column) justify-between">
+  <div
+    class="mx-auto flex max-w-(--column) flex-wrap justify-between gap-x-4 gap-y-2"
+  >
     <div class="site-footer-feeds">
       <a href={FEEDS_PAGE}>Follow</a>
       <ul class="feed-links">
@@ -14,11 +20,20 @@ import { FEEDS_PAGE } from '@/lib/feeds'
         </li>
       </ul>
     </div>
-    <a
-      class="decoration-red-600 decoration-2 underline-offset-2 hover:underline"
-      href="https://tangled.org/nrako.com/nrako.com"
-    >
-      Source
-    </a>
+    <div class="site-footer-rights">
+      <a
+        class="decoration-red-600 decoration-2 underline-offset-2 hover:underline"
+        rel="license"
+        href={LICENSE_URL}
+      >
+        {rights}
+      </a>
+      <a
+        class="decoration-red-600 decoration-2 underline-offset-2 hover:underline"
+        href="https://tangled.org/nrako.com/nrako.com"
+      >
+        Source
+      </a>
+    </div>
   </div>
 </footer>

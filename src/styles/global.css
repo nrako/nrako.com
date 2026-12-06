@@ -749,6 +749,19 @@
   font-size: var(--size-meta);
 }
 
+/* A narrow window sets the rights under the ways to follow, never a link
+   over two lines */
+.site-footer a {
+  white-space: nowrap;
+}
+
+.site-footer-rights {
+  display: flex;
+  gap: 1rem;
+  /* On the right edge, on a line of its own too */
+  margin-left: auto;
+}
+
 .site-footer-feeds {
   display: flex;
   align-items: center;

@@ -24,6 +24,7 @@ import type { Messages, PostFrontmatter } from './processor.ts'
 import processor from './processor.ts'
 import { fetchPage } from './quotes.ts'
 import { fetchText } from './richLinks.ts'
+import { COPYRIGHT_HOLDER, COPYRIGHT_SINCE } from './site.ts'
 import type { PostSnippet } from './snippets.ts'
 import type { TableOfContentsEntry } from './tableOfContents.ts'
 
@@ -106,7 +107,7 @@ export const defaultOptions: BlogOptions = {
   contentDir: process.env.POSTS_DIR || './posts',
   favicon: '/favicon.ico',
   author: 'nrako',
-  copyright: 'Copyright 2024–{{year}} nrako. All rights reserved.',
+  copyright: `Copyright ${COPYRIGHT_SINCE}–{{year}} ${COPYRIGHT_HOLDER}. All rights reserved.`,
   generator: 'Feed (https://github.com/jpmonette/feed) for Node.js',
   highlighter: {
     themes: CODE_THEMES,

@@ -22,7 +22,8 @@ function againstColumn(page: Page) {
         Math.max(...icons.map((icon) => icon.right)) - column.right,
       iconMiddles: icons.map((icon) => (icon.top + icon.bottom) / 2),
       footerFromLeftEdge: box('footer .site-footer-feeds').left - column.left,
-      footerFromRightEdge: box('footer > div > a').right - column.right,
+      footerFromRightEdge:
+        box('footer .site-footer-rights').right - column.right,
     }
   })
 }
@@ -142,6 +143,24 @@ test.describe('Navigation', () => {
         href,
       )
     }
+  })
+
+  test('footer and head say the rights and lead to their terms', async ({
+    page,
+  }) => {
+    await page.goto('/')
+
+    const terms =
+      'https://tangled.org/did:plc:q5qsdik5lup7c25cozndmutf/blob/main/LICENSE.md'
+    const rights = page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: /^© 2024–\d{4} nrako$/ })
+    await expect(rights).toHaveAttribute('href', terms)
+    await expect(rights).toHaveAttribute('rel', 'license')
+    await expect(page.locator('head link[rel="license"]')).toHaveAttribute(
+      'href',
+      terms,
+    )
   })
 
   test('footer contains source link', async ({ page }) => {
