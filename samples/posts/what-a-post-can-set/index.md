@@ -311,6 +311,14 @@ it:
 :copy:
 :::
 
+A video of Bluesky is its still, which leads to the post, unless the
+directive says `:play:`: it then plays in the page, read from its author's
+server once a reader plays it:
+
+:::{bsky-post} https://bsky.app/profile/tangled.org/post/3mmtph3xae22x
+:play:
+:::
+
 `{x-post}` takes the address of a post of X. A video is its still, which
 leads to the post, where it plays:
 

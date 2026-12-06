@@ -348,6 +348,228 @@ test('a video is its still, which leads to the post', async () => {
   )
 })
 
+/*
+ * A video played in the page (`:play:`)
+ */
+
+const videoCid = 'bafkreivideo'
+const captionsCid = 'bafkreicaptions'
+const videoView = {
+  $type: 'app.bsky.embed.video#view',
+  cid: videoCid,
+  thumbnail: 'https://video.bsky.app/watch/still.jpg',
+  playlist: 'https://video.bsky.app/watch/playlist.m3u8',
+  alt: 'A door that opens',
+  aspectRatio: { width: 1080, height: 1920 },
+}
+const directoryAsked = `https://plc.directory/${did}`
+const directory = ok({
+  id: did,
+  service: [
+    {
+      id: '#atproto_pds',
+      type: 'AtprotoPersonalDataServer',
+      serviceEndpoint: 'https://pds.example',
+    },
+  ],
+})
+const blobAt = (cid: string) =>
+  `https://pds.example/xrpc/com.atproto.sync.getBlob?did=did%3Aplc%3Aalice&#x26;cid=${cid}`
+
+test(':play: plays the video in the page, from its author’s server, once it is played', async () => {
+  const { html, messages, asked } = await render(shown(page, ':play:'), {
+    ...bluesky(blueskyPost({}, { embed: videoView })),
+    [directoryAsked]: directory,
+  })
+
+  assert.ok(
+    html.includes(
+      `<div class="network-post-media"><video class="network-post-player" src="${blobAt(videoCid)}" poster="https://video.bsky.app/watch/still.jpg" width="1080" height="1920" controls playsinline preload="none" aria-label="A door that opens"></video></div>`,
+    ),
+    html,
+  )
+  assert.ok(!html.includes('network-post-video'))
+  assert.deepEqual(messages, {})
+  assert.ok(asked.includes(directoryAsked))
+})
+
+test('a video played in the page has its captions, by language', async () => {
+  const record = {
+    embed: {
+      $type: 'app.bsky.embed.recordWithMedia',
+      media: {
+        $type: 'app.bsky.embed.video',
+        video: { $type: 'blob', ref: { $link: videoCid } },
+        captions: [
+          {
+            lang: 'fr',
+            file: { $type: 'blob', ref: { $link: captionsCid } },
+          },
+          // One whose file is not a blob is left out
+          { lang: 'en', file: { ref: { $link: 'javascript:alert(1)' } } },
+        ],
+      },
+    },
+  }
+  const view = {
+    embed: {
+      $type: 'app.bsky.embed.recordWithMedia#view',
+      media: { ...videoView, alt: '' },
+    },
+  }
+  const { html } = await render(shown(page, ':play:'), {
+    ...bluesky(blueskyPost(record, view)),
+    [directoryAsked]: directory,
+  })
+
+  assert.ok(
+    html.includes(
+      `<video class="network-post-player" src="${blobAt(videoCid)}" poster="https://video.bsky.app/watch/still.jpg" width="1080" height="1920" controls playsinline preload="none" crossorigin="anonymous"><track kind="captions" srclang="fr" label="French" src="${blobAt(captionsCid)}"></video>`,
+    ),
+    html,
+  )
+  assert.equal(html.match(/<track /g)?.length, 1)
+})
+
+test('without :play:, a video is its still, and its author’s server is not asked for', async () => {
+  const { html, asked } = await render(shown(page), {
+    ...bluesky(blueskyPost({}, { embed: videoView })),
+    [directoryAsked]: directory,
+  })
+
+  assert.ok(html.includes('<a class="network-post-video"'), html)
+  assert.ok(!html.includes('<video'))
+  assert.ok(!asked.includes(directoryAsked))
+})
+
+test('a video whose author’s server cannot be found is its still, with a warning', async () => {
+  for (const answer of [
+    { status: 404 },
+    ok({ id: did, service: [] }),
+    ok({
+      id: did,
+      service: [{ id: '#atproto_pds', serviceEndpoint: 'javascript:alert(1)' }],
+    }),
+  ]) {
+    const { html, messages } = await render(shown(page, ':play:'), {
+      ...bluesky(blueskyPost({}, { embed: videoView })),
+      [directoryAsked]: answer,
+    })
+
+    assert.ok(html.includes('<a class="network-post-video"'), html)
+    assert.ok(!html.includes('<video'))
+    assert.equal(messages.warnings?.length, 1)
+    assert.match(
+      messages.warnings?.[0].message ?? '',
+      new RegExp(
+        `^The video of the post at "${page}" is shown as its still: the server of its author could not be found`,
+      ),
+    )
+  }
+})
+
+test(':play: on a post without a video is a warning', async () => {
+  const { html, messages, asked } = await render(shown(page, ':play:'), {
+    ...bluesky(),
+    [directoryAsked]: directory,
+  })
+
+  assert.ok(!html.includes('<video'))
+  assert.deepEqual(messages.warnings, [
+    {
+      property: 'bsky-post',
+      message: `The post at "${page}" has no video to play`,
+    },
+  ])
+  assert.ok(!asked.includes(directoryAsked))
+})
+
+test('a quoted post’s video is its still, whatever :play: says', async () => {
+  const view = {
+    embed: {
+      $type: 'app.bsky.embed.record#view',
+      record: {
+        $type: 'app.bsky.embed.record#viewRecord',
+        uri: `at://${did}/app.bsky.feed.post/3kquoted22a`,
+        author: alice,
+        value: { $type: 'app.bsky.feed.post', text: 'Quoted.' },
+        embeds: [videoView],
+      },
+    },
+  }
+  const { html, messages } = await render(shown(page, ':play:'), {
+    ...bluesky(blueskyPost({}, view)),
+    [directoryAsked]: directory,
+  })
+
+  assert.ok(!html.includes('<video'))
+  assert.ok(html.includes('<a class="network-post-video"'), html)
+  assert.deepEqual(messages.warnings, [
+    {
+      property: 'bsky-post',
+      message: `The post at "${page}" has no video to play`,
+    },
+  ])
+})
+
+test('a post shown from its copy has no player: its video is its still, or its place once gone', async () => {
+  const copied = copyText(
+    { network: 'bluesky', account: 'alice.example', key },
+    blueskyPost({}, { embed: videoView }),
+    new Date('2026-11-30T10:00:00Z'),
+  )
+  for (const [answers, still] of [
+    [bluesky(null), false],
+    [{ [handleAsked]: new Error('no connection') }, true],
+  ] as const) {
+    const { asked, fetchJson } = networks({
+      ...answers,
+      [directoryAsked]: directory,
+    })
+    const { html } = await processor(shown(page, ':copy:', ':play:'), {
+      ...options,
+      fetchJson,
+      loadCopy: () => copied,
+    })
+
+    assert.ok(!html.includes('<video'), html)
+    assert.equal(html.includes('<a class="network-post-video"'), still, html)
+    assert.equal(html.includes('Video no longer available'), !still, html)
+    assert.ok(!asked.includes(directoryAsked))
+  }
+})
+
+test('in a feed and as GFM, a video played in the page is the link to the post, where it plays', async () => {
+  const { html } = await render(shown(page, ':play:'), {
+    ...bluesky(blueskyPost({}, { embed: videoView })),
+    [directoryAsked]: directory,
+  })
+  const feed = feedContent(html, 'https://example.com/posts/a-post')
+
+  assert.ok(!feed.includes('<video'))
+  assert.ok(!feed.includes('pds.example'))
+  assert.ok(
+    feed.includes(
+      `<div class="network-post-media"><a href="${permanent}">Play the video on Bluesky</a></div>`,
+    ),
+    feed,
+  )
+  assert.ok(
+    feedMarkdown(feed).includes(`[Play the video on Bluesky](${permanent})`),
+  )
+})
+
+test(':play: is an option of {bsky-post} alone', async () => {
+  const { messages } = await render(shown(xPage, ':play:'), {
+    [xAsked]: ok(xPost()),
+  })
+
+  assert.deepEqual(messages.warnings?.[0], {
+    property: 'directive-options-correct',
+    message: 'unexpected option "play" provided (in x-post)',
+  })
+})
+
 test('the page a post links to is its title, what it says and its host', async () => {
   const embed = {
     $type: 'app.bsky.embed.external#view',

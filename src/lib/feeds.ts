@@ -238,7 +238,9 @@ function demoNotice(demo: Element): Element {
  * - of a post of Bluesky or of X, the picture of who posted it, their check,
  *   the picture of the organization they are affiliated with and the one of
  *   the page it links to, which are drawn by the styles and say nothing, are
- *   left out;
+ *   left out; a video played in the page is the link to the post, where it
+ *   plays, as a video's still is: a reader would read it from its author's
+ *   server, which is no CDN;
  * - the icon of a rich link, and its card, which only a pointer or the
  *   keyboard opens, are left out: the link is a link;
  * - every address is absolute, a link within the post included.
@@ -249,6 +251,15 @@ export function feedContent(html: string, address: string): string {
 
   for (const demo of document.querySelectorAll('.snippet-demo')) {
     demo.replaceWith(demoNotice(demo))
+  }
+
+  // Only a post of Bluesky plays its video in the page (`:play:`)
+  for (const video of document.querySelectorAll('video.network-post-player')) {
+    const post = video.closest('blockquote[cite]')?.getAttribute('cite')
+    const link = document.createElement('a')
+    link.setAttribute('href', post ?? '')
+    link.textContent = 'Play the video on Bluesky'
+    video.replaceWith(link)
   }
 
   const unread =

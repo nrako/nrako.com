@@ -6,6 +6,7 @@ import { formatDay } from './days.ts'
 import { countNoun, formatCount } from './intl.ts'
 import {
   CONSTELLATION,
+  findServer,
   marginCounts,
   noteAction,
   noteKind,
@@ -104,6 +105,17 @@ interface Media {
   /** The image at its full size, or the post, where a video plays */
   link: string
   video?: boolean
+  /**
+   * A video of Bluesky as its record holds it, by the CIDs of its blobs: what
+   * plays it in the page (`:play:`), from its author's server
+   */
+  blob?: VideoBlob
+}
+
+/** A video's file, and the files of its captions, by their CIDs */
+interface VideoBlob {
+  cid: string
+  captions: { lang: string; cid: string }[]
 }
 
 /** The page a post links to, as its network shows it */
@@ -289,10 +301,20 @@ interface BlueskyRecord {
   $type?: string
   text?: string
   createdAt?: string
+  /** What the post shows with its text, as its record holds it */
+  embed?: BlueskyRecordEmbed
   facets?: {
     index: { byteStart: number; byteEnd: number }
     features: { $type?: string; uri?: string; did?: string; tag?: string }[]
   }[]
+}
+
+/** A video's captions, held in the record only: the view has none */
+interface BlueskyRecordEmbed {
+  $type?: string
+  captions?: { lang?: string; file?: { ref?: { $link?: string } } }[]
+  /** The media of a post that quotes another */
+  media?: BlueskyRecordEmbed
 }
 
 interface BlueskySize {
@@ -309,6 +331,8 @@ interface BlueskyEmbed {
     alt?: string
     aspectRatio?: BlueskySize
   }[]
+  /** A video's file, by the CID of its blob */
+  cid?: string
   thumbnail?: string
   alt?: string
   aspectRatio?: BlueskySize
@@ -432,7 +456,14 @@ function blueskyPost(
   for (const embed of embeds) {
     // A post that quotes with media of its own holds both
     const shown = [embed, ...(embed.media ? [embed.media] : [])]
-    for (const { images, thumbnail, alt, aspectRatio, external } of shown) {
+    for (const {
+      images,
+      cid,
+      thumbnail,
+      alt,
+      aspectRatio,
+      external,
+    } of shown) {
       for (const image of images ?? []) {
         const [thumb, full] = [web(image.thumb), web(image.fullsize)]
         if (!thumb) continue
@@ -450,6 +481,7 @@ function blueskyPost(
           alt: alt ?? '',
           link: address,
           video: true,
+          ...(isCid(cid) && { blob: { cid, captions: captionsOf(record) } }),
           ...aspectRatio,
         })
       }
@@ -483,6 +515,20 @@ function blueskyPost(
     }
   }
   return post
+}
+
+/** A CID as a blob is named by: base32, lowercase */
+function isCid(cid: unknown): cid is string {
+  return typeof cid === 'string' && /^b[a-z2-7]+$/.test(cid)
+}
+
+/** The captions of a post's video, by language, as its record holds them */
+function captionsOf({ embed }: BlueskyRecord): VideoBlob['captions'] {
+  const captions = embed?.captions ?? embed?.media?.captions ?? []
+  return captions.flatMap(({ lang, file }) => {
+    const cid = file?.ref?.$link
+    return lang && isCid(cid) ? [{ lang, cid }] : []
+  })
 }
 
 /** The DID of an account named by its handle or its DID, or none */
@@ -1024,7 +1070,7 @@ export function copiesWanted(markdown: string): Reference[] {
 
 function element(
   name: string,
-  properties: Record<string, string | number | undefined>,
+  properties: Record<string, string | number | boolean | undefined>,
   children: GenericNode[] = [],
 ): GenericNode {
   return {
@@ -1203,8 +1249,11 @@ function counts(post: NetworkPost, copiedAt?: string): GenericNode[] {
   ]
 }
 
-/** The pictures of a post, each a link: to itself whole, or to its video */
-function pictures(post: NetworkPost): GenericNode[] {
+/**
+ * The pictures of a post, each a link: to itself whole, or to its video. A
+ * video played in the page (`player`) is a player instead.
+ */
+function pictures(post: NetworkPost, from?: Player): GenericNode[] {
   if (post.media.length === 0) return []
   return [
     element(
@@ -1212,6 +1261,7 @@ function pictures(post: NetworkPost): GenericNode[] {
       { class: 'network-post-media' },
       post.media.map((media) => {
         if (post.gone) return missing(media)
+        if (from && media.blob) return player(media, media.blob, from)
         const { width, height } = media
         const picture = image(media.image, media.alt, { width, height })
         return media.video
@@ -1228,6 +1278,58 @@ function pictures(post: NetworkPost): GenericNode[] {
       }),
     ),
   ]
+}
+
+/** Where a video of Bluesky is played from: its author's server */
+interface Player {
+  server: string
+  did: string
+}
+
+/** A language's name, in English, as a track of captions is labelled */
+const LANGUAGES = new Intl.DisplayNames('en', { type: 'language' })
+
+/**
+ * A video of Bluesky played in the page: its file, read from its author's
+ * server as the protocol serves a blob, with its still as poster and its
+ * captions as tracks. Nothing is asked for until it is played (`preload`)
+ * but its still, which is on Bluesky's servers.
+ */
+function player(
+  { image: poster, alt, width, height }: Media,
+  { cid, captions }: VideoBlob,
+  { server, did }: Player,
+): GenericNode {
+  const blob = (cid: string) => {
+    const address = new URL('/xrpc/com.atproto.sync.getBlob', server)
+    address.search = new URLSearchParams({ did, cid }).toString()
+    return address.href
+  }
+  return element(
+    'video',
+    {
+      class: 'network-post-player',
+      src: blob(cid),
+      poster,
+      width,
+      height,
+      controls: true,
+      playsinline: true,
+      preload: 'none',
+      // A track of another origin is only read with CORS, which the server
+      // of a repository answers to any origin
+      crossorigin: captions.length > 0 ? 'anonymous' : undefined,
+      'aria-label': alt.trim() || undefined,
+    },
+    captions.map(({ lang, cid }) =>
+      element('track', {
+        kind: 'captions',
+        srclang: lang,
+        label: LANGUAGES.of(lang) ?? lang,
+        src: blob(cid),
+      }),
+    ),
+  )
 }
 
 /**
@@ -1341,6 +1443,7 @@ const FROM_COPY: Record<'gone' | 'unchecked', string> = {
 function figure(
   read: NetworkPost,
   copied?: { on: string; why: 'gone' | 'unchecked' },
+  from?: Player,
 ): Pick<GenericNode, 'data' | 'children'> {
   const post = copied?.why === 'gone' ? withoutPictures(read) : read
   const quoted = post.quoted ? figure(post.quoted) : undefined
@@ -1348,7 +1451,7 @@ function figure(
     ...(post.target ? [target(post.target)] : []),
     ...(post.kind ? [kind(post.kind)] : []),
     ...paragraphs(post.text),
-    ...pictures(post),
+    ...pictures(post, from),
     ...(post.card ? [card(post.card, post.gone)] : []),
     ...(quoted ? [{ type: 'networkPost', ...quoted }] : []),
   ]
@@ -1470,6 +1573,12 @@ function postDirective(network: Network, addresses: string): DirectiveSpec {
         type: Boolean,
         doc: 'Keep a copy of the post beside the posts, shown once its network no longer has it (`pnpm run network-posts:copy` makes it)',
       },
+      ...(network === 'bluesky' && {
+        play: {
+          type: Boolean,
+          doc: "Play the post's video in the page, from its author's server, instead of its still that leads to the post",
+        },
+      }),
     },
     body: {
       type: 'myst',
@@ -1501,6 +1610,7 @@ function postDirective(network: Network, addresses: string): DirectiveSpec {
           type: 'networkPost',
           awaited: reference,
           copy: data.options?.copy === true || undefined,
+          play: data.options?.play === true || undefined,
           children: written,
         },
       ]
@@ -1531,6 +1641,19 @@ export const marginNoteDirective = postDirective(
   'margin',
   'The address of the note: its page on margin.at, or the at:// address of its record',
 )
+
+/**
+ * The server of a Bluesky account, which serves its blobs, as its DID's
+ * document names it: an address of the web, read once a build (`fetchJson`)
+ */
+async function serverOf(did: string, fetchJson: FetchJson): Promise<string> {
+  const server = await findServer(
+    async (address) => bodyOf(await fetchJson(address)) as never,
+    did,
+  )
+  if (!server || !web(server)) throw new Error(`the DID names none`)
+  return server
+}
 
 function reason(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -1580,8 +1703,10 @@ export async function resolveNetworkPosts(
     }
     const written: GenericNode[] = node.children ?? []
     const wantsCopy = node.copy === true
+    const wantsPlayer = node.play === true
     delete node.awaited
     delete node.copy
+    delete node.play
     const address = postAddress(reference)
     const network = NETWORKS[reference.network]
 
@@ -1654,6 +1779,24 @@ export async function resolveNetworkPosts(
       )
     }
 
+    // A video played in the page, of a post read from its network: one
+    // shown from its copy is its still
+    let from: Player | undefined
+    if (wantsPlayer && typeof read !== 'string') {
+      if (!read.media.some(({ blob }) => blob)) {
+        warn(`The post at "${address}" has no video to play`)
+      } else if (fetchJson) {
+        const { did } = (answer as BlueskyPost).author
+        try {
+          from = { server: await serverOf(did, fetchJson), did }
+        } catch (error) {
+          warn(
+            `The video of the post at "${address}" is shown as its still: the server of its author could not be found (${reason(error)})`,
+          )
+        }
+      }
+    }
+
     if (copied && copy && (read === 'gone' || read === 'unchecked')) {
       Object.assign(node, figure(copied, { on: copy.copiedAt, why: read }))
     } else {
@@ -1661,7 +1804,7 @@ export async function resolveNetworkPosts(
         node,
         typeof read === 'string'
           ? unread(reference, read, written)
-          : figure(read),
+          : figure(read, undefined, from),
       )
     }
   }
