@@ -55,6 +55,15 @@ export async function renderSample(slug: string) {
             : { error: '', title: '' },
         }
       }
+      // The documents of the DIDs of the accounts whose videos they play,
+      // which name their servers
+      if (url.hostname === 'plc.directory') {
+        const did = url.pathname.slice(1).replaceAll(':', '-')
+        const file = join(import.meta.dirname, `fixtures/dids/${did}.json`)
+        return existsSync(file)
+          ? { status: 200, body: JSON.parse(readFileSync(file, 'utf-8')) }
+          : { status: 404 }
+      }
       const name = (asked.get('handle') ?? asked.get('uris') ?? asked.get('id'))
         ?.split('/')
         .pop()

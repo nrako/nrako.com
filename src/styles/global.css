@@ -1738,6 +1738,22 @@ a:hover {
 }
 
 /*
+ * A video played in the page (`:play:`): whole and of its own shape, as wide
+ * as the post or as tall as a picture may be, from the left edge as the text
+ */
+.prose .network-post-player {
+  display: block;
+  justify-self: start;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 32rem;
+  margin: 0;
+  border-radius: 0.5rem;
+  background: #000;
+}
+
+/*
  * The page a post links to: its title is the link, and takes the whole card
  * under the pointer.
  */
