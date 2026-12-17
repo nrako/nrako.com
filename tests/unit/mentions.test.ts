@@ -350,6 +350,54 @@ test("only the site's, a followed account's and a liked record's passages show",
   assert.equal(waiting.find(({ uri }) => uri === strangerNote)?.text, undefined)
 })
 
+test("the site's own reply to the announcement annotates the post", async () => {
+  const search = routes()[SEARCH] as { posts: unknown[] }
+  const own = post(SITE, 'ownreply', `${PAGE}#:~:text=my%20words`, {
+    reply: { root: { uri: ANNOUNCEMENT }, parent: { uri: ANNOUNCEMENT } },
+  })
+  const { listed } = await readMentions(
+    services(routes({ [SEARCH]: { posts: [...search.posts, own] } })).fetch,
+    subject,
+  )
+  const shown = annotations(listed)
+  const mine = shown.find(({ uri }) => uri === own.uri)
+  assert.deepEqual(
+    mine?.passages?.map(({ start }) => start),
+    ['my words'],
+  )
+  assert.equal(listed.find(({ uri }) => uri === own.uri)?.marked, true)
+  // A followed account's reply is still the reactions'
+  assert.ok(
+    !shown.some(({ uri }) => uri === `at://${FRIEND}/app.bsky.feed.post/reply`),
+  )
+})
+
+test('a reply to the announcement the site likes annotates the post', async () => {
+  const reply = `at://${FRIEND}/app.bsky.feed.post/reply`
+  const { listed } = await readMentions(
+    services(
+      routes({
+        [`${PDS}/xrpc/com.atproto.repo.listRecords?${q({ repo: SITE, collection: 'app.bsky.feed.like', limit: '100' })}`]:
+          {
+            records: [
+              {
+                uri: `at://${SITE}/app.bsky.feed.like/${KEY}`,
+                value: { subject: { uri: reply } },
+              },
+            ],
+          },
+      }),
+    ).fetch,
+    subject,
+  )
+  const liked = annotations(listed).find(({ uri }) => uri === reply)
+  assert.deepEqual(
+    liked?.passages?.map(({ start }) => start),
+    ['the passage'],
+  )
+  assert.equal(liked?.marked, true)
+})
+
 test('a like makes a record show, and nothing else', async () => {
   const liked = routes({
     [`${PDS}/xrpc/com.atproto.repo.listRecords?${q({ repo: SITE, collection: 'app.bsky.feed.like', limit: '100' })}`]:

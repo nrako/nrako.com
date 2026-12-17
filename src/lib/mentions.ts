@@ -1178,7 +1178,11 @@ interface Found {
   profile?: Author
   /** What it says, once read: a Bluesky post as the search gave it, a note */
   record?: Entry
-  /** A reply to the announcement: its passages are in the reactions */
+  /**
+   * A reply to the announcement that the site's account neither wrote nor
+   * likes: its passages are in the reactions. One it wrote or likes
+   * annotates as any record it stands by does
+   */
   inReactions?: boolean
   counts?: Counts
 }
@@ -1288,7 +1292,8 @@ export async function readMentions(
       labels,
       profile: author,
       record: entry,
-      inReactions,
+      inReactions:
+        inReactions && entry.author !== siteDid && !liked.has(entry.uri),
     })),
     ...others.map((uri) => ({
       uri,
@@ -1385,7 +1390,8 @@ export async function readMentions(
   const vouches = ({ uri, author }: { uri: string; author: string }) =>
     author === siteDid || follows.has(author) || liked.has(uri)
   // What picks out words of the post: a note of the whole page has none,
-  // and a reply to the announcement is in the reactions with its own
+  // and a reply to the announcement the site neither wrote nor likes is in
+  // the reactions
   const entries = found.flatMap(({ record, inReactions }) =>
     record && record.passages.length > 0 && !inReactions ? [record] : [],
   )
