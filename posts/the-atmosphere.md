@@ -11,6 +11,7 @@ tags:
 thumbnail: /posts/the-atmosphere/card.png
 site:
   thumbnailAlt: 'A page whose lines are grey bars, two passages tinted red and marked in its margin, under a popover of two annotations, a highlight and a reply, each with its counts and actions. Clapping hands and hearts in the background.'
+  bskyUri: at://did:plc:vtkhwe3kf5awbwey2ryipjoy/app.bsky.feed.post/3n4va6gytus2r
   documentUri: at://did:plc:vtkhwe3kf5awbwey2ryipjoy/site.standard.document/3n4v5yx3fwkoi
 ---
 
