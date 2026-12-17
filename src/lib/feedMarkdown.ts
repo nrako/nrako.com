@@ -14,6 +14,8 @@ import rehypeParse from 'rehype-parse'
 import { unified } from 'unified'
 import { EXIT, visit } from 'unist-util-visit'
 
+import { ZOOM_CLASS } from './imageZoom.ts'
+
 /**
  * The GFM of a post's HTML as a feed carries it (`feedContent`).
  *
@@ -28,7 +30,9 @@ import { EXIT, visit } from 'unist-util-visit'
  *   its text as a block quotation (`networkPost`);
  * - a note's ways back to where it is called, a comment and a drawing (`svg`),
  *   which are left out;
- * - the title of a link that repeats its text, which is left out.
+ * - the title of a link that repeats its text, which is left out;
+ * - an image marked `:zoom:`, which is its image without the link to its own
+ *   file: a reader opens the image itself, and some show no image in a link.
  */
 export function feedMarkdown(html: string): string {
   const { document } = parseHTML(`<html><body>${html}</body></html>`)
@@ -63,6 +67,10 @@ export function feedMarkdown(html: string): string {
     // The post one quotes goes with it
     if (post.parentElement?.closest('.network-post')) continue
     post.replaceWith(...networkPost(post))
+  }
+
+  for (const link of document.querySelectorAll(`a.${ZOOM_CLASS}`)) {
+    link.replaceWith(...link.childNodes)
   }
 
   const unread = 'a[data-footnote-backref], svg'

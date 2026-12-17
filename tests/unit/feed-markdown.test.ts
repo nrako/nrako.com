@@ -299,8 +299,10 @@ test('a reference is its text, linked to its place on the page', () => {
 })
 
 test('a figure is its image, and its caption is a line', () => {
+  // Marked `:zoom:`: the image alone, without the link to its own file
+  assert.ok(!text.includes('[![A post goes from Markdown'))
   has(
-    '[![A post goes from Markdown to a tree, then to HTML](https://example.com/samples/from-source-to-page.svg)](https://example.com/samples/from-source-to-page.svg)',
+    '![A post goes from Markdown to a tree, then to HTML](https://example.com/samples/from-source-to-page.svg)',
     'Figure 1: A figure has a caption and a number. This one draws what the site does with a post, and is marked `:zoom:`: a press opens it in full size.',
   )
 })
