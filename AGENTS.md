@@ -59,6 +59,7 @@ pnpm run standard-site:sync         # Show what differs from the records (--writ
 pnpm run mentions:waiting           # The passages that wait for a like, per post
 pnpm run network-posts:copy         # Copy the posts of Bluesky and X marked :copy: (dev does too; --refresh: again)
 pnpm run mentions:dev               # The mentions Worker, for the dev server on 4322
+pnpm run deploy:site          # Build (DEPLOY=1) and deploy only the site for content changes
 pnpm run deploy               # Build (DEPLOY=1: no draft) + wrangler deploy of the site and both Workers
 ```
 
@@ -162,16 +163,18 @@ Prerendered pages need Node because they read posts with `node:fs` and their his
    - `dist/client/` — prerendered HTML + assets, plus the generated `wrangler.json`
    - `dist/server/` — Worker modules, only when a route is rendered on demand (empty today)
 2. `wrangler.jsonc` holds the project settings (name, compatibility date/flags, custom domains). `astro build` merges it into the generated `wrangler.json` and writes `.wrangler/deploy/config.json`, which redirects `wrangler deploy` to the generated config.
-3. `wrangler deploy` uploads `dist/client/`. With every page prerendered the deployment is assets-only: no Worker code runs, and a request that matches no asset gets `404.html` (`not_found_handling: "404-page"`). With an on-demand route, the adapter also uploads a Worker, which receives the requests that match no asset.
+3. `pnpm run deploy:site` runs the production build and stops after `wrangler deploy` uploads `dist/client/`. With every page prerendered the deployment is assets-only: no Worker code runs, and a request that matches no asset gets `404.html` (`not_found_handling: "404-page"`). With an on-demand route, the adapter also uploads a Worker, which receives the requests that match no asset.
 4. `pnpm run deploy` then deploys the `www-redirect` Worker (`wrangler deploy --config workers/www-redirect/wrangler.jsonc`). The site only owns the `nrako.com` custom domain; `www.nrako.com` belongs to that Worker.
 5. It deploys the mentions Worker last (`wrangler deploy --config workers/mentions/wrangler.jsonc`): it reads the site's `/mentions/<slug>.json`. Its route `nrako.com/api/*` runs before the site, which stays assets-only. The route fails open (Worker > Settings > Domains & Routes, in the dashboard, not here): when the Worker fails or its limits are exceeded, the 100,000 requests a day of the Free plan among them, the request reaches the site and its 404 page instead of an error of Cloudflare's. The page then shows no mentions. Its KV namespace (`MENTIONS`) has no id in the configuration: the first `wrangler deploy` created it.
 
 ### Publishing a listed post
 
 1. Assign `site.documentUri` once with `pnpm run standard-site:uri <slug>` before the first deployment.
-2. Push the article to `origin/main`, deploy the site and verify the live page and its Open Graph card.
-3. If announcing it on Bluesky, publish the announcement with the article link. Set `site.bskyUri` to the announcement's AT URI, then commit, push and redeploy. This metadata change does not create a new article version.
+2. Push the article to `origin/main`. Use `pnpm run deploy:site` if the standalone Workers are unchanged, otherwise use `pnpm run deploy`. Verify the live page and its Open Graph card.
+3. If announcing it on Bluesky, publish the announcement with the article link. Set `site.bskyUri` to the announcement's AT URI, then commit, push and redeploy the site alone. This metadata change does not create a new article version.
 4. Sync standard.site last so the first document record includes `bskyPostRef` when there is an announcement. Fetch `origin/main`, check that it matches the local posts, and review `pnpm run standard-site:sync` for unexpected changes or deletions before running it with `--write`.
+
+For a metadata-only update, overlap the build with the GitHub mirror push when possible. Once Tangled accepts the push and `origin/main` matches the intended commit, start `DEPLOY=1 pnpm run build`. Wait for both the build and the full push to succeed. With the same clean checkout, unchanged build output and `HEAD` and `origin/main` still at that commit, run `pnpm exec wrangler deploy` instead of rebuilding with `deploy:site`. Stop on failure or drift.
 
 These steps describe the order of publication. Obtain authorization for public actions before carrying them out.
 

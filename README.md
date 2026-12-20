@@ -42,7 +42,8 @@ pnpm run format          # Oxfmt
 pnpm run test:unit       # Unit tests of the post markup (node:test)
 pnpm run test:e2e        # Playwright e2e (chromium/firefox/webkit/mobile-chrome)
 pnpm run test:e2e:fixtures  # Same, with the site built from fixture posts
-pnpm run deploy          # Build + wrangler deploy
+pnpm run deploy:site     # Build and deploy the site alone for post updates
+pnpm run deploy          # Deploy the site and both standalone Workers
 ```
 
 See [`AGENTS.md`](./AGENTS.md) for architecture notes, runtime caveats and
