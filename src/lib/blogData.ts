@@ -137,6 +137,13 @@ export const defaultOptions: BlogOptions = {
   },
 }
 
+// Static routes share one snapshot. Dev and standalone callers reread files.
+let builtPosts: Promise<Post[]> | undefined
+
+function buildingSite(options: BlogOptions) {
+  return import.meta.env?.PROD && options === defaultOptions
+}
+
 /**
  * Get all posts, newest first, listed or not: every post has its pages. Reads
  * the filesystem, so it only runs in Node (build and dev), never in workerd.
@@ -144,6 +151,11 @@ export const defaultOptions: BlogOptions = {
 export async function getPosts(
   options: BlogOptions = defaultOptions,
 ): Promise<Post[]> {
+  if (buildingSite(options)) return (builtPosts ??= readPosts(options))
+  return readPosts(options)
+}
+
+async function readPosts(options: BlogOptions): Promise<Post[]> {
   // A build to deploy fails on a post that is not committed and pushed
   if (options.versioning) await assertPublished(options.versioning)
 
@@ -204,6 +216,9 @@ export async function getPost(
   slug: string,
   options: BlogOptions = defaultOptions,
 ): Promise<Post | null> {
+  if (buildingSite(options)) {
+    return (await getPosts(options)).find((post) => post.slug === slug) ?? null
+  }
   const file = findPostFile(options.contentDir, slug)
   return file ? loadPost(file, options) : null
 }

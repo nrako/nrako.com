@@ -94,7 +94,7 @@ pnpm run deploy               # Build (DEPLOY=1: no draft) + wrangler deploy of 
 
 **Blog System** (`src/lib/`):
 
-- `blogData.ts` — Post loading (`getPosts` for the pages, `getListedPosts` for the listings and the feeds), reading time
+- `blogData.ts` — Post loading (`getPosts` for the pages, `getListedPosts` for the listings and the feeds), reading time. Static routes share the default post list for one build. Dev and custom options reread the files.
 - `postFiles.ts` — Where a post is: a file of its own or a folder, and the directory of its own files
 - `feeds.ts` — The feeds: their addresses and types, what they say of a post, and a post's HTML as a reader shows it
 - `feedMarkdown.ts` — A post's HTML in the feeds as GFM, for its standard.site record

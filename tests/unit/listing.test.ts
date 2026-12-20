@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import {
   defaultOptions,
   getListedPosts,
+  getPost,
   getPosts,
 } from '../../src/lib/blogData.ts'
 import processor from '../../src/lib/processor.ts'
@@ -87,4 +88,16 @@ test('nothing is listed when every post is unlisted', async () => {
   } finally {
     rmSync(contentDir, { recursive: true })
   }
+})
+
+test('outside a static build, listings and single posts reflect edits', async (t) => {
+  const contentDir = mkdtempSync(join(tmpdir(), 'edited-posts-'))
+  t.after(() => rmSync(contentDir, { recursive: true }))
+  const options = { ...fixtures, contentDir }
+  const file = join(contentDir, 'example.md')
+  writeFileSync(file, post(''))
+  assert.equal((await getListedPosts(options)).length, 1)
+  writeFileSync(file, post('listed: false\n'))
+  assert.deepEqual(await getListedPosts(options), [])
+  assert.equal((await getPost('example', options))?.frontmatter.listed, false)
 })
