@@ -166,6 +166,15 @@ Prerendered pages need Node because they read posts with `node:fs` and their his
 4. `pnpm run deploy` then deploys the `www-redirect` Worker (`wrangler deploy --config workers/www-redirect/wrangler.jsonc`). The site only owns the `nrako.com` custom domain; `www.nrako.com` belongs to that Worker.
 5. It deploys the mentions Worker last (`wrangler deploy --config workers/mentions/wrangler.jsonc`): it reads the site's `/mentions/<slug>.json`. Its route `nrako.com/api/*` runs before the site, which stays assets-only. The route fails open (Worker > Settings > Domains & Routes, in the dashboard, not here): when the Worker fails or its limits are exceeded, the 100,000 requests a day of the Free plan among them, the request reaches the site and its 404 page instead of an error of Cloudflare's. The page then shows no mentions. Its KV namespace (`MENTIONS`) has no id in the configuration: the first `wrangler deploy` created it.
 
+### Publishing a listed post
+
+1. Assign `site.documentUri` once with `pnpm run standard-site:uri <slug>` before the first deployment.
+2. Push the article to `origin/main`, deploy the site and verify the live page and its Open Graph card.
+3. If announcing it on Bluesky, publish the announcement with the article link. Set `site.bskyUri` to the announcement's AT URI, then commit, push and redeploy. This metadata change does not create a new article version.
+4. Sync standard.site last so the first document record includes `bskyPostRef` when there is an announcement. Fetch `origin/main`, check that it matches the local posts, and review `pnpm run standard-site:sync` for unexpected changes or deletions before running it with `--write`.
+
+These steps describe the order of publication. Obtain authorization for public actions before carrying them out.
+
 ## Key Patterns
 
 - Preact islands use `client:load`
