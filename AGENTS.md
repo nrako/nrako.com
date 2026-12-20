@@ -112,7 +112,7 @@ pnpm run deploy               # Build (DEPLOY=1: no draft) + wrangler deploy of 
 - `networkPosts.ts` — The `{bsky-post}`, `{x-post}` and `{margin-note}` directives: a post of Bluesky or of X, or a note of margin.at, read from its network and shown with who posted it and the link to it
 - `richLinks.ts` — A post's links to other sites as rich links: the card of what each leads to, read at build from Bluesky's card service (its standard.site record, the profile of a Bluesky account, or its Open Graph tags), from the page of an account of X, or from the network of a post of Bluesky or of X
 - `richLinkDetails.ts` — What a rich link's card reads as it opens, with no dependency: the browser uses it
-- `once.ts` — What an address has, asked for once a build
+- `once.ts` — Requests shared within a build. Publication discovery caches a 404 as an absent declaration. Failed requests can be retried.
 - `snippets.ts` — The `{snippet}` directive: HTML, CSS and JavaScript shown in a post as a live demo and as source
 - `snippetDemo.ts` — How a demo is made from its sources, for the server and for the browser
 - `snippetEditor.ts` — Browser script of a snippet's page: its sources as fields, the demo drawn again as they change

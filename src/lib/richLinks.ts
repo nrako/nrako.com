@@ -44,7 +44,7 @@ import {
 import { SITE_URL } from './site.ts'
 import { DOCUMENT, PUBLICATION, parseRecordUri } from './standardSite.ts'
 
-/** Reads an address as text, and rejects with the reason it cannot */
+/** Reads a publication declaration. A missing declaration reads as empty. */
 export type FetchText = (address: string) => Promise<string>
 
 /** Reads an address as text, once a build (`once`) */
@@ -55,6 +55,8 @@ async function requestText(address: string): Promise<string> {
     headers: { accept: 'text/plain' },
     signal: AbortSignal.timeout(15_000),
   })
+  // A missing declaration is a result for this build. Retry transient failures.
+  if (response.status === 404 && !import.meta.env?.DEV) return ''
   if (!response.ok) throw new Error(`it answered ${response.status}`)
   return response.text()
 }

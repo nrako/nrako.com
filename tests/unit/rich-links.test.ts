@@ -5,6 +5,7 @@ import { feedMarkdown } from '../../src/lib/feedMarkdown.ts'
 import { feedContent } from '../../src/lib/feeds.ts'
 import processor from '../../src/lib/processor.ts'
 import {
+  fetchText,
   initialsImage,
   initialsOf,
   pageKey,
@@ -843,4 +844,22 @@ test('a document or a publication that describes itself by nothing has the descr
     assert.ok(withIts.html.includes(described), withIts.html)
     assert.ok(!withIts.html.includes('Not this'), withIts.html)
   }
+})
+
+test('publication discovery remembers a 404 but retries a server failure', async (t) => {
+  const missing =
+    'https://missing.example/.well-known/site.standard.publication'
+  const flaky = 'https://flaky.example/.well-known/site.standard.publication'
+  const ask = t.mock.method(globalThis, 'fetch', async (url: string) => {
+    if (url === missing) return new Response(null, { status: 404 })
+    return new Response(null, { status: 503 })
+  })
+
+  assert.equal(await fetchText(missing), '')
+  assert.equal(await fetchText(missing), '')
+  assert.equal(ask.mock.callCount(), 1)
+  await assert.rejects(fetchText(flaky), /503/)
+  ask.mock.mockImplementation(async () => new Response(publicationUri))
+  assert.equal(await fetchText(flaky), publicationUri)
+  assert.equal(ask.mock.callCount(), 3)
 })
