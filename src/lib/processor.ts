@@ -279,13 +279,22 @@ async function parse(text: string, options: ParseOptions) {
   }
   const { mdast } = parsed
   reportMessages(parsed.file, messages)
-  await resolveQuotes(mdast, messages, options.fetchPage)
-  await resolveNetworkPosts(mdast, messages, {
-    fetchJson: options.fetchJson,
-    loadCopy: options.loadCopy,
-    saveCopy: options.saveCopy,
-    requireCopies: options.requireCopies,
-  })
+  // These directives own separate nodes. Keep their diagnostics in the same
+  // order even when the social networks answer before the quoted pages.
+  const networkMessages: Messages = {}
+  await Promise.all([
+    resolveQuotes(mdast, messages, options.fetchPage),
+    resolveNetworkPosts(mdast, networkMessages, {
+      fetchJson: options.fetchJson,
+      loadCopy: options.loadCopy,
+      saveCopy: options.saveCopy,
+      requireCopies: options.requireCopies,
+    }),
+  ])
+  if (networkMessages.warnings) {
+    messages.warnings ??= []
+    messages.warnings.push(...networkMessages.warnings)
+  }
   const citationRenderers = await loadBibliography(
     bibliography,
     options.loadFile,

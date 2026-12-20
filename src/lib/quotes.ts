@@ -460,7 +460,14 @@ export async function resolveQuotes(
     messages.warnings.push({ property: 'quote', message })
   }
 
-  for (const node of awaited) {
+  // Read independent pages together, then apply results in document order.
+  const pages = await Promise.allSettled(
+    awaited.map(async (node) => {
+      if (!fetchPage) throw new Error('no page is read here')
+      return fetchPage(node.source.split('#')[0])
+    }),
+  )
+  for (const [index, node] of awaited.entries()) {
     const address: string = node.source
     const directives: TextDirective[] = node.awaited
     const written: string | undefined = node.written
@@ -488,8 +495,9 @@ export async function resolveQuotes(
     const page = address.split('#')[0]
     let read: Page
     try {
-      if (!fetchPage) throw new Error('no page is read here')
-      read = readPage(await fetchPage(page), page)
+      const result = pages[index]
+      if (result.status === 'rejected') throw result.reason
+      read = readPage(result.value, page)
     } catch (error) {
       warn(
         `The quote from "${address}" could not be read from its page: ${reason(error)}`,

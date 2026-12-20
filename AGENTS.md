@@ -99,7 +99,7 @@ pnpm run deploy               # Build (DEPLOY=1: no draft) + wrangler deploy of 
 - `postFiles.ts` — Where a post is: a file of its own or a folder, and the directory of its own files
 - `feeds.ts` — The feeds: their addresses and types, what they say of a post, and a post's HTML as a reader shows it
 - `feedMarkdown.ts` — A post's HTML in the feeds as GFM, for its standard.site record
-- `processor.ts` — MyST markdown processing with Shiki syntax highlighting
+- `processor.ts` — MyST markdown processing with Shiki syntax highlighting. Quoted pages and embedded social posts are fetched concurrently. Warnings follow source order within each group, quotes first.
 - `citations.ts` — Citations of a post's BibTeX bibliography and its list of references
 - `crossReferences.ts` — What MyST's resolved references still need from the HTML renderer
 - `imageLinks.ts` — The `:target:` of an `{image}` and the `:zoom:` of an `{image}` or a `{figure}`: the image as a link

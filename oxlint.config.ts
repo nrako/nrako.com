@@ -15,7 +15,7 @@ export default defineConfig({
   categories: { correctness: 'warn', perf: 'warn' },
   rules: {
     // What is awaited in a loop here is meant one after the other: the frames
-    // of the introduction, the pages a post quotes, the cases of a test.
+    // of the introduction, the cases of a test.
     'no-await-in-loop': 'off',
     // The places where the code tells the type checker to be quiet.
     'typescript/no-explicit-any': 'warn',

@@ -827,18 +827,16 @@ async function answerOfMargin(
     throw new Error('it answered without the note')
   }
 
-  const author = bodyOf(
-    await fetchJson(
+  // Only the counts are optional. Both lookups can start once the note exists.
+  const [profile, links] = await Promise.all([
+    fetchJson(
       `${BLUESKY}/app.bsky.actor.getProfile?actor=${encodeURIComponent(did)}`,
     ),
-  ) as BlueskyAuthor
-  // The counts are a part of the card: a note is shown without them when
-  // Constellation does not answer
-  const links = await fetchJson(
-    `${CONSTELLATION}/links/all?target=${encodeURIComponent(uri)}`,
-  )
-    .then((answer) => (bodyOf(answer) as { links?: Links }).links)
-    .catch(() => undefined)
+    fetchJson(`${CONSTELLATION}/links/all?target=${encodeURIComponent(uri)}`)
+      .then((answer) => (bodyOf(answer) as { links?: Links }).links)
+      .catch(() => undefined),
+  ])
+  const author = bodyOf(profile) as BlueskyAuthor
   return { uri, value, author, ...(links ? { links } : {}) }
 }
 
@@ -1690,7 +1688,14 @@ export async function resolveNetworkPosts(
     if (node.awaited) awaited.push(node)
   })
 
-  for (const node of awaited) {
+  // Copies and warnings follow document order, regardless of response order.
+  const answers = await Promise.allSettled(
+    awaited.map(async (node) => {
+      if (!fetchJson) throw new Error('no post is read here')
+      return answerOf(node.awaited, fetchJson)
+    }),
+  )
+  for (const [index, node] of awaited.entries()) {
     const reference: Reference = node.awaited
     const warn = (message: string) => {
       messages.warnings ??= []
@@ -1712,8 +1717,9 @@ export async function resolveNetworkPosts(
     // What the network answered, which a copy keeps
     let answer: unknown
     try {
-      if (!fetchJson) throw new Error('no post is read here')
-      answer = await answerOf(reference, fetchJson)
+      const result = answers[index]
+      if (result.status === 'rejected') throw result.reason
+      answer = result.value
       read = answer === 'gone' ? 'gone' : postOf(reference.network, answer)
     } catch (error) {
       warn(

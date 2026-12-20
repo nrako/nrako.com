@@ -1778,3 +1778,62 @@ test('as GFM, a note is who wrote it, the page and the words it picks out, then 
       '> What Alice thinks of it.\n',
   )
 })
+
+test('quotes and posts start together and report failures in source order within each group', async () => {
+  const first = 'https://example.com/first'
+  const second = 'https://example.com/second'
+  const quote = (url: string) => `:::{linked-quote} ${url}#:~:text=words\n:::`
+  const started: string[] = []
+  const gate = Promise.withResolvers<void>()
+  const rendered = processor(
+    [quote(first), quote(second), shown(xPage), shown(page)].join('\n\n'),
+    {
+      ...options,
+      async fetchPage(url) {
+        started.push(url)
+        if (url === first) await gate.promise
+        throw new Error(url)
+      },
+      async fetchJson(url) {
+        started.push(url)
+        if (url === xAsked) await gate.promise
+        throw new Error(url)
+      },
+    },
+  )
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  const beforeRelease = [...started]
+  gate.resolve()
+  const { warnings } = (await rendered).messages
+  assert.deepEqual(beforeRelease, [first, second, xAsked, handleAsked])
+  assert.deepEqual(
+    warnings?.map(({ property }) => property),
+    ['quote', 'quote', 'x-post', 'bsky-post'],
+  )
+  assert.ok(warnings?.[0].message.includes(first))
+  assert.ok(warnings?.[1].message.includes(second))
+})
+
+test('a Margin note requests counts while its author is pending', async () => {
+  const gate = Promise.withResolvers<void>()
+  const { asked, fetchJson } = networks(margin())
+  const rendered = processor(shown(notePage), {
+    ...options,
+    async fetchJson(address) {
+      const response = fetchJson(address)
+      if (address === profileAsked) await gate.promise
+      return response
+    },
+  })
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  const beforeProfile = [...asked]
+  gate.resolve()
+  const { messages } = await rendered
+  assert.deepEqual(beforeProfile, [
+    handleAsked,
+    noteAsked,
+    profileAsked,
+    linksAsked,
+  ])
+  assert.deepEqual(messages, {})
+})
