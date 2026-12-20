@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import rehypeShikiFromHighlighter from '@shikijs/rehype/core'
 import { transformerNotationDiff } from '@shikijs/transformers'
+import type { Root } from 'hast'
 import { validatePageFrontmatter, type PageFrontmatter } from 'myst-frontmatter'
 import { mystParse } from 'myst-parser'
 import { formatHtml, mystToHast } from 'myst-to-html'
@@ -131,8 +132,7 @@ export interface Messages {
 const highlighters = new Map<string, Promise<Highlighter>>()
 
 /**
- * Returns a shared Shiki highlighter for the given themes, with every bundled
- * language available.
+ * Share a highlighter per theme set. Load grammars as posts need them.
  *
  * Shiki's default Oniguruma engine decodes its WASM binary at module scope,
  * which workerd rejects ("Disallowed operation called within global scope"),
@@ -148,7 +148,7 @@ function getHighlighter(
   if (!highlighter) {
     highlighter = createHighlighter({
       themes: themeNames,
-      langs: Object.keys(bundledLanguages),
+      langs: [],
       engine: createJavaScriptRegexEngine(),
     })
     highlighters.set(key, highlighter)
@@ -346,6 +346,26 @@ async function parse(text: string, options: ParseOptions) {
 
   const r = await unified()
     .use(rehypeParse, { fragment: true })
+    .use(() => async (tree: Root) => {
+      // Leave unrecognised languages untouched, as rehype-shiki does.
+      const languages = new Set<string>()
+      visit(tree, 'element', (node) => {
+        if (node.tagName !== 'code') return
+        const classes = node.properties.className
+        if (!Array.isArray(classes)) return
+        for (const name of classes) {
+          if (typeof name === 'string' && name.startsWith('language-')) {
+            languages.add(name.slice('language-'.length))
+          }
+        }
+      })
+      const loaded = new Set(highlighter.getLoadedLanguages())
+      const missing = [...languages].filter(
+        (lang): lang is keyof typeof bundledLanguages =>
+          !loaded.has(lang) && Object.hasOwn(bundledLanguages, lang),
+      )
+      if (missing.length) await highlighter.loadLanguage(...missing)
+    })
     .use(rehypeShikiFromHighlighter, highlighter, {
       ...options.highlighter,
       // Says a block's language (`language-ts`) to what reads the HTML alone

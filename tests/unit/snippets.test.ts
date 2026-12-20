@@ -570,3 +570,13 @@ test('a snippet without HTML has no page', async () => {
   assert.deepEqual(snippets, [])
   assert.ok(!page.includes('snippet-alone'))
 })
+
+test('highlight bundled aliases on demand and leave unknown languages alone', async () => {
+  const block = (lang: string) => `${fence}${lang}\nconst x = 1\n${fence}`
+  const { html } = await processor(
+    [block('ts'), block('not-a-language'), block('js')].join('\n\n'),
+    options,
+  )
+  assert.equal(html.match(/<pre class="shiki/g)?.length, 2)
+  assert.match(html, /<pre><code class="language-not-a-language">const x = 1/)
+})
