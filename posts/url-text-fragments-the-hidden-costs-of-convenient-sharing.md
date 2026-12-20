@@ -7,6 +7,7 @@ tags:
 thumbnail: /posts/url-text-fragments-the-hidden-costs-of-convenient-sharing/card.png
 site:
   thumbnailAlt: "Only Alice is selected in blue. The example link also includes “Patient:” and “— Next surgery: April”, shown in red."
+  bskyUri: at://did:plc:vtkhwe3kf5awbwey2ryipjoy/app.bsky.feed.post/3n54kf4gum22h
   documentUri: at://did:plc:vtkhwe3kf5awbwey2ryipjoy/site.standard.document/3n54iheeep2pa
 ---
 
