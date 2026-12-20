@@ -22,6 +22,7 @@ import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
 
 import { formatDay } from './days.ts'
+import { CARDS, linkResponse } from './linkCache.ts'
 import {
   NETWORKS,
   bodyOf,
@@ -51,10 +52,7 @@ export type FetchText = (address: string) => Promise<string>
 export const fetchText: FetchText = once(requestText)
 
 async function requestText(address: string): Promise<string> {
-  const response = await fetch(address, {
-    headers: { accept: 'text/plain' },
-    signal: AbortSignal.timeout(15_000),
-  })
+  const response = await linkResponse(address, 'text/plain')
   // A missing declaration is a result for this build. Retry transient failures.
   if (response.status === 404 && !import.meta.env?.DEV) return ''
   if (!response.ok) throw new Error(`it answered ${response.status}`)
@@ -172,8 +170,6 @@ export function initialsOf(name: string): string {
  * card. It answers without an account and is not documented; its answer is
  * read for what it says, and anything else in it is left.
  */
-
-const CARDS = 'https://cardyb.bsky.app/v1/extract'
 
 /** A record the page declares, with its address */
 interface Declared {

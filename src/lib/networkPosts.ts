@@ -4,6 +4,7 @@ import { visit } from 'unist-util-visit'
 
 import { formatDay } from './days.ts'
 import { countNoun, formatCount } from './intl.ts'
+import { linkResponse } from './linkCache.ts'
 import {
   CONSTELLATION,
   findServer,
@@ -258,10 +259,7 @@ export type FetchJson = (address: string) => Promise<Answer>
 export const fetchJson: FetchJson = once(requestJson)
 
 async function requestJson(address: string): Promise<Answer> {
-  const response = await fetch(address, {
-    headers: { accept: 'application/json' },
-    signal: AbortSignal.timeout(15_000),
-  })
+  const response = await linkResponse(address, 'application/json')
   const type = response.headers.get('content-type') ?? ''
   return {
     status: response.status,

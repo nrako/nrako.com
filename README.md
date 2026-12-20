@@ -35,6 +35,7 @@ Dependency install scripts do not run; see the security notes in
 ```bash
 pnpm run dev             # Astro dev server on localhost:4321
 pnpm run build           # Production build (dist/client + dist/server)
+pnpm run build:fresh     # Refresh the 24-hour link card and publication discovery cache
 pnpm run preview         # Preview the built Worker locally in workerd
 pnpm run check           # Astro type check
 pnpm run lint            # Oxlint + ESLint
