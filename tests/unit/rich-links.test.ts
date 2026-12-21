@@ -382,6 +382,41 @@ test('what another site says is set as text, never as markup', async () => {
   assert.ok(!html.includes('javascript:'))
 })
 
+test('PDF links stay intact without a card request or warning', async () => {
+  const links = [
+    'https://www.w3.org/2024/Talks/TPAC/breakouts/capture-prevention.pdf#page=13',
+    'https://example.org/paper.pdf',
+    'https://example.org/paper.PdF?download=1#page=2',
+  ]
+  const { html, messages, asked } = await render(
+    links.map((url) => `[Paper](${url})`).join(' '),
+    sources({}),
+  )
+
+  assert.deepEqual(asked, [])
+  assert.deepEqual(messages, {})
+  assert.ok(!html.includes('rich-link'))
+  for (const url of links) {
+    assert.ok(html.includes(`<a href="${url}" rel="noopener">Paper</a>`))
+  }
+})
+
+test('a .pdf suffix in the query or fragment keeps the page’s card', async () => {
+  const query = `${article}?file=paper.pdf`
+  const { html, messages } = await render(
+    `[Query](${query}) and [Fragment](${article}#paper.pdf)`,
+    sources({
+      cards: {
+        [query]: card({ title: 'Query' }),
+        [article]: card({ title: 'Fragment' }),
+      },
+    }),
+  )
+
+  assert.equal(html.match(/data-source="open-graph"/g)?.length, 2)
+  assert.deepEqual(messages, {})
+})
+
 test('a page with neither a record nor a title keeps a plain link, without a warning', async () => {
   const page = 'https://www.example.org/plain'
   const { html, messages } = await render(
