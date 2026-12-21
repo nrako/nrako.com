@@ -91,4 +91,21 @@ test.describe('Homepage', () => {
       'https://nrako.com/',
     )
   })
+
+  test("names the author's Bluesky profile as their own", async ({ page }) => {
+    await expect(page.locator('link[rel="me"]')).toHaveAttribute(
+      'href',
+      /^https:\/\/bsky\.app\/profile\/did:plc:/,
+    )
+  })
+
+  test('says the site and its author in schema.org', async ({ page }) => {
+    const text = await page
+      .locator('script[type="application/ld+json"]')
+      .textContent()
+    const types = JSON.parse(text ?? '{}')['@graph'].map(
+      (thing: { '@type': string }) => thing['@type'],
+    )
+    expect(types).toEqual(['WebSite', 'Person'])
+  })
 })

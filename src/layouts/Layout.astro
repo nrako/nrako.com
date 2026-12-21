@@ -9,6 +9,7 @@ import { openGraphProperties, type OpenGraph } from '@/lib/openGraph'
 import { readingSettings } from '@/lib/reading'
 import { LICENSE_URL, SITE_DESCRIPTION } from '@/lib/site'
 import { siteAtTags } from '@/lib/standardSite'
+import { blueskyProfile } from '@/lib/structuredData'
 import '@/styles/global.css'
 import '@fontsource-variable/fustat/wght.css'
 import '@fontsource-variable/source-sans-3/wght.css'
@@ -97,6 +98,8 @@ const reports = beacon()
     <link rel="license" href={LICENSE_URL} />
     {/* The publication the page is of (`lib/standardSite.ts`) */}
     <link rel="site.standard.publication" href={options.publicationUri} />
+    {/* The author's own profile elsewhere, which says the site is theirs */}
+    <link rel="me" href={blueskyProfile(options.publicationUri)} />
     {/* The same in AT Tags, whose addresses a `<link>` cannot hold */}
     <AtTags tags={siteAtTags(options.publicationUri)} />
     {/* Where a feed reader given the page's address finds the feeds */}

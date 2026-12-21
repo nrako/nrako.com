@@ -1,0 +1,12 @@
+---
+import { jsonLd } from '@/lib/structuredData'
+
+// What a page says of itself in schema.org, as JSON-LD (`lib/structuredData.ts`)
+interface Props {
+  data: Record<string, unknown>
+}
+
+const { data } = Astro.props
+---
+
+<script type="application/ld+json" is:inline set:html={jsonLd(data)} />

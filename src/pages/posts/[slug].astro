@@ -9,12 +9,14 @@ import RichLinks from '@/components/RichLinks.astro'
 import ImageZoom from '@/components/ImageZoom.astro'
 import PostLinks from '@/components/PostLinks.astro'
 import PostReactions from '@/components/PostReactions.astro'
+import StructuredData from '@/components/StructuredData.astro'
 import { getPost, getPosts, defaultOptions as options } from '@/lib/blogData'
 import { postTitle } from '@/lib/feeds'
 import { mentionsSubject } from '@/lib/mentionsSubject'
 import { postArticle } from '@/lib/openGraph'
 import { postLinks } from '@/lib/permalinks'
 import { documentUri, postAtTags } from '@/lib/standardSite'
+import { postStructuredData } from '@/lib/structuredData'
 
 export async function getStaticPaths() {
   const posts = await getPosts(options)
@@ -58,6 +60,10 @@ if (displayMessages) {
   }}
 >
   <PostLinks links={links} slot="head" />
+  <StructuredData
+    data={postStructuredData(post, String(Astro.site), options.publicationUri)}
+    slot="head"
+  />
   {standardDocument && (
     <link rel="site.standard.document" href={standardDocument} slot="head" />
   )}

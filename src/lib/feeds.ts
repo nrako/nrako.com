@@ -158,7 +158,7 @@ export function postDates(
 }
 
 /** A post's title, its slug when its frontmatter has none */
-export function postTitle(post: Post): string {
+export function postTitle(post: Pick<Post, 'slug' | 'frontmatter'>): string {
   return post.frontmatter.title ?? post.slug
 }
 

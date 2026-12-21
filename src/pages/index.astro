@@ -1,14 +1,20 @@
 ---
 import AboutAnimation from '@/components/preact/about-animation'
+import StructuredData from '@/components/StructuredData.astro'
 import Time from '@/components/Time.astro'
 import Layout from '@/layouts/Layout.astro'
 import { getListedPosts, defaultOptions as options } from '@/lib/blogData'
 import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
+import { siteStructuredData } from '@/lib/structuredData'
 
 const posts = await getListedPosts(options)
 ---
 
 <Layout title="nrako.com" description={SITE_DESCRIPTION} canonical="/">
+  <StructuredData
+    data={siteStructuredData(String(Astro.site), options.publicationUri)}
+    slot="head"
+  />
   <div class="mx-auto max-w-(--column)">
     <header class="pt-8 pb-16">
       <h1 class="site-name">{SITE_NAME}</h1>

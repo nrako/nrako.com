@@ -160,6 +160,22 @@ test.describe('Individual post', () => {
     )
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
   })
+
+  test('says it is a BlogPosting in schema.org, at its address', async ({
+    page,
+  }) => {
+    const path = new URL(page.url()).pathname
+    const text = await page
+      .locator('script[type="application/ld+json"]')
+      .textContent()
+    const posting = JSON.parse(text ?? '{}')['@graph'][0]
+
+    expect(posting['@type']).toBe('BlogPosting')
+    expect(posting.url).toBe(`https://nrako.com${path}`)
+    expect(posting.headline).toBe(
+      (await page.locator('h1').first().textContent())?.trim(),
+    )
+  })
 })
 
 test.describe('Links a post declares', () => {
