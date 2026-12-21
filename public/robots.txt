@@ -54,3 +54,5 @@ Disallow: /
 
 User-agent: SemrushBot
 Disallow: /
+
+Sitemap: https://nrako.com/sitemap.xml

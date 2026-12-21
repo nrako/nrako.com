@@ -30,4 +30,37 @@ test.describe('robots.txt', () => {
     expect(group).toBeDefined()
     expect(group).toMatch(/^Disallow: \/$/m)
   })
+
+  test('names the sitemap', async ({ request }) => {
+    const body = await (await request.get('/robots.txt')).text()
+
+    expect(body).toMatch(/^Sitemap: https:\/\/nrako\.com\/sitemap\.xml$/m)
+  })
+})
+
+test.describe('sitemap.xml', () => {
+  test('lists the pages of the site at their canonical addresses', async ({
+    request,
+  }) => {
+    const response = await request.get('/sitemap.xml')
+
+    expect(response.status()).toBe(200)
+    expect(response.headers()['content-type']).toContain('xml')
+    const body = await response.text()
+    expect(body).toContain('<loc>https://nrako.com/</loc>')
+    expect(body).toContain('<loc>https://nrako.com/posts</loc>')
+    expect(body).toContain('<loc>https://nrako.com/feed</loc>')
+  })
+})
+
+test.describe('canonical addresses', () => {
+  for (const path of ['/posts', '/feed']) {
+    test(`${path} declares itself canonical`, async ({ page }) => {
+      await page.goto(path)
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        `https://nrako.com${path}`,
+      )
+    })
+  }
 })

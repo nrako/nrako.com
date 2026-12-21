@@ -84,4 +84,11 @@ test.describe('Homepage', () => {
       'summary',
     )
   })
+
+  test('declares itself canonical', async ({ page }) => {
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://nrako.com/',
+    )
+  })
 })

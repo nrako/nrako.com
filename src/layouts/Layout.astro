@@ -35,6 +35,12 @@ interface Props {
    * its path or URL
    */
   share?: Partial<Pick<OpenGraph, 'title' | 'url' | 'article' | 'image'>>
+  /**
+   * The page's canonical address, a path, for a page that declares none of
+   * its own (a post's page declares its links with `PostLinks`); it is also
+   * the address a link to the page shows, unless `share` names another
+   */
+  canonical?: string
 }
 
 const {
@@ -42,12 +48,15 @@ const {
   description = SITE_DESCRIPTION,
   bare = false,
   share = {},
+  canonical,
 } = Astro.props
+
+const canonicalUrl = canonical && new URL(canonical, Astro.site).href
 
 const openGraph = openGraphProperties({
   title: share.title ?? title,
   description,
-  url: share.url && new URL(share.url, Astro.site).href,
+  url: share.url ? new URL(share.url, Astro.site).href : canonicalUrl,
   article: share.article,
   image: share.image && {
     url: new URL(share.image.url, Astro.site).href,
@@ -81,6 +90,7 @@ const reports = beacon()
     />
     {share.image && <meta name="twitter:image:alt" content={share.image.alt} />}
     <title>{title}</title>
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     <link rel="icon" href="/favicon.ico" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {/* The terms of the page's content, which the footer links to as well */}
